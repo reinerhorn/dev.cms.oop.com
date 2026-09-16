@@ -33,6 +33,12 @@ final class PageGenerator
      */
     public function generate(array $config): array
     {
+        error_log(
+            'PAGE GENERATOR ENTRY CONTEXT: ['
+            . var_export($config['context'] ?? null, true)
+            . ']'
+        );
+
         $table =
             $this->stringValue(
                 $config['table']
@@ -70,11 +76,23 @@ final class PageGenerator
          * ---------------------------------------------------------
          */
 
+        error_log(
+            'PAGE GENERATOR CONTEXT INPUT: ['
+            . var_export($config['context'] ?? null, true)
+            . ']'
+        );
+
         $context =
             $this->stringValue(
                 $config['context']
                     ?? 'frontend'
             );
+
+        error_log(
+            'PAGE GENERATOR CONTEXT LOCAL: ['
+            . var_export($context, true)
+            . ']'
+        );
 
         $navId =
             $this->stringValue(
@@ -467,6 +485,12 @@ final class PageGenerator
             );
         }
 
+        error_log(
+            'PAGE GENERATOR BEFORE INSERT CONTEXT: ['
+            . var_export($context, true)
+            . ']'
+        );
+
         $stmt->bind_param(
             's',
             $slug
@@ -559,7 +583,7 @@ final class PageGenerator
         }
 
         $stmt->bind_param(
-            'ssssssssiiiss',
+            'ssssssssiisss',
             $pageUuid,
             $pageSlug,
             $name,
@@ -573,6 +597,10 @@ final class PageGenerator
             $context,
             $navId,
             $authVisibility
+        );
+
+        error_log(
+            'PAGE INSERT CONTEXT: [' . $context . ']'
         );
 
         if (!$stmt->execute()) {

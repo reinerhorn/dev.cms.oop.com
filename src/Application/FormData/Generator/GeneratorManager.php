@@ -89,6 +89,12 @@ final class GeneratorManager
                     $this->db
                 );
 
+            error_log(
+                'GENERATOR BEFORE PAGE GENERATE CONTEXT: ['
+                . var_export($config['context'] ?? null, true)
+                . ']'
+            );
+
             $pageResult =
                 $pageGenerator->generate(
                     $config
@@ -1070,6 +1076,10 @@ final class GeneratorManager
                 . $this->db->error
             );
         }
+
+        error_log(
+            'GENERATOR PAGE UPDATE CONTEXT: [' . var_export($context, true) . ']'
+        );
 
         $stmt->bind_param(
             'ssssiissss',
