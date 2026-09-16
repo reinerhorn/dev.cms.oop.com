@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace CMS\Routing;
 use CMSApp;
+use CMS\Core\Controller\Admin\NavigationOrderController;
 /**
  * Router
  *
@@ -188,8 +189,8 @@ final class Router
         }
 
         match ($uri) {
-            //'/ajax/auth.php' => AuthController::handle(),
-            default          => self::jsonNotFound(),
+            '/ajax/navigation/order' => (new NavigationOrderController())->moveToPosition(),
+            default                  => self::jsonNotFound(),
         };
     }
 

@@ -39,6 +39,7 @@ final class CMSAppFrontend
 
             // 3) Zugriffsprüfung
             $roleId = $_SESSION['role_id'] ?? 'guest-role-000';
+            error_log('NAV DEBUG role_id: ' . $roleId);
             CMSApp::getAccessResolver()->assertPageAccess($pageMeta, $roleId);
 
             $pageContext = trim((string)($pageMeta['context'] ?? ''));
@@ -97,6 +98,7 @@ final class CMSAppFrontend
             error_log('SESSION FORM_RESULT BEFORE VIEW: ' . print_r($_SESSION['form_result'] ?? null, true));
             $viewData = [
                 'body_class'   => 'context-' . $pageContext,
+                'page_context' => $pageContext,
                 'role_id'      => $roleId,
                 'language'     => $language,
                 'form_result'  => $_SESSION['form_result'] ?? null,
@@ -176,7 +178,15 @@ final class CMSAppFrontend
     private static function getJsFiles(?string $pageJsId = null): array
     {
         $js = ['language_selector.js'];
-        if ($pageJsId) $js[] = 'page-' . $pageJsId . '.js';
+
+        if ($pageJsId) {
+            $js[] = 'page-' . $pageJsId . '.js';
+
+            if ($pageJsId === 'admin') {
+                $js[] = 'navigation.js';
+            }
+        }
+
         return $js;
     }
 

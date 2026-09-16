@@ -75,15 +75,7 @@
     text-decoration: none;
 }
 
-#adminNav .nav-item:hover > .dropdown-menu {
-    display: block;
-}
-
-#adminNav .marked {
-    background-color: var(--gold);
-    color: var(--normalcolorblack);
-}
-
+/* Dropdown wird ausschließlich über den Toggle gesteuert */
 #adminNav .dropdown-menu {
     position: absolute;
     top: 100%;
@@ -94,8 +86,29 @@
     padding: 0;
     margin: 0;
     min-width: 200px;
+    width: max-content;
     z-index: 10001;
 }
+
+/* Öffnen nur über .open */
+#adminNav .nav-item.open > .dropdown-menu {
+    display: block;
+}
+
+/* Kinder innerhalb des Dropdowns einrücken */
+#adminNav .dropdown-menu > .nav-item {
+    display: block;
+    white-space: nowrap;
+}
+
+/* Unter-Untermenü innerhalb des schwarzen Bereichs */
+#adminNav .dropdown-menu > .nav-item > .dropdown-menu {
+    position: static;
+    min-width: 0;
+    width: auto;
+    padding-left: 24px;
+}
+
 #adminNav button,
 #adminNav .nav-link {
     display: inline-flex;
@@ -267,3 +280,44 @@ select.form-control {
   height: 60px; /* Logo innerhalb des Headers */
   margin-right: 15px;
 }
+
+/* =========================================================
+   NAVIGATION DRAG HANDLE
+   Normal unsichtbar, nach Doppelklick sichtbar
+   ========================================================= */
+
+#adminNav .nav-drag-handle {
+    display: none;
+    cursor: grab;
+    user-select: none;
+}
+
+#adminNav .nav-item.drag-handle-visible > .nav-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    cursor: grab;
+}
+
+#adminNav .nav-item.drag-handle-visible > .nav-drag-handle:active {
+    cursor: grabbing;
+}
+
+
+/* Drag-Handle: standardmäßig unsichtbar */
+#adminNav .nav-drag-handle {
+    display: none !important;
+}
+
+/* Nach Doppelklick sichtbar */
+#adminNav .nav-item.drag-handle-visible > .nav-drag-handle {
+    display: inline-flex !important;
+    align-items: center;
+    cursor: grab;
+    user-select: none;
+}
+
+/* Während des Ziehens */
+#adminNav .nav-item.drag-handle-visible > .nav-drag-handle:active {
+    cursor: grabbing;
+}
+

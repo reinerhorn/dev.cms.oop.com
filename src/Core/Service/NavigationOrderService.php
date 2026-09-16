@@ -314,9 +314,19 @@ class NavigationOrderService
 
             $oldParentId = $current['parent_id'];
 
-            // Ziel-Position absichern (nicht < 0)
+            // Ziel-Position absichern
             if ($newPosition < 0) {
                 $newPosition = 0;
+            }
+
+            // Beim Verschieben innerhalb desselben Parents
+            // verschiebt sich die Zielposition durch das Entfernen
+            // des aktuellen Items um eine Stelle nach oben.
+            if (
+                $oldParentId === $newParentId
+                && $current['sort_order'] < $newPosition
+            ) {
+                $newPosition--;
             }
 
             // Platz schaffen: alle Items ab newPosition nach unten schieben

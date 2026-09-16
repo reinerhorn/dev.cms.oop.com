@@ -186,6 +186,88 @@ final class PluginRegistrationGenerator
             'help_text' => $helpText,
         ];
 
+        /*
+         * ---------------------------------------------------------
+         * POST ENTRY HANDLER
+         * ---------------------------------------------------------
+         *
+         * Bei form_handler = entry wird zusätzlich der
+         * konkrete CRUD-Handler für die ausgewählte Tabelle
+         * erzeugt.
+         *
+         * Beispiel:
+         *
+         * navigation
+         *     ->
+         * NavigationHandler
+         *
+         * Das POST-Plugin selbst benötigt keinen table_name.
+         */
+
+        $postPlugin = null;
+
+        if ($formHandler === 'entry') {
+            $crudHandlerGenerator =
+                new CrudHandlerGenerator(
+                    $this->db
+                );
+
+            $crudResult =
+                $crudHandlerGenerator->generate(
+                    [
+                        'table' =>
+                            $table,
+                    ]
+                );
+
+            if (
+                !isset(
+                    $crudResult['class']
+                )
+            ) {
+                throw new RuntimeException(
+                    'PluginRegistrationGenerator: '
+                    . 'CrudHandlerGenerator hat keinen '
+                    . 'Handler-Klassennamen zurückgegeben.'
+                );
+            }
+
+            $postPlugin = [
+                'plugin_uuid' =>
+                    $this->uuidV4(),
+
+                'plugin_key' =>
+                    'entity_entry',
+
+                'module' =>
+                    'Admin',
+
+                'handler_class' =>
+                    (string)
+                    $crudResult['class'],
+
+                'is_active' =>
+                    1,
+
+                'table_name' =>
+                    '',
+
+                'help_text' =>
+                    'Generierter Entry-POST-Handler',
+
+                'ordner_type' =>
+                    'FormData',
+            ];
+
+            error_log(
+                'PLUGIN POST ENTRY RESULT: '
+                . print_r(
+                    $postPlugin,
+                    true
+                )
+            );
+        }
+
         error_log(
             'PLUGIN GENERATOR RESULT: '
             . print_r(
@@ -197,6 +279,9 @@ final class PluginRegistrationGenerator
         error_log(
             '========== PLUGIN REGISTRATION GENERATOR COMPLETE =========='
         );
+
+        $plugin['post_plugin'] =
+            $postPlugin;
 
         return $plugin;
     }

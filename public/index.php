@@ -34,6 +34,10 @@ CMSApp::init();
 if (
     ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
     && parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) !== '/auth/logout'
+    && !str_starts_with(
+        parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? '',
+        '/ajax/'
+    )
 ) {
 
     error_log('POST REQUEST DETECTED');

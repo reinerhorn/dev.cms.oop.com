@@ -176,7 +176,7 @@ class Navigation
             'title' => $row['label'] ?? '',
 
             // URL mit Sprachprefix
-            'url' => !empty($row['fk_page_uuid']) && $slug !== ''
+            'url' => $slug !== ''
                 ? '/' . $this->language . '/' . $slug
                 : null,
 

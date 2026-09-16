@@ -214,13 +214,6 @@ final class JsonFormGenerator
 
         /*
          * ---------------------------------------------------------
-         * CONTENT UUID
-         * ---------------------------------------------------------
-         */
-        $contentUuid = $this->generateUuid();
-
-        /*
-         * ---------------------------------------------------------
          * HEADLINE
          * ---------------------------------------------------------
          */
@@ -232,9 +225,11 @@ final class JsonFormGenerator
          * ---------------------------------------------------------
          * STORE FORM
          * ---------------------------------------------------------
+         *
+         * Reuse an existing identical form instead of creating
+         * duplicate p_content_formular rows.
          */
-        $this->storeForm(
-            $contentUuid,
+        $contentUuid = $this->storeForm(
             $formType,
             $headline,
             $configJson
@@ -911,11 +906,95 @@ final class JsonFormGenerator
      * Store generated form in p_content_formular.
      */
     private function storeForm(
-        string $contentUuid,
         string $formType,
         string $headline,
         string $configJson
-    ): void {
+    ): string {
+        /*
+         * ---------------------------------------------------------
+         * REUSE EXISTING IDENTICAL FORM
+         * ---------------------------------------------------------
+         *
+         * A generated form is identified by:
+         *
+         *   form_type
+         *   form_id
+         *   complete config_json
+         *
+         * This prevents duplicate p_content_formular rows when
+         * the generator is executed repeatedly.
+         */
+        $decodedConfig = json_decode(
+            $configJson,
+            true
+        );
+
+        $formId = $decodedConfig['form_id'] ?? null;
+
+        if (!is_string($formId) || $formId === '') {
+            throw new RuntimeException(
+                'JsonFormGenerator: form_id fehlt in config_json.'
+            );
+        }
+
+        $sqlExisting = "
+            SELECT id
+            FROM p_content_formular
+            WHERE form_type = ?
+              AND JSON_UNQUOTE(
+                  JSON_EXTRACT(config_json, '$.form_id')
+              ) = ?
+              AND config_json = ?
+            LIMIT 1
+        ";
+
+        $stmtExisting = $this->db->prepare(
+            $sqlExisting
+        );
+
+        if (!$stmtExisting) {
+            throw new RuntimeException(
+                'JsonFormGenerator: Prepare Suche bestehendes Formular fehlgeschlagen: ' .
+                $this->db->error
+            );
+        }
+
+        $stmtExisting->bind_param(
+            'sss',
+            $formType,
+            $formId,
+            $configJson
+        );
+
+        if (!$stmtExisting->execute()) {
+            $error = $stmtExisting->error;
+
+            $stmtExisting->close();
+
+            throw new RuntimeException(
+                'JsonFormGenerator: Suche bestehendes Formular fehlgeschlagen: ' .
+                $error
+            );
+        }
+
+        $resultExisting = $stmtExisting->get_result();
+
+        if ($row = $resultExisting->fetch_assoc()) {
+            $existingUuid = (string) $row['id'];
+
+            $stmtExisting->close();
+
+            return $existingUuid;
+        }
+
+        $stmtExisting->close();
+
+        /*
+         * No identical form exists.
+         * Create a new content UUID and insert it below.
+         */
+        $contentUuid = $this->generateUuid();
+
         /*
          * fk_language_id is deliberately NULL.
          *
@@ -988,6 +1067,8 @@ final class JsonFormGenerator
         }
 
         $stmt->close();
+
+        return $contentUuid;
     }
 
     /**

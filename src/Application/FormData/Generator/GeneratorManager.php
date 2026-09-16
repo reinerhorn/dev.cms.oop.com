@@ -304,6 +304,9 @@ final class GeneratorManager
                     'form_type' =>
                         $config['form_type'],
 
+                    'form_handler' =>
+                        $config['form_handler'],
+
                     'save_key' =>
                         $config['save_key'],
                 ]
@@ -340,6 +343,41 @@ final class GeneratorManager
 
         $results['plugin'] =
             $registeredPlugin;
+
+        /*
+         * ---------------------------------------------------------
+         * 7a. POST ENTRY PLUGIN REGISTRIEREN
+         * ---------------------------------------------------------
+         */
+
+        if (
+            isset(
+                $plugin['post_plugin']
+            )
+            && is_array(
+                $plugin['post_plugin']
+            )
+        ) {
+            $registeredPostPlugin =
+                $pluginGenerator->register(
+                    $plugin['post_plugin']
+                );
+
+            if (
+                !isset(
+                    $registeredPostPlugin['plugin_uuid']
+                )
+            ) {
+                throw new RuntimeException(
+                    'GeneratorManager: '
+                    . 'POST Entry Plugin konnte nicht '
+                    . 'registriert werden.'
+                );
+            }
+
+            $results['post_plugin'] =
+                $registeredPostPlugin;
+        }
 
         /*
          * ---------------------------------------------------------
@@ -433,6 +471,12 @@ final class GeneratorManager
             $this->stringValue(
                 $config['save_key']
                 ?? ''
+            );
+
+        $config['form_handler'] =
+            $this->stringValue(
+                $config['form_handler']
+                ?? 'entry'
             );
 
         /*
@@ -709,6 +753,18 @@ final class GeneratorManager
                 'GeneratorManager: '
                 . 'Ungültiger form_type "' .
                 $config['form_type'] .
+                '".'
+            );
+        }
+
+        if (
+            $config['form_handler'] !== 'entry'
+            && $config['form_handler'] !== 'formular'
+        ) {
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Ungültiger form_handler "' .
+                $config['form_handler'] .
                 '".'
             );
         }
