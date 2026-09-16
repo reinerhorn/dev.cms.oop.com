@@ -485,12 +485,6 @@ final class PageGenerator
             );
         }
 
-        error_log(
-            'PAGE GENERATOR BEFORE INSERT CONTEXT: ['
-            . var_export($context, true)
-            . ']'
-        );
-
         $stmt->bind_param(
             's',
             $slug
