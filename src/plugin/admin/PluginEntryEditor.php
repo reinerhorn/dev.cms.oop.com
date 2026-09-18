@@ -347,6 +347,149 @@ final class PluginEntryEditor
              * }
              */
 
+            /*
+             * -----------------------------------------------------
+             * NAVIGATION
+             * -----------------------------------------------------
+             *
+             * options_source:
+             *
+             * {
+             *     "type": "navigation_main"
+             * }
+             *
+             * Verwendet die bestehende Navigation-Hierarchie:
+             * parent_id + sort_order.
+             */
+
+            if ($sourceType === 'navigation_main') {
+
+                $options = [];
+
+                $result = $this->db->query(
+                    "SELECT
+                        n.nav_uuid,
+                        n.parent_id,
+                        n.sort_order,
+                        n.fk_translation_placeholder,
+                        COALESCE(
+                            t.label,
+                            n.fk_translation_placeholder
+                        ) AS label
+                     FROM navigation n
+                     LEFT JOIN translation t
+                       ON t.fk_translation_holder =
+                          n.fk_translation_placeholder
+                      AND t.fk_language_id = 'de'
+                     WHERE n.enabled = 1
+                       AND EXISTS (
+                           SELECT 1
+                           FROM navigation child
+                           WHERE child.parent_id = n.nav_uuid
+                       )
+                     ORDER BY
+                        n.sort_order ASC,
+                        n.nav_uuid ASC"
+                );
+
+                if (!$result) {
+
+                    error_log(
+                        'ENTRY EDITOR NAVIGATION QUERY ERROR: '
+                        . $this->db->error
+                    );
+
+                } else {
+
+                    $items = [];
+
+                    while (
+                        $rowOpt =
+                            $result->fetch_assoc()
+                    ) {
+                        $items[] = $rowOpt;
+                    }
+
+                    $result->free();
+
+                    /*
+                     * Die Navigation wird weiterhin über
+                     * parent_id hierarchisch aufgebaut.
+                     */
+
+                    $children = [];
+
+                    foreach ($items as $item) {
+
+                        $parentId =
+                            (string) (
+                                $item['parent_id'] ?? ''
+                            );
+
+                        $children[$parentId][] =
+                            $item;
+                    }
+
+                    /*
+                     * Container können selbst Kinder haben,
+                     * deren Einträge nicht im Container-Filter
+                     * enthalten sind. Deshalb laden wir die
+                     * vollständige Parent-Struktur separat.
+                     */
+
+                    $allParents = [];
+
+                    foreach ($items as $item) {
+                        $allParents[$item['nav_uuid']] = $item;
+                    }
+
+                    $appendOptions =
+                        function (
+                            string $parentId,
+                            string $prefix
+                        ) use (
+                            &$appendOptions,
+                            &$children,
+                            &$options
+                        ): void {
+
+                            foreach (
+                                $children[$parentId] ?? []
+                                as $item
+                            ) {
+
+                                $label =
+                                    (string) (
+                                        $item['label'] ?? ''
+                                    );
+
+                                $options[] = [
+                                    'value' =>
+                                        $item['nav_uuid'],
+
+                                    'label' =>
+                                        $prefix . $label
+                                ];
+
+                                $appendOptions(
+                                    (string) $item['nav_uuid'],
+                                    $prefix . '— '
+                                );
+                            }
+                        };
+
+                    $appendOptions('', '');
+                }
+
+                $field['ui']['options'] =
+                    $options;
+
+                $field['options'] =
+                    $options;
+
+                continue;
+            }
+
             if ($sourceType === 'tables') {
 
                 $options = [];

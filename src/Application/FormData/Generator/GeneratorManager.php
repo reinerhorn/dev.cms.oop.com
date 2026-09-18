@@ -602,10 +602,24 @@ final class GeneratorManager
                 ?? false
             );
 
+        $config['navigation'] =
+            $this->stringValue(
+                $config['navigation']
+                ?? 'none'
+            );
+
         $config['navigation_parent_id'] =
             $this->nullableString(
                 $config[
                     'navigation_parent_id'
+                ]
+                ?? null
+            );
+
+        $config['navigation_new_container'] =
+            $this->nullableString(
+                $config[
+                    'navigation_new_container'
                 ]
                 ?? null
             );
