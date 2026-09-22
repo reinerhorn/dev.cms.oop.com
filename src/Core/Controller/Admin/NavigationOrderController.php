@@ -77,6 +77,11 @@ class NavigationOrderController
             $auth->requireLogin();
 
             $navUuid = $_POST['nav_uuid'] ?? null;
+            error_log('NAV ORDER POST: ' . json_encode([
+                'nav_uuid' => $_POST['nav_uuid'] ?? null,
+                'new_parent_id' => $_POST['new_parent_id'] ?? null,
+                'new_position' => $_POST['new_position'] ?? null,
+            ]));
 
             if (!$navUuid) {
                 $this->jsonError('nav_uuid fehlt');
@@ -125,7 +130,7 @@ class NavigationOrderController
             $newParentId = $newParentId !== '' ? $newParentId : null;
 
             if ($newParentId !== ($navigation['parent_id'] ?? null)) {
-                if ($audience !== 'admin') {
+                if (!$auth->hasPermission('perm-view-admin')) {
                     $this->jsonError(
                         'Die Navigationsebene darf nur von einem Administrator geändert werden.'
                     );

@@ -194,6 +194,41 @@ final class GeneratorManager
         if (
             $config['create_navigation'] === true
         ) {
+            /*
+             * Neuer Navigations-Container:
+             * Translation-Placeholder und DE/EN/FR
+             * zuerst über den bestehenden PageGenerator
+             * anlegen.
+             */
+            $navigationNewContainer =
+                trim(
+                    (string)
+                    (
+                        $config[
+                            'navigation_new_container'
+                        ]
+                        ?? ''
+                    )
+                );
+
+            error_log(
+                'GENERATOR NEW CONTAINER CHECK: ['
+                . $navigationNewContainer
+                . ']'
+            );
+
+            if ($navigationNewContainer !== '') {
+                $pageGenerator =
+                    new PageGenerator(
+                        $this->db
+                    );
+
+                $pageGenerator->createNavigationTranslation(
+                    $navigationNewContainer,
+                    $navigationNewContainer
+                );
+            }
+
             $navigationGenerator =
                 new NavigationGenerator(
                     $this->db

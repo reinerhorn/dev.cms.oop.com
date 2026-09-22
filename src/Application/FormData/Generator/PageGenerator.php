@@ -31,6 +31,26 @@ final class PageGenerator
      *
      * @return array<string,mixed>
      */
+    public function createNavigationTranslation(
+        string $placeholder,
+        string $text
+    ): void {
+        $this->createTranslationPlaceholder(
+            $placeholder
+        );
+
+        foreach (
+            ['de', 'en', 'fr']
+            as $languageId
+        ) {
+            $this->insertTranslation(
+                $placeholder,
+                $languageId,
+                $text
+            );
+        }
+    }
+
     public function generate(array $config): array
     {
         error_log(
