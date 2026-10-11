@@ -77,13 +77,17 @@ final class PageConfigGenerator
 
         /*
          * Prüfen, ob für diese Page bereits
-         * ein page_config-Eintrag vorhanden ist.
+         * eine Zuordnung für diesen
+         * plugin_content_uuid vorhanden ist.
          *
-         * Wenn ja, keinen weiteren Eintrag anlegen.
+         * Wenn ja, wird diese Zuordnung aktualisiert.
+         * Für einen neuen Content wird später ein
+         * weiterer page_config-Eintrag angelegt.
          */
         $existingPageConfig =
             $this->loadPageConfig(
-                $pageUuid
+                $pageUuid,
+                $pluginContentUuid
             );
 
         if ($existingPageConfig !== null) {
@@ -210,9 +214,10 @@ final class PageConfigGenerator
         }
 
         /*
-         * Noch kein page_config vorhanden.
+         * Noch keine page_config-Zuordnung
+         * für diesen plugin_content_uuid vorhanden.
          *
-         * Der erste Eintrag erhält idx = 0.
+         * Der neue Content erhält den nächsten idx.
          */
         $idx = $this->nextIndex(
             $pageUuid
@@ -337,12 +342,14 @@ final class PageConfigGenerator
     }
 
     /**
-     * Lädt den bestehenden page_config-Eintrag der Page.
+     * Lädt die bestehende page_config-Zuordnung
+     * für Page und plugin_content_uuid.
      *
      * @return array<string,mixed>|null
      */
     private function loadPageConfig(
-        string $pageUuid
+        string $pageUuid,
+        string $pluginContentUuid
     ): ?array {
         $sql = '
             SELECT
@@ -355,7 +362,7 @@ final class PageConfigGenerator
                 content_label
             FROM page_config
             WHERE fk_page_uuid = ?
-            ORDER BY idx ASC
+              AND plugin_content_uuid = ?
             LIMIT 1
         ';
 
@@ -369,8 +376,9 @@ final class PageConfigGenerator
         }
 
         $stmt->bind_param(
-            's',
-            $pageUuid
+            'ss',
+            $pageUuid,
+            $pluginContentUuid
         );
 
         if (!$stmt->execute()) {

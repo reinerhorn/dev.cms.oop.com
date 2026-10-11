@@ -1,0 +1,66 @@
+/* =====================================================
+   shopNav
+   ===================================================== */
+
+#shopNav {
+    width: 100%;
+}
+
+/* Alle Navigationsebenen vertikal */
+#shopNav .nav-group,
+#shopNav .dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Hauptnavigation */
+#shopNav .nav-item {
+    width: auto;
+    margin: 0 0 6px 0;
+    padding: 0;
+}
+
+/* Container: Shop / Elektronik */
+#shopNav .nav-title {
+    display: inline-block;
+    width: auto;
+
+    padding: 8px 12px;
+
+    background: red;
+    color: white;
+}
+
+/* Seiten: Startseite / Audio / Laptops / Smartphones */
+#shopNav a {
+    display: inline-block;
+    width: auto;
+
+    padding: 8px 12px;
+
+    background: red;
+    color: white;
+    text-decoration: none;
+}
+
+/* Hover */
+#shopNav a:hover,
+#shopNav .nav-title:hover {
+    background: darkred;
+}
+
+/* Untermenü */
+#shopNav .dropdown-menu {
+    margin: 4px 0 6px 20px;
+}
+
+/* Untermenü etwas kleiner */
+#shopNav .dropdown-menu a,
+#shopNav .dropdown-menu .nav-title {
+    padding: 6px 10px;
+}

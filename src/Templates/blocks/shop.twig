@@ -1,2 +1,104 @@
-<h1>Shop funktioniert</h1>
-<p>Der Shop-GET-Handler ist erreichbar.</p>
+<h1>Shop</h1>
+
+{% if block._shop_mode|default('') == 'cart' %}
+    {% set cart_items = block.items|default([]) %}
+
+    <div class="shop-cart-view">
+        <h2>Warenkorb</h2>
+
+        {% if cart_items is empty %}
+            <p>Der Warenkorb ist leer.</p>
+        {% else %}
+            {% for item in cart_items %}
+                <article class="shop-cart-item">
+                    <h3>{{ item.name }}</h3>
+
+                    <p>
+                        Netto:
+                        {{ (item.price * item.quantity)|number_format(2, ',', '.') }} €
+                    </p>
+
+                    <p>
+                        MwSt. ({{ item.vat_rate|number_format(2, ',', '.') }} %):
+                        {{ item.vat_total|number_format(2, ',', '.') }} €
+                    </p>
+
+                    <p>
+                        Gesamt:
+                        {{ item.gross_total|number_format(2, ',', '.') }} €
+                    </p>
+
+                    <p>
+                        Menge: {{ item.quantity }}
+                    </p>
+
+                    <p>
+                        Bestand: {{ item.stock }}
+                    </p>
+                </article>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" class="shop-cart-actions">
+            <input
+                type="hidden"
+                name="_csrf"
+                value="{{ csrf }}"
+            >
+
+            <input
+                type="hidden"
+                name="form_id"
+                value="shop_cart"
+            >
+
+            <div class="form-actions">
+                {% for button in block.buttons|default([]) %}
+                <button
+                    type="{{ button.button_type }}"
+                    class="btn btn-{{ button.variant }}"
+                    {% if button.action %}
+                        name="action"
+                        value="{{ button.action }}"
+                    {% endif %}
+                >
+                    {{ button.label_key }}
+                </button>
+            {% endfor %}
+            </div>
+        </form>
+    </div>
+
+{% else %}
+
+<div class="shop-cart">
+    <a href="/de/shop?cart=1" class="shop-cart-link" aria-label="Warenkorb">
+        🛒
+        <span class="shop-cart-count">{{ block[0].cart_count|default(0) }}</span>
+    </a>
+</div>
+
+<div class="shop-categories">
+
+    {% for category in block %}
+        {% if category.id is defined %}
+
+            <article class="shop-category">
+
+                <h2>
+                    <a href="/de/shop_bereich?category={{ category.id }}">
+                        {{ category.name }}
+                    </a>
+                </h2>
+
+                {% if category.description %}
+                    <p>{{ category.description }}</p>
+                {% endif %}
+
+            </article>
+
+        {% endif %}
+    {% endfor %}
+
+</div>
+{% endif %}

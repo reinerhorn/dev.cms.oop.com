@@ -425,11 +425,13 @@ final class GeneratorManager
          * 8. PAGE CONFIG
          * ---------------------------------------------------------
          *
-         * Bei einer neuen Page wird die Zuordnung
-         * neu angelegt.
+         * Besteht für den konkreten
+         * plugin_content_uuid bereits eine Zuordnung,
+         * wird diese aktualisiert.
          *
-         * Bei einer vorhandenen Page darf kein
-         * weiterer page_config-Eintrag entstehen.
+         * Ist es ein neuer Inhalt auf der Page,
+         * wird ein weiterer page_config-Eintrag
+         * mit dem nächsten idx angelegt.
          */
 
         $pageConfigGenerator =
@@ -589,6 +591,41 @@ final class GeneratorManager
                 ?? null
             );
 
+        /*
+         * Navigation-ID wird intern aus dem fachlichen
+         * Page-Kontext und der Berechtigung bestimmt.
+         */
+        $config['nav_id'] =
+            match ([
+                $config['context'],
+                $config['required_permission_id']
+            ]) {
+                ['backend', 'perm-view-admin']
+                    => 'adminNav',
+
+                ['backend', 'perm-view-member']
+                    => 'memberNav',
+
+                ['frontend', 'perm-view-guest']
+                    => 'generalNav',
+
+                ['frontend-auth', 'perm-view-guest']
+                    => 'generalNav',
+
+                ['frontend-shop', 'perm-view-guest']
+                    => 'shopNav',
+
+                default
+                    => throw new RuntimeException(
+                        'GeneratorManager: '
+                        . 'Keine Navigation für Kontext "'
+                        . $config['context']
+                        . '" und Berechtigung "'
+                        . ($config['required_permission_id'] ?? 'NULL')
+                        . '" definiert.'
+                    ),
+            };
+
         $config['auth_visibility'] =
             $this->stringValue(
                 $config['auth_visibility']
@@ -693,20 +730,80 @@ final class GeneratorManager
                 ?? true
             );
 
+        $navigationAlignDefault =
+            $this->getColumnDefault(
+                'navigation',
+                'nav_align'
+            );
+
         $config['navigation_align'] =
             $this->stringValue(
                 $config[
                     'navigation_align'
                 ]
-                ?? 'left'
+                ?? $navigationAlignDefault
+                ?? ''
             );
+
+        /*
+         * Navigation-Kontext wird aus der zentralen
+         * Navigation-ID und dem Page-Kontext bestimmt.
+         */
+        $sql = '
+            SELECT fk_context_id
+            FROM navigation_placeholder
+            WHERE id = ?
+              AND fk_context_id = ?
+              AND enabled = 1
+            LIMIT 1
+        ';
+
+        $stmt = $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Navigation-Kontext konnte nicht vorbereitet werden.'
+            );
+        }
+
+        $stmt->bind_param(
+            'ss',
+            $config['nav_id'],
+            $config['context']
+        );
+
+        if (!$stmt->execute()) {
+            $stmt->close();
+
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Navigation-Kontext konnte nicht ermittelt werden.'
+            );
+        }
+
+        $result = $stmt->get_result();
+        $row = $result ? $result->fetch_assoc() : null;
+
+        $stmt->close();
+
+        if (
+            !is_array($row)
+            || !isset($row['fk_context_id'])
+        ) {
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Keine aktive Navigation "'
+                . $config['nav_id']
+                . '" für Kontext "'
+                . $config['context']
+                . '" gefunden.'
+            );
+        }
 
         $config['navigation_context_id'] =
             $this->stringValue(
-                $config[
-                    'navigation_context_id'
-                ]
-                ?? 'admin'
+                $row['fk_context_id']
             );
 
         $config['navigation_permission_id'] =
@@ -833,6 +930,7 @@ final class GeneratorManager
         if (
             $config['context'] !== 'frontend'
             && $config['context'] !== 'frontend-auth'
+            && $config['context'] !== 'frontend-shop'
             && $config['context'] !== 'backend'
         ) {
             throw new RuntimeException(
@@ -978,14 +1076,24 @@ final class GeneratorManager
                 );
             }
 
+            $navigationAlignValues =
+                $this->getEnumValues(
+                    'navigation',
+                    'nav_align'
+                );
+
             if (
-                $config['navigation_align'] !== 'left'
-                && $config['navigation_align'] !== 'right'
+                $navigationAlignValues === []
+                || !in_array(
+                    $config['navigation_align'],
+                    $navigationAlignValues,
+                    true
+                )
             ) {
                 throw new RuntimeException(
                     'GeneratorManager: '
-                    . 'navigation_align muss '
-                    . 'left oder right sein.'
+                    . 'Ungültiger Wert für '
+                    . 'navigation_align.'
                 );
             }
 
@@ -1190,7 +1298,6 @@ final class GeneratorManager
                 auth_visibility
             FROM page
             WHERE page_uuid = ?
-               OR slug = ?
             LIMIT 1
         ';
 
@@ -1208,8 +1315,7 @@ final class GeneratorManager
         }
 
         $stmt->bind_param(
-            'ss',
-            $page,
+            's',
             $page
         );
 
@@ -1334,6 +1440,146 @@ final class GeneratorManager
     /**
      * Stringwert.
      */
+    /**
+     * Liefert die ENUM-Werte einer DB-Spalte.
+     *
+     * @return array<int,string>
+     */
+    /**
+     * Liefert den Default-Wert einer DB-Spalte.
+     */
+    private function getColumnDefault(
+        string $table,
+        string $column
+    ): ?string {
+        $sql = "
+            SELECT
+                COLUMN_DEFAULT
+            FROM information_schema.columns
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = ?
+              AND COLUMN_NAME = ?
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Spalten-Default konnte nicht vorbereitet werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            'ss',
+            $table,
+            $column
+        );
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'Spalten-Default konnte nicht gelesen werden: '
+                . $error
+            );
+        }
+
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+
+        $stmt->close();
+
+        if (!$row || $row['COLUMN_DEFAULT'] === null) {
+            return null;
+        }
+
+        return (string) $row['COLUMN_DEFAULT'];
+    }
+
+    private function getEnumValues(
+        string $table,
+        string $column
+    ): array {
+        $sql = "
+            SELECT
+                COLUMN_TYPE
+            FROM information_schema.columns
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = ?
+              AND COLUMN_NAME = ?
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'ENUM-Spalte konnte nicht vorbereitet werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            'ss',
+            $table,
+            $column
+        );
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'GeneratorManager: '
+                . 'ENUM-Spalte konnte nicht gelesen werden: '
+                . $error
+            );
+        }
+
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+
+        $stmt->close();
+
+        if (!$row) {
+            return [];
+        }
+
+        $columnType =
+            strtolower(
+                trim(
+                    (string) $row['COLUMN_TYPE']
+                )
+            );
+
+        if (
+            !str_starts_with(
+                $columnType,
+                'enum('
+            )
+        ) {
+            return [];
+        }
+
+        preg_match_all(
+            "/'((?:[^'\\\\]|\\\\.)*)'/",
+            $columnType,
+            $matches
+        );
+
+        return array_map(
+            static fn(string $value): string =>
+                stripcslashes($value),
+            $matches[1] ?? []
+        );
+    }
+
     private function stringValue(
         mixed $value
     ): string {

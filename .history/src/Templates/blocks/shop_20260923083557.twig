@@ -1,0 +1,94 @@
+ <h1>Shop</h1>
+
+<div class="shop-products">
+
+    {% for product in block %}
+
+        {% if product.id is defined %}
+
+            <article class="shop-product">
+
+                <h2>{{ product.name }}</h2>
+
+                <p>{{ product.description }}</p>
+
+                <p>
+                    <strong>
+                        {{ product.price|number_format(2, ',', '.') }} €
+                    </strong>
+                </p>
+
+                <p>
+                    Bestand: {{ product.stock }}
+                </p>
+
+            </article>
+
+        {% endif %}
+
+    {% endfor %}
+
+</div>
+<h1>Shop</h1>
+
+<div class="shop-products">
+
+    {% for product in block %}
+
+        {% if product.id is defined %}
+
+            <article class="shop-product">
+
+                <h2>{{ product.name }}</h2>
+
+                <p>{{ product.description }}</p>
+
+                <p>
+                    <strong>
+                        {{ product.price|number_format(2, ',', '.') }} €
+                    </strong>
+                </p>
+
+                <p>
+                    Bestand: {{ product.stock }}
+                </p>
+
+            </article>
+
+        {% endif %}
+
+    {% endfor %}
+
+</div>
+<h1>Shop</h1>
+
+<div class="shop-products">
+
+    {% for product in block %}
+
+        {% if product.id is defined %}
+
+            <article class="shop-product">
+
+                <h2>{{ product.name }}</h2>
+
+                <p>{{ product.description }}</p>
+
+                <p>
+                    <strong>
+                        {{ product.price|number_format(2, ',', '.') }} €
+                    </strong>
+                </p>
+
+                <p>
+                    Bestand: {{ product.stock }}
+                </p>
+
+            </article>
+
+        {% endif %}
+
+    {% endfor %}
+
+</div>
+ 

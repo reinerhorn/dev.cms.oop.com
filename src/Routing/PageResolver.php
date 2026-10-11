@@ -28,7 +28,7 @@ final class PageResolver
         $stmt = $db->prepare("
             SELECT 
                 p.page_uuid,
-                p.context,
+                p.fk_context_placeholder,
                 p.enabled,
                 p.auth_visibility,
                 p.required_permission_id,

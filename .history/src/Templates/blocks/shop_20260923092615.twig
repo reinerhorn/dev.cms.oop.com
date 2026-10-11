@@ -1,0 +1,63 @@
+<h1>Shop</h1>
+
+<div class="shop-products">
+
+    {% for product in block %}
+
+        {% if product.id is defined %}
+
+            <article class="shop-product">
+
+                <h2>
+
+                    {% if product.description_short is defined %}
+
+                        <a href="/de/shop?product={{ product.id }}">
+
+                            {{ product.name }}
+
+                        </a>
+
+                    {% else %}
+
+                        {{ product.name }}
+
+                    {% endif %}
+
+                </h2>
+
+                {% if product.description_short is defined %}
+
+                    <p>{{ product.description_short }}</p>
+
+                {% else %}
+
+                    <p>{{ product.description }}</p>
+
+                {% endif %}
+
+                <p>
+
+                    <strong>
+
+                        {{ product.price|number_format(2, ',', '.') }} €
+
+                    </strong>
+
+                </p>
+
+                <p>
+
+                    Bestand: {{ product.stock }}
+
+                </p>
+
+            </article>
+
+        {% endif %}
+
+    {% endfor %}
+
+</div>
+
+TWIG

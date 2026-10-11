@@ -50,7 +50,16 @@ if (
             CMSApp::getAccessResolver()
         );
 
-        $dispatcher->dispatch($_POST, []);
+        $result = $dispatcher->dispatch($_POST, []);
+
+        if (
+            !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+            && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+        ) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($result);
+            exit;
+        }
 
         exit;
 

@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CMS\Application\PageGenerator;
+
+use mysqli;
+
+final class PageGeneratorManagerHandler
+{
+    public function __construct(
+        private mysqli $db
+    ) {
+    }
+
+    public function handle(array $postData): array
+    {
+        // folgt
+    }
+}

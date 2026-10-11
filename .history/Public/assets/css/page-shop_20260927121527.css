@@ -1,0 +1,28 @@
+/* =====================================================
+   shopNav – vertikale Navigation
+   ===================================================== */
+
+#shopNav {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+#shopNav ul {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#shopNav li {
+    display: block;
+    width: 100%;
+}
+
+#shopNav a {
+    display: block;
+    width: 100%;
+    text-decoration: none;
+}

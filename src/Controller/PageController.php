@@ -70,8 +70,28 @@ class PageController
 
         $pageId = $row['page_uuid'];
 
-        // 2) Delegation – ALLE Guards passieren dort
-        error_log('PAGE CONTROLLER: ' . $pageId);
+        // 2) AJAX-Navigation: nur Navigation + Content liefern
+        $isAjax = (
+            ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest'
+        );
+
+        error_log(
+            'PAGE CONTROLLER: ' . $pageId .
+            ' | AJAX=' . ($isAjax ? 'yes' : 'no')
+        );
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+
+            echo CMSAppFrontend::renderNavigationContent(
+                $this->twig,
+                $pageId
+            );
+
+            return;
+        }
+
+        // 3) Normaler Seitenaufruf: komplette Seite
         echo CMSAppFrontend::render(
             $this->twig,
             $pageId

@@ -1,0 +1,169 @@
+<h1>Shop</h1>
+
+{% if block._shop_mode|default('') == 'cart' %}
+    {% set cart_items = block.items|default([]) %}
+
+    <div class="shop-cart-view">
+        <h2>Warenkorb</h2>
+
+        {% if cart_items is empty %}
+            <p>Der Warenkorb ist leer.</p>
+        {% else %}
+            {% for item in cart_items %}
+                <article class="shop-cart-item">
+                    <h3>{{ item.name }}</h3>
+
+                    <p>
+                        {{ item.price|number_format(2, ',', '.') }} €
+                    </p>
+
+                    <p>
+                        Menge: {{ item.quantity }}
+                    </p>
+
+                    <p>
+                        Bestand: {{ item.stock }}
+                    </p>
+                </article>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" class="shop-cart-actions">
+            <input
+                type="hidden"
+                name="_csrf"
+                value="{{ csrf }}"
+            >
+
+            <input
+                type="hidden"
+                name="form_id"
+                value="shop_cart"
+            >
+
+            <div class="form-actions">
+                {% for button in block.buttons|default([]) %}
+                <button
+                    type="{{ button.button_type }}"
+                    class="btn btn-{{ button.variant }}"
+                    {% if button.action %}
+                        name="action"
+                        value="{{ button.action }}"
+                    {% endif %}
+                >
+                    {{ button.label_key }}
+                </button>
+            {% endfor %}
+            </div>
+        </form>
+    </div>
+
+{% else %}
+
+<div class="shop-cart">
+    <a href="/de/shop?cart=1" class="shop-cart-link" aria-label="Warenkorb">
+        🛒
+        <span class="shop-cart-count">{{ block[0].cart_count|default(0) }}</span>
+    </a>
+</div>
+
+<div class="shop-products">
+
+    {% for product in block %}
+        {% if product.id is defined %}
+
+            <article class="shop-product">
+
+                <h2>
+                    {% if product.description_short is defined %}
+                        <a href="/de/shop?product={{ product.id }}">
+                            {{ product.name }}
+                        </a>
+                    {% else %}
+                        {{ product.name }}
+                    {% endif %}
+                </h2>
+
+                {% if product.description_short is defined %}
+                    <p>{{ product.description_short }}</p>
+                {% else %}
+                    <p>{{ product.description }}</p>
+
+                    <p>
+                        <strong>
+                            {{ product.price|number_format(2, ',', '.') }} €
+                        </strong>
+                    </p>
+
+                    <p>
+                        Bestand: {{ product.stock }}
+                    </p>
+
+                    {% if product.form is defined and product.buttons is defined %}
+                        <form method="post" class="shop-cart-form">
+                            <input
+                                type="hidden"
+                                name="_csrf"
+                                value="{{ csrf }}"
+                            >
+
+                            {% if product.form.config.form_id is defined %}
+                                <input
+                                    type="hidden"
+                                    name="form_id"
+                                    value="{{ product.form.config.form_id }}"
+                                >
+                            {% endif %}
+
+                            {% for field in product.form.config.fields|default([]) %}
+                                {% set field_name = field.name|default('') %}
+                                {% set ui = field.ui|default({}) %}
+                                {% set db = field.db|default({}) %}
+
+                                {% if field_name == 'product_id' %}
+                                    <input
+                                        type="hidden"
+                                        name="product_id"
+                                        value="{{ product.id }}"
+                                    >
+                                {% elseif field_name == 'quantity' %}
+                                    <label for="shop-quantity-{{ product.id }}">
+                                        {{ field.label.text|default('Menge') }}
+                                    </label>
+                                    <input
+                                        id="shop-quantity-{{ product.id }}"
+                                        type="{{ ui.type|default('number') }}"
+                                        name="quantity"
+                                        value="{{ ui.value|default(1) }}"
+                                        min="{{ ui.min|default(1) }}"
+                                        inputmode="{{ ui.inputmode|default('numeric') }}"
+                                    >
+                                {% endif %}
+                            {% endfor %}
+
+                            <div class="form-actions">
+                                {% for button in product.buttons %}
+                                    <button
+                                        type="{{ button.button_type }}"
+                                        class="btn btn-{{ button.variant }}"
+                                        {% if button.action %}
+                                            name="action"
+                                            value="{{ button.action }}"
+                                        {% endif %}
+                                    >
+                                        {{ button.label_key }}
+                                    </button>
+                                {% endfor %}
+
+                            </div>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+            </article>
+
+        {% endif %}
+    {% endfor %}
+
+</div>
+{% endif %}

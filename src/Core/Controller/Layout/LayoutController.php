@@ -24,7 +24,8 @@ class LayoutController
     private string $language;
     private string $roleId;
     private string $navId;
-    private string $context;
+    private string $fk_context_placeholder;
+    
 
     public function __construct(
         string $language,
@@ -35,7 +36,8 @@ class LayoutController
         $this->language = $language;
         $this->roleId   = $roleId !== '' ? $roleId : 'guest-role-000';
         $this->navId    = $navId;
-        $this->context  = $context;
+        $this->fk_context_placeholder = $context;
+                   
     }
 
     /**
@@ -60,15 +62,16 @@ class LayoutController
         $navigationRepo = new Navigation(
             $db,
             $this->language,
-            $this->resolveNavContext(),
+            $this->fk_context_placeholder,
             $roleService,
-            $this->roleId
+            $this->roleId,
+            $this->navId
         );
 
         // ---------------------------------
         // NAV CSS CLASS (STRICT: CONTEXT ONLY)
         // ---------------------------------
-        $navCssClass = ($this->context === 'backend')
+        $navCssClass = ($this->fk_context_placeholder === 'backend')
             ? 'main-nav nav-backend'
             : 'main-nav nav-frontend';
 
@@ -111,20 +114,5 @@ class LayoutController
         return explode('-', $this->roleId, 2)[0];
     }
 
-    private function resolveNavContext(): string
-    {
-        // Frontend bleibt Frontend
-        if ($this->context === 'frontend') {
-            return 'frontend';
-        }
 
-        // Backend → abhängig von Rolle
-        if ($this->context === 'backend') {
-            // admin-role-001 → admin
-            // member-role-001 → member
-            return explode('-', $this->roleId, 2)[0];
-        }
-
-        return 'frontend';
-    }
 }

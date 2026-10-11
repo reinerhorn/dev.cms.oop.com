@@ -15,3 +15,60 @@ INSERT INTO page_config (
     '9721c844-1447-11f1-999c-c26cf33f6ee7',
     'Admin Header Image Editor'
 );
+
+fehler behebung  wenn slug vorhanden ist, dann auf null setzen und neu anlegen
+SELECT
+
+    nav_uuid,
+
+    parent_id,
+
+    fk_page_uuid,
+
+    seo_slug,
+
+    fk_translation_placeholder
+
+FROM navigation
+
+WHERE seo_slug IN ('unternehmen', 'login-area');
+
+
+
+UPDATE navigation
+
+SET seo_slug = NULL
+
+WHERE nav_uuid IN (
+
+    'd75caa78-c811-11f0-be71-c26cf33f6ee6',
+
+    '86a9265a-8df7-11f0-b8ad-c26cf33f6ee6'
+
+);
+
+vergleicht page mit page_css
+
+SELECT
+
+    r.page_uuid,
+
+    p.slug AS page_slug,
+
+    p.name AS page_name,
+
+    r.page_css_uuid,
+
+    r.sort_order,
+
+    r.Label
+
+FROM page_css_relation r
+
+LEFT JOIN page p
+
+    ON r.page_uuid COLLATE utf8mb4_unicode_ci
+
+     = p.page_uuid COLLATE utf8mb4_unicode_ci
+
+ORDER BY p.slug, r.sort_order;

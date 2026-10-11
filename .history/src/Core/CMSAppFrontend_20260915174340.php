@@ -92,6 +92,12 @@ final class CMSAppFrontend
                     ],
                 ]);
             }
+            }
+
+            // Fallback nur für den Inhaltsbereich
+            if (trim($contentHtml) === '') {
+                $contentHtml = $twig->render('fallback.twig');
+            }
 
             // 7) View-Daten zusammenstellen
             error_log('SESSION FORM_RESULT BEFORE VIEW: ' . print_r($_SESSION['form_result'] ?? null, true));

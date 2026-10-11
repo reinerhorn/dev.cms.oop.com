@@ -1,0 +1,152 @@
+/* =====================================================
+   🛒 SHOP NAVIGATION
+   ===================================================== */
+
+/* ---------- Grundstruktur ---------- */
+
+#shopNav {
+    position: relative;
+    width: 100%;
+}
+
+#shopNav .nav-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---------- Navigationselemente ---------- */
+
+#shopNav .nav-item {
+    display: block;
+    position: relative;
+    width: 100%;
+}
+
+#shopNav .nav-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+}
+
+/* ---------- Links / Titel ---------- */
+
+#shopNav a,
+#shopNav .nav-title {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 8px 14px;
+    line-height: 30px;
+    font-size: 15px;
+
+    color: var(--normalcolorwhite);
+    text-decoration: none;
+
+    background-color: rgb(6, 6, 6);
+
+    transition:
+        background-color 0.25s ease,
+        color 0.25s ease;
+
+    cursor: pointer;
+}
+
+/* ---------- Hover ---------- */
+
+#shopNav a:hover,
+#shopNav .nav-title:hover {
+    background-color: var(--gold);
+    color: var(--normalcolorblack);
+}
+
+/* ---------- Aktiver Menüpunkt ---------- */
+
+#shopNav .marked {
+    background-color: var(--gold);
+    color: var(--normalcolorblack);
+}
+
+/* ---------- Dropdown Toggle ---------- */
+
+#shopNav .dropdown-toggle {
+    display: flex;
+    align-items: center;
+}
+
+/* ---------- Dropdown Pfeil ---------- */
+
+#shopNav .dropdown-toggle::after {
+    content: "▼";
+
+    margin-left: auto;
+    padding-left: 8px;
+
+    font-size: 10px;
+
+    transition: transform 0.2s ease;
+}
+
+/* Pfeil beim Hover drehen */
+
+#shopNav .nav-item:hover > .dropdown-toggle::after {
+    transform: rotate(180deg);
+}
+
+/* ---------- Dropdown ---------- */
+
+#shopNav .dropdown-menu {
+    display: none;
+
+    position: absolute;
+    top: 0;
+    left: 100%;
+
+    min-width: max-content;
+    width: max-content;
+
+    margin: 0;
+    padding: 6px 0;
+
+    list-style: none;
+
+    background: rgba(15, 15, 15, 0.97);
+
+    border-radius: 6px;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+
+    z-index: 999;
+}
+
+/* Dropdown beim Hover */
+
+#shopNav .nav-item:hover > .dropdown-menu {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---------- Dropdown Links ---------- */
+
+#shopNav .dropdown-menu li a {
+    white-space: nowrap;
+
+    padding: 8px 16px;
+
+    width: auto;
+}
+
+/* ---------- Dropdown Hover ---------- */
+
+#shopNav .dropdown-menu li a:hover {
+    background-color: var(--gold);
+    color: var(--normalcolorblack);
+}
