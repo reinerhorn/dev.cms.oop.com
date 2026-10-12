@@ -21,10 +21,9 @@
         Object.assign(window, {{ js_vars|json_encode|raw }});
     </script>
     {% endif %}
+  
 </head>
-
-<body class="{{ body_class }} page-">
-
+<body class="{{ body_class }} page-{{ page_css_id }}">
     {# Flash Messages #}
     {% if session.flash_success is defined %}
         <div class="flash flash-success">{{ session.flash_success }}</div>
@@ -39,31 +38,22 @@
         {% include 'partials/header.twig' with { header: header } %}
     {% endif %}
 
-    <div class="page-layout">
+    {# Navigation #}
+   {% include 'partials/navigation.twig' with {
+    navigation: navigation,
+    navRole: navRole
+} %}
 
-        <nav id="{{ navId }}" class="main-nav page-navigation">
+    <main class="content">
+        {{ content|raw }}
+    </main>
 
-            {% include 'partials/navigation.twig' with {
-                navigation: navigation,
-                navRole: navRole
-            } %}
-
-        </nav>
-
-        <main class="content">
-            {{ content|raw }}
-        </main>
-
-        <aside class="page-sidebar">
-            {% include 'partials/sidebar.twig' %}
-        </aside>
-
-    </div>
-
-    {# Footer #}
     {% if footer is defined and footer %}
         {% include 'partials/footer.twig' with { footer: footer } %}
     {% endif %}
 
 </body>
 </html>
+
+
+ 

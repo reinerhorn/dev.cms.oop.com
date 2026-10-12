@@ -101,20 +101,12 @@ class NavigationOrderService
             $newSortOrder = $this->getNextSortOrder($newParentId);
 
             // Item verschieben
-            $position = $newParentId === null ? 'main' : 'sub';
-
             $stmt = $this->db->prepare("
                 UPDATE navigation
-                SET parent_id = ?, sort_order = ?, position = ?
+                SET parent_id = ?, sort_order = ?
                 WHERE nav_uuid = ?
             ");
-            $stmt->bind_param(
-                'siss',
-                $newParentId,
-                $newSortOrder,
-                $position,
-                $navUuid
-            );
+            $stmt->bind_param('sis', $newParentId, $newSortOrder, $navUuid);
             $stmt->execute();
 
             // alten Parent neu nummerieren
@@ -349,14 +341,12 @@ class NavigationOrderService
             $stmt->close();
 
             // Item auf neue Position setzen
-            $position = $newParentId === null ? 'main' : 'sub';
-
             $stmt = $this->db->prepare("
                 UPDATE navigation
-                SET parent_id = ?, sort_order = ?, position = ?
+                SET parent_id = ?, sort_order = ?
                 WHERE nav_uuid = ?
             ");
-            $stmt->bind_param('siss', $newParentId, $newPosition, $position, $navUuid);
+            $stmt->bind_param('sis', $newParentId, $newPosition, $navUuid);
             $stmt->execute();
             $stmt->close();
 

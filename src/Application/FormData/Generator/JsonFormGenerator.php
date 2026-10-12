@@ -140,26 +140,6 @@ final class JsonFormGenerator
          */
         $fields = [];
 
-        if ($formType === 'entry') {
-            $fields[] = [
-                'name' => $table . '_load_id',
-                'db' => [
-                    'type' => 'virtual'
-                ],
-                'ui' => [
-                    'type' => 'select',
-                    'options_source' => [
-                        'table' => $table,
-                        'value_field' => $this->detectPrimaryKey($table),
-                        'label_field' => $this->detectLabelField($table)
-                    ]
-                ],
-                'label' => [
-                    'text' => 'Eintrag auswählen'
-                ]
-            ];
-        }
-
         foreach ($columns as $column) {
             $field = $this->buildField(
                 $column,
@@ -193,13 +173,6 @@ final class JsonFormGenerator
             'method' => 'POST',
             'fields' => $fields,
         ];
-
-        if ($formType === 'entry') {
-            $formConfig['entity'] = [
-                'table' => $table,
-                'primary_key' => $this->detectPrimaryKey($table),
-            ];
-        }
 
         /*
          * JSON encoding.
@@ -260,15 +233,6 @@ final class JsonFormGenerator
             $formType,
             $headline,
             $configJson
-        );
-
-        /*
-         * Store the external default buttons for normal forms.
-         * Login and register are handled separately.
-         */
-        $this->storeFormButtons(
-            $formId,
-            $formType
         );
 
         error_log(
@@ -607,25 +571,6 @@ final class JsonFormGenerator
         ];
 
         /*
-         * ENUM values become select options.
-         */
-        if ($dataType === 'enum') {
-            preg_match_all(
-                "/'((?:[^'\\\\]|\\\\.)*)'/",
-                $columnType,
-                $matches
-            );
-
-            $uiDefinition['options'] = array_map(
-                static fn(string $value): array => [
-                    'value' => stripcslashes($value),
-                    'label' => stripcslashes($value),
-                ],
-                $matches[1] ?? []
-            );
-        }
-
-        /*
          * Text-like fields get a sensible placeholder.
          */
         if (
@@ -792,60 +737,6 @@ final class JsonFormGenerator
          * Everything else becomes a normal text field.
          */
         return 'text';
-    }
-
-    private function detectPrimaryKey(string $table): string
-    {
-        $sql = "SHOW COLUMNS FROM `{$table}`";
-        $result = $this->db->query($sql);
-
-        if (!$result) {
-            throw new \RuntimeException(
-                'PRIMARY KEY DETECTOR SQL ERROR: ' . $this->db->error
-            );
-        }
-
-        while ($row = $result->fetch_assoc()) {
-            if (($row['Key'] ?? '') === 'PRI') {
-                return $row['Field'];
-            }
-        }
-
-        return 'id';
-    }
-
-    private function detectLabelField(string $table): string
-    {
-        $sql = "SHOW COLUMNS FROM `{$table}`";
-        $result = $this->db->query($sql);
-
-        if (!$result) {
-            throw new \RuntimeException(
-                'LABEL DETECTOR SQL ERROR: ' . $this->db->error
-            );
-        }
-
-        $preferred = [
-            'name',
-            'title',
-            'label',
-            'username',
-            'email'
-        ];
-
-        $columns = [];
-
-        while ($row = $result->fetch_assoc()) {
-            $columns[] = $row['Field'];
-        }
-
-        foreach ($preferred as $field) {
-            if (in_array($field, $columns, true)) {
-                return $field;
-            }
-        }
-
-        return $this->detectPrimaryKey($table);
     }
 
     /**
@@ -1178,144 +1069,6 @@ final class JsonFormGenerator
         $stmt->close();
 
         return $contentUuid;
-    }
-
-    /**
-     * Store the default external buttons for a generated form.
-     *
-     * Login and register forms are handled separately and
-     * therefore do not receive the normal form buttons.
-     */
-    private function storeFormButtons(
-        string $formId,
-        string $formType
-    ): void {
-        /*
-         * Login and register use their own external buttons.
-         */
-        if (
-            in_array(
-                strtolower($formType),
-                [
-                    'login',
-                    'register',
-                    'auth_login',
-                    'auth_register',
-                ],
-                true
-            )
-        ) {
-            return;
-        }
-
-        $buttons = [
-            [
-                'button_id' => 'btn-save',
-                'sort_order' => 10,
-            ],
-            [
-                'button_id' => 'btn-delete',
-                'sort_order' => 20,
-            ],
-            [
-                'button_id' => 'btn-cancel',
-                'sort_order' => 30,
-            ],
-        ];
-
-        foreach ($buttons as $button) {
-            $sqlExists = "
-                SELECT id
-                FROM form_button
-                WHERE form_id = ?
-                  AND button_id = ?
-                LIMIT 1
-            ";
-
-            $stmtExists = $this->db->prepare($sqlExists);
-
-            if (!$stmtExists) {
-                throw new RuntimeException(
-                    'JsonFormGenerator: Prepare Suche form_button fehlgeschlagen: ' .
-                    $this->db->error
-                );
-            }
-
-            $stmtExists->bind_param(
-                'ss',
-                $formId,
-                $button['button_id']
-            );
-
-            if (!$stmtExists->execute()) {
-                $error = $stmtExists->error;
-                $stmtExists->close();
-
-                throw new RuntimeException(
-                    'JsonFormGenerator: Suche form_button fehlgeschlagen: ' .
-                    $error
-                );
-            }
-
-            $result = $stmtExists->get_result();
-            $exists = $result->fetch_assoc();
-
-            $stmtExists->close();
-
-            if ($exists) {
-                continue;
-            }
-
-            $id = $this->generateUuid();
-
-            $sqlInsert = "
-                INSERT INTO form_button
-                (
-                    id,
-                    form_id,
-                    button_id,
-                    sort_order
-                )
-                VALUES
-                (
-                    ?,
-                    ?,
-                    ?,
-                    ?
-                )
-            ";
-
-            $stmtInsert = $this->db->prepare($sqlInsert);
-
-            if (!$stmtInsert) {
-                throw new RuntimeException(
-                    'JsonFormGenerator: Prepare INSERT form_button fehlgeschlagen: ' .
-                    $this->db->error
-                );
-            }
-
-            $sortOrder = (int) $button['sort_order'];
-
-            $stmtInsert->bind_param(
-                'sssi',
-                $id,
-                $formId,
-                $button['button_id'],
-                $sortOrder
-            );
-
-            if (!$stmtInsert->execute()) {
-                $error = $stmtInsert->error;
-                $stmtInsert->close();
-
-                throw new RuntimeException(
-                    'JsonFormGenerator: INSERT form_button fehlgeschlagen: ' .
-                    $error
-                );
-            }
-
-            $stmtInsert->close();
-        }
     }
 
     /**

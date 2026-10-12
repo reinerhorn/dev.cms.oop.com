@@ -79,17 +79,12 @@ class ContentController
                 continue;
             }
 
-            $module = trim($row['module'] ?? '');
-            $class = trim($row['handler_class'] ?? '');
+            $module = ucfirst(strtolower(trim($row['module'] ?? '')));
+            $class  = trim($row['handler_class'] ?? '');
 
-            if ($module === '' || $class === '') {
-                error_log("Incomplete plugin metadata for: {$pluginKey}");
-                continue;
-            }
+            $className = "\\CMS\\Plugin\\{$module}\\{$class}";
 
-            $className = "\\CMS\\Application\\Plugin\\{$module}\\{$class}";
-
-            if (!class_exists($className)) {
+            if (!$class || !class_exists($className)) {
                 error_log("Missing plugin class: {$className}");
                 continue;
             }

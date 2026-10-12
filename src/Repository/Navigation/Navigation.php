@@ -10,40 +10,22 @@ class Navigation
 {
     private mysqli $db;
     private string $language;
-    private string $fk_context_placeholder;
+    private string $context;
     private RoleService $roleService;
     private string $roleId;
-    private string $navId;
 
     public function __construct(
         mysqli $db,
         ?string $language,
         string $context,
         RoleService $roleService,
-        string $roleId,
-        string $navId
+        string $roleId
     ) {
         $this->db       = $db;
         $this->language = $language ?: 'de';
-        
-        $this->fk_context_placeholder = $context;
+        $this->context  = $context;
         $this->roleService = $roleService;
         $this->roleId      = $roleId;
-        $this->navId       = $navId;
-    }
-
-    private function debug(string $event, array $data = []): void
-    {
-        error_log('[NAV_DEBUG] ' . json_encode(
-            array_merge([
-                'event' => $event,
-                'fk_context_placeholder' => $this->fk_context_placeholder,
-                'navId' => $this->navId,
-                'roleId' => $this->roleId,
-                'language' => $this->language,
-            ], $data),
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-        ));
     }
 
     /**
@@ -51,8 +33,6 @@ class Navigation
      */
     public function getItems(): array
     {
-        $this->debug('getItems.start');
-
         $items = [];
 
         // ---------------------------------------------
@@ -62,8 +42,8 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
-                n.parent_id,
                 n.fk_page_uuid,
+                n.parent_id,
                 n.position,
                 n.seo_slug,
                 n.nav_align,
@@ -85,21 +65,13 @@ class Navigation
             ORDER BY n.sort_order ASC
         ");
 
-        $stmt->bind_param('ss', $this->language, $this->fk_context_placeholder);
+        $stmt->bind_param('ss', $this->language, $this->context);
         $stmt->execute();
         $result = $stmt->get_result();
-        $this->debug('getItems.sql_result', ['rowCount' => $result->num_rows]);
 
         while ($row = $result->fetch_assoc()) {
-            $this->debug('getItems.row', [
-                'label' => $row['label'] ?? null,
-                'slug' => $row['seo_slug'] ?? null,
-                'permission' => $row['required_permission_id'] ?? null,
-                'visibility' => $row['auth_visibility'] ?? null,
-            ]);
 
             if (!$this->isAuthVisible($row['auth_visibility'] ?? 'public')) {
-                $this->debug('getItems.skip_visibility', ['slug' => $row['seo_slug'] ?? null]);
                 continue;
             }
 
@@ -108,27 +80,15 @@ class Navigation
                 ($row['required_permission_id'] ?? '') === 'perm-can-logout'
                 && ($this->roleId === '' || $this->roleId === 'guest-role-000')
             ) {
-                $this->debug('getItems.skip_logout_guest', ['slug' => $row['seo_slug'] ?? null]);
                 continue;
             }
 
-            $allowed = $this->isAllowed($row['required_permission_id']);
-            $this->debug('getItems.permission_result', [
-                'slug' => $row['seo_slug'] ?? null,
-                'permission' => $row['required_permission_id'] ?? null,
-                'allowed' => $allowed,
-            ]);
-
-            if ($allowed) {
+            if ($this->isAllowed($row['required_permission_id'])) {
                 $items[] = $this->mapItem($row);
             }
         }
 
         $stmt->close();
-        $this->debug('getItems.final', [
-            'count' => count($items),
-            'slugs' => array_column($items, 'url'),
-        ]);
 
         // ---------------------------------------------
         // 2) Subnavigation anhängen
@@ -151,6 +111,7 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
+                n.fk_page_uuid,
                 n.parent_id,
                 n.position,
                 n.seo_slug,
@@ -172,36 +133,17 @@ class Navigation
             ORDER BY n.sort_order ASC
         ");
 
-        $stmt->bind_param('sss', $this->language, $this->fk_context_placeholder, $parentId);
+        $stmt->bind_param('sss', $this->language, $this->context, $parentId);
 
         $stmt->execute();
         $result = $stmt->get_result();
-        $this->debug('getChildren.sql_result', [
-            'parentId' => $parentId,
-            'rowCount' => $result->num_rows,
-        ]);
 
         while ($row = $result->fetch_assoc()) {
-            $this->debug('getChildren.row', [
-                'parentId' => $parentId,
-                'label' => $row['label'] ?? null,
-                'slug' => $row['seo_slug'] ?? null,
-                'permission' => $row['required_permission_id'] ?? null,
-                'visibility' => $row['auth_visibility'] ?? null,
-            ]);
-
             if (!$this->isAuthVisible($row['auth_visibility'])) {
-                $this->debug('getChildren.skip_visibility', ['slug' => $row['seo_slug'] ?? null]);
                 continue;
             }
 
-            $allowed = $this->isAllowed($row['required_permission_id']);
-            $this->debug('getChildren.permission_result', [
-                'slug' => $row['seo_slug'] ?? null,
-                'permission' => $row['required_permission_id'] ?? null,
-                'allowed' => $allowed,
-            ]);
-            if (!$allowed) {
+            if (!$this->isAllowed($row['required_permission_id'])) {
                 continue;
             }
 

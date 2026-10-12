@@ -10,7 +10,6 @@ error_log('DISPATCH START');
  
 use RuntimeException;
 use mysqli;
-use CMS\Repository\Shop\StockManager;
 use CMS\Security\AccessResolver;
 
 final class FormActionDispatcher
@@ -115,57 +114,6 @@ final class FormActionDispatcher
              * jedoch anhand der form_id das konkrete Formular-Plugin
              * bestimmt.
              */
-            /*
-             * ---------------------------------------------------------
-             * Allgemeine Button-Aktion: back
-             * ---------------------------------------------------------
-             *
-             * back ist keine Plugin-Aktion.
-             * Der Button wird zentral verarbeitet.
-             */
-            if ($action === 'reset') {
-    $stockManager = new StockManager($this->db);
-
-    foreach ($_SESSION['cart'] ?? [] as $productId => $quantity) {
-        $quantity = (int)$quantity;
-
-        if ($quantity > 0) {
-            $stockManager->increaseStock(
-                (string)$productId,
-                $quantity,
-                'return'
-            );
-        }
-    }
-
-    $_SESSION['cart'] = [];
-
-    error_log(
-        'FAD GENERAL ACTION: reset'
-    );
-
-    header(
-        'Location: /de/shop?cart=0'
-    );
-
-    exit;
-}
-
-if ($action === 'back') {
-                $redirect = '/de/shop';
-
-                error_log(
-                    'FAD GENERAL ACTION: back'
-                );
-
-                header(
-                    'Location: '
-                    . $redirect
-                );
-
-                exit;
-            }
-
             $pluginKey = $action;
 
             if (

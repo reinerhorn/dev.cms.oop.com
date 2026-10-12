@@ -1,3 +1,7 @@
+für das terminal "select setzten"
+mysql -u root -p dbs_cms_oop -e " "
+
+
 INSERT INTO page_config (
     page_config_uuid,
     idx,

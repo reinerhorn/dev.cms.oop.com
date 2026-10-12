@@ -291,16 +291,6 @@ final class GenerateAllGenerator
     {
         $data = $this->flattenPostData($postData);
 
-        error_log(
-            'GENERATOR POST DATA: '
-            . print_r($postData, true)
-        );
-
-        error_log(
-            'GENERATOR FLATTENED DATA: '
-            . print_r($data, true)
-        );
-
         /*
          * ---------------------------------------------------------
          * Basis
@@ -498,12 +488,6 @@ final class GenerateAllGenerator
         $navigationParentId =
             $this->stringValue(
                 $data['navigation_parent_id']
-                    ?? ''
-            );
-
-        $navigationNewContainer =
-            $this->stringValue(
-                $data['navigation_new_container']
                     ?? ''
             );
 
@@ -716,9 +700,6 @@ final class GenerateAllGenerator
 
             'navigation_parent_id' =>
             $navigationParentId,
-
-            'navigation_new_container' =>
-            $navigationNewContainer,
 
             'navigation_slug' =>
             $navigationSlug,
