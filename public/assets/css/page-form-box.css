@@ -1,8 +1,8 @@
 /* =========================================================
-   GENERIC FORM CONTAINER (PAGE-SCOPE)
+   GENERIC FORM CONTAINER (GLOBAL)
    ========================================================= */
- 
-.page-form-box form[data-form] { 
+
+form[data-form] {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -23,7 +23,7 @@
    HEADLINE
    ========================================================= */
 
-.page-form-box form[data-form] h1 {
+form[data-form] h1 {
   color: #fff;
   text-align: center;
   margin-bottom: 20px;
@@ -33,7 +33,7 @@
    FORM TEXT
    ========================================================= */
 
-.page-form-box form[data-form] [data-form-text] {
+form[data-form] [data-form-text] {
   color: #ccc;
   text-align: center;
   margin-bottom: 30px;
@@ -43,7 +43,7 @@
    FORM GROUP
    ========================================================= */
 
-.page-form-box form[data-form] .form-group {
+form[data-form] .form-group {
   position: relative;
   margin-bottom: 30px;
 }
@@ -52,7 +52,7 @@
    INPUTS
    ========================================================= */
 
-.page-form-box form[data-form] input {
+form[data-form] input {
   font-size: 16px;
   padding: 12px 10px 8px 5px;
   width: 100%;
@@ -63,7 +63,7 @@
   box-sizing: border-box;
 }
 
-.page-form-box form[data-form] input:focus {
+form[data-form] input:focus {
   outline: none;
 }
 
@@ -71,7 +71,7 @@
    FLOATING LABEL
    ========================================================= */
 
-.page-form-box form[data-form] .form-group label {
+form[data-form] .form-group label {
   position: absolute;
   top: 12px;
   left: 5px;
@@ -81,8 +81,8 @@
   transition: all 0.2s ease;
 }
 
-.page-form-box form[data-form] input:focus + label,
-.page-form-box form[data-form] input:not(:placeholder-shown) + label {
+form[data-form] input:focus + label,
+form[data-form] input:not(:placeholder-shown) + label {
   top: -16px;
   font-size: 16px;
   font-weight: 500;
@@ -93,7 +93,7 @@
    FORM MESSAGES
    ========================================================= */
 
-.page-form-box form[data-form] [data-form-messages] {
+form[data-form] [data-form-messages] {
   margin-top: 15px;
 }
 
@@ -101,7 +101,7 @@
    SUBMIT BUTTON
    ========================================================= */
 
-.page-form-box form[data-form] button[type="submit"] {
+form[data-form] button[type="submit"] {
   margin-top: 30px;
   background: linear-gradient(135deg, #0350f5, #4d6be1);
   color: #fff;
@@ -114,7 +114,7 @@
   transition: all 0.3s ease;
 }
 
-.page-form-box form[data-form] button[type="submit"]:hover {
+form[data-form] button[type="submit"]:hover {
   background: linear-gradient(135deg, #003cc7, #3b5de1);
   transform: translateY(-3px);
 }
@@ -123,20 +123,20 @@
    CHECKBOX (AGB)
    ========================================================= */
 
-.page-form-box form[data-form] .checkbox-group {
+form[data-form] .checkbox-group {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: 20px;
 }
 
-.page-form-box form[data-form] .checkbox-group label {
+form[data-form] .checkbox-group label {
   cursor: pointer;
   font-size: 14px;
   color: #f7ca06;
 }
 
-.page-form-box form[data-form] .checkbox-group input[type="checkbox"] {
+form[data-form] .checkbox-group input[type="checkbox"] {
   width: 18px;
   height: 18px;
   accent-color: orange;
@@ -147,7 +147,7 @@
    ALERTS
    ========================================================= */
 
-.page-form-box form[data-form] .alert {
+form[data-form] .alert {
   border: 1px solid var(--red);
   background: #fff;
   color: var(--darkred);
@@ -165,5 +165,3 @@
   50%  { transform: translateY(-10px); }
   100% { transform: translateY(0); }
 }
- 
- 

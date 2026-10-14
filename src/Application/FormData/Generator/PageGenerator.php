@@ -31,8 +31,34 @@ final class PageGenerator
      *
      * @return array<string,mixed>
      */
+    public function createNavigationTranslation(
+        string $placeholder,
+        string $text
+    ): void {
+        $this->createTranslationPlaceholder(
+            $placeholder
+        );
+
+        foreach (
+            ['de', 'en', 'fr']
+            as $languageId
+        ) {
+            $this->insertTranslation(
+                $placeholder,
+                $languageId,
+                $text
+            );
+        }
+    }
+
     public function generate(array $config): array
     {
+        error_log(
+            'PAGE GENERATOR ENTRY CONTEXT: ['
+            . var_export($config['context'] ?? null, true)
+            . ']'
+        );
+
         $table =
             $this->stringValue(
                 $config['table']
@@ -70,11 +96,23 @@ final class PageGenerator
          * ---------------------------------------------------------
          */
 
+        error_log(
+            'PAGE GENERATOR CONTEXT INPUT: ['
+            . var_export($config['context'] ?? null, true)
+            . ']'
+        );
+
         $context =
             $this->stringValue(
                 $config['context']
                     ?? 'frontend'
             );
+
+        error_log(
+            'PAGE GENERATOR CONTEXT LOCAL: ['
+            . var_export($context, true)
+            . ']'
+        );
 
         $navId =
             $this->stringValue(
@@ -129,18 +167,6 @@ final class PageGenerator
          * Validierung
          * ---------------------------------------------------------
          */
-
-        if ($table === '') {
-            throw new RuntimeException(
-                'PageGenerator: Keine Tabelle angegeben.'
-            );
-        }
-
-        if ($saveKey === '') {
-            throw new RuntimeException(
-                'PageGenerator: Kein Save Key angegeben.'
-            );
-        }
 
         if (
             !in_array(
@@ -230,37 +256,91 @@ final class PageGenerator
 
         /*
          * ---------------------------------------------------------
-         * Prüfen, ob Page bereits existiert
+         * Bestehende Page ermitteln
          * ---------------------------------------------------------
          */
 
-        if ($this->pageExistsBySlug($pageSlug)) {
+        $existingPageUuid =
+            $this->findPageUuidBySlug(
+                $pageSlug
+            );
+
+        if (
+            $slugMode === 'existing'
+            && $existingPageUuid === null
+        ) {
             throw new RuntimeException(
-                'Page mit Slug "' . $pageSlug . '" existiert bereits.'
+                'PageGenerator: Die ausgewählte Page mit Slug "'
+                . $pageSlug
+                . '" existiert nicht.'
+            );
+        }
+
+        if (
+            $slugMode === 'new'
+            && $existingPageUuid !== null
+        ) {
+            throw new RuntimeException(
+                'Page mit Slug "'
+                . $pageSlug
+                . '" existiert bereits.'
             );
         }
 
         /*
          * ---------------------------------------------------------
-         * Translation Placeholder
+         * Bestehende oder neue Page vorbereiten
          * ---------------------------------------------------------
          */
 
-        $translationPlaceholder =
-            $this->buildTranslationPlaceholder(
-                $pageSlug
-            );
+        $translationPlaceholder = null;
+        $slugPlaceholderId = null;
+        $pageUuid = null;
 
-        /*
-         * ---------------------------------------------------------
-         * Slug Placeholder
-         * ---------------------------------------------------------
-         */
+        if ($slugMode === 'existing') {
+            $existingPage =
+                $this->findPageBySlug(
+                    $pageSlug
+                );
 
-        $slugPlaceholderId =
-            $this->ensureSlugPlaceholder(
-                $pageSlug
-            );
+            if ($existingPage === null) {
+                throw new RuntimeException(
+                    'PageGenerator: Die ausgewählte Page mit Slug "'
+                    . $pageSlug
+                    . '" existiert nicht.'
+                );
+            }
+
+            $pageUuid =
+                $existingPage['page_uuid'];
+
+            $translationPlaceholder =
+                $existingPage[
+                    'fk_translation_placeholder'
+                ];
+        } else {
+            /*
+             * -----------------------------------------------------
+             * Translation Placeholder
+             * -----------------------------------------------------
+             */
+
+            $translationPlaceholder =
+                $this->buildTranslationPlaceholder(
+                    $pageSlug
+                );
+
+            /*
+             * -----------------------------------------------------
+             * Slug Placeholder
+             * -----------------------------------------------------
+             */
+
+            $slugPlaceholderId =
+                $this->ensureSlugPlaceholder(
+                    $pageSlug
+                );
+        }
 
         /*
          * ---------------------------------------------------------
@@ -271,37 +351,45 @@ final class PageGenerator
         $this->db->begin_transaction();
 
         try {
-            /*
-             * Page Translation Placeholder
-             */
-            $this->createTranslationPlaceholder(
-                $translationPlaceholder
-            );
-            /*
-             * Standard-Übersetzungen
-             */
-            $this->createTranslations(
-                $translationPlaceholder,
-                $pageSlug
-            );
-            /*
-             * Page
-             */
-            $pageUuid =
-                $this->createPage(
-                    pageSlug: $pageSlug,
-                    translationPlaceholder: $translationPlaceholder,
-                    context: $context,
-                    navId: $navId,
-                    requiredPermissionId: $requiredPermissionId,
-                    pageCssId: $pageCssId,
-                    authVisibility: $authVisibility,
-                    metaTitle: $metaTitle,
-                    metaDescription: $metaDescription,
-                    enabled: $enabled,
-                    sortOrder: $sortOrder
+            if ($slugMode === 'new') {
+                /*
+                 * Page Translation Placeholder
+                 */
+                $this->createTranslationPlaceholder(
+                    $translationPlaceholder
                 );
 
+                /*
+                 * Standard-Übersetzungen
+                 */
+                $this->createTranslations(
+                    $translationPlaceholder,
+                    $pageSlug
+                );
+
+                /*
+                 * Page
+                 */
+                $pageUuid =
+                    $this->createPage(
+                        pageSlug: $pageSlug,
+                        translationPlaceholder: $translationPlaceholder,
+                        context: $context,
+                        navId: $navId,
+                        requiredPermissionId: $requiredPermissionId,
+                        pageCssId: $pageCssId,
+                        authVisibility: $authVisibility,
+                        metaTitle: $metaTitle,
+                        metaDescription: $metaDescription,
+                        enabled: $enabled,
+                        sortOrder: $sortOrder
+                    );
+
+                $this->createPageCssRelation(
+                    pageUuid: $pageUuid,
+                    pageCssId: $pageCssId
+                );
+            }
 
             $this->db->commit();
 
@@ -445,11 +533,12 @@ final class PageGenerator
     }
 
     /**
-     * Prüft, ob eine Page mit dem Slug existiert.
+     * Sucht eine Page anhand des Slugs
+     * und liefert deren UUID.
      */
-    private function pageExistsBySlug(
+    private function findPageUuidBySlug(
         string $slug
-    ): bool {
+    ): ?string {
         $sql = '
             SELECT page_uuid
             FROM page
@@ -474,15 +563,79 @@ final class PageGenerator
 
         $stmt->execute();
 
-        $stmt->store_result();
+        $result =
+            $stmt->get_result();
 
-        $exists =
-            $stmt->num_rows > 0;
+        $row =
+            $result->fetch_assoc();
 
         $stmt->close();
 
-        return $exists;
+        if (!$row) {
+            return null;
+        }
+
+        return $row['page_uuid'];
     }
+
+
+    /**
+     * Lädt eine vorhandene Page anhand des Slugs.
+     *
+     * @return array{page_uuid:string,fk_translation_placeholder:?string}|null
+     */
+    private function findPageBySlug(
+        string $slug
+    ): ?array {
+        $sql = '
+            SELECT
+                page_uuid,
+                fk_translation_placeholder
+            FROM page
+            WHERE slug = ?
+            LIMIT 1
+        ';
+
+        $stmt =
+            $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'PageGenerator: SELECT page fehlgeschlagen: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            's',
+            $slug
+        );
+
+        $stmt->execute();
+
+        $result =
+            $stmt->get_result();
+
+        $row =
+            $result->fetch_assoc();
+
+        $stmt->close();
+
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'page_uuid' =>
+                (string) $row['page_uuid'],
+
+            'fk_translation_placeholder' =>
+                $row['fk_translation_placeholder'] !== null
+                    ? (string) $row['fk_translation_placeholder']
+                    : null,
+        ];
+    }
+
 
     /**
      * Erzeugt die Page.
@@ -559,7 +712,7 @@ final class PageGenerator
         }
 
         $stmt->bind_param(
-            'ssssssssiiiss',
+            'ssssssssiisss',
             $pageUuid,
             $pageSlug,
             $name,
@@ -573,6 +726,10 @@ final class PageGenerator
             $context,
             $navId,
             $authVisibility
+        );
+
+        error_log(
+            'PAGE INSERT CONTEXT: [' . $context . ']'
         );
 
         if (!$stmt->execute()) {
@@ -590,6 +747,72 @@ final class PageGenerator
         $stmt->close();
 
         return $pageUuid;
+    }
+
+    /**
+     * Verknüpft eine Page mit ihrem Page-CSS.
+     */
+    private function createPageCssRelation(
+        string $pageUuid,
+        ?string $pageCssId
+    ): void {
+        if ($pageCssId === null || $pageCssId === '') {
+            return;
+        }
+
+        $sql = '
+            INSERT INTO page_css_relation (
+                page_uuid,
+                page_css_uuid,
+                sort_order
+            )
+            SELECT
+                ?,
+                page_css_uuid,
+                40
+            FROM page_css
+            WHERE css_key = ?
+              AND enabled = 1
+        ';
+
+        $stmt =
+            $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'PageGenerator: Page-CSS-Relation konnte nicht vorbereitet werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            'ss',
+            $pageUuid,
+            $pageCssId
+        );
+
+        if (!$stmt->execute()) {
+            $error =
+                $stmt->error;
+
+            $stmt->close();
+
+            throw new RuntimeException(
+                'PageGenerator: Page-CSS-Relation INSERT fehlgeschlagen: '
+                . $error
+            );
+        }
+
+        if ($stmt->affected_rows !== 1) {
+            $stmt->close();
+
+            throw new RuntimeException(
+                'PageGenerator: Page-CSS-ID nicht gefunden oder deaktiviert: '
+                . $pageCssId
+            );
+        }
+
+        $stmt->close();
     }
 
     /**

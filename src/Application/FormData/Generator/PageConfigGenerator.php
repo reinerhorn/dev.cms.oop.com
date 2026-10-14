@@ -77,36 +77,147 @@ final class PageConfigGenerator
 
         /*
          * Prüfen, ob für diese Page bereits
-         * ein page_config-Eintrag vorhanden ist.
+         * eine Zuordnung für diesen
+         * plugin_content_uuid vorhanden ist.
          *
-         * Wenn ja, keinen weiteren Eintrag anlegen.
+         * Wenn ja, wird diese Zuordnung aktualisiert.
+         * Für einen neuen Content wird später ein
+         * weiterer page_config-Eintrag angelegt.
          */
-        if (
-            $this->hasPageConfig(
-                $pageUuid
-            )
-        ) {
-            return [
-                'success' => true,
+        $existingPageConfig =
+            $this->loadPageConfig(
+                $pageUuid,
+                $pluginContentUuid
+            );
 
-                'existing' => true,
-
-                'message' =>
-                    'Für diese Page existiert bereits ein page_config-Eintrag. '
-                    . 'Kein weiterer Eintrag wurde angelegt.',
-
+        if ($existingPageConfig !== null) {
+            /*
+             * Bestehenden page_config mit der
+             * aktuellen Generator-Konfiguration
+             * synchronisieren.
+             *
+             * Nur diese vier fachlich relevanten
+             * Felder werden geprüft:
+             *
+             * fk_page_uuid
+             * fk_page_slug
+             * fk_plugin_uuid
+             * plugin_content_uuid
+             *
+             * page_config_uuid, idx und content_label
+             * werden dabei nicht verändert.
+             */
+            $expected = [
                 'fk_page_uuid' =>
                     $page['page_uuid'],
 
                 'fk_page_slug' =>
                     $page['slug'],
+
+                'fk_plugin_uuid' =>
+                    $pluginUuid,
+
+                'plugin_content_uuid' =>
+                    $pluginContentUuid,
+            ];
+
+            $updates = [];
+
+            foreach ($expected as $field => $expectedValue) {
+                $currentValue =
+                    (string)
+                    ($existingPageConfig[$field] ?? '');
+
+                if ($currentValue !== (string) $expectedValue) {
+                    $updates[$field] =
+                        (string) $expectedValue;
+                }
+            }
+
+            if ($updates !== []) {
+                $this->db->begin_transaction();
+
+                try {
+                    foreach ($updates as $field => $value) {
+                        $sql = "
+                            UPDATE page_config
+                            SET {$field} = ?
+                            WHERE page_config_uuid = ?
+                        ";
+
+                        $stmt =
+                            $this->db->prepare($sql);
+
+                        if (!$stmt) {
+                            throw new RuntimeException(
+                                'PageConfigGenerator: Prepare UPDATE fehlgeschlagen: '
+                                . $this->db->error
+                            );
+                        }
+
+                        $stmt->bind_param(
+                            'ss',
+                            $value,
+                            $existingPageConfig['page_config_uuid']
+                        );
+
+                        if (!$stmt->execute()) {
+                            $error = $stmt->error;
+                            $stmt->close();
+
+                            throw new RuntimeException(
+                                'PageConfigGenerator: UPDATE für '
+                                . $field
+                                . ' fehlgeschlagen: '
+                                . $error
+                            );
+                        }
+
+                        $stmt->close();
+                    }
+
+                    $this->db->commit();
+                } catch (Throwable $e) {
+                    $this->db->rollback();
+
+                    throw $e;
+                }
+            }
+
+            return [
+                'success' => true,
+
+                'existing' => true,
+
+                'updated' => $updates,
+
+                'message' =>
+                    $updates === []
+                        ? 'Page-Config ist bereits synchron.'
+                        : 'Page-Config wurde synchronisiert.',
+
+                'page_config_uuid' =>
+                    $existingPageConfig['page_config_uuid'],
+
+                'fk_page_uuid' =>
+                    $expected['fk_page_uuid'],
+
+                'fk_page_slug' =>
+                    $expected['fk_page_slug'],
+
+                'fk_plugin_uuid' =>
+                    $expected['fk_plugin_uuid'],
+
+                'plugin_content_uuid' =>
+                    $expected['plugin_content_uuid'],
             ];
         }
 
         /*
-         * Noch kein page_config vorhanden.
+         * Noch keine page_config-Zuordnung
+         * für diesen plugin_content_uuid vorhanden.
          *
-         * Der erste Eintrag erhält idx = 0.
+         * Der neue Content erhält den nächsten idx.
          */
         $idx = $this->nextIndex(
             $pageUuid
@@ -231,16 +342,27 @@ final class PageConfigGenerator
     }
 
     /**
-     * Prüft, ob für die Page bereits ein page_config-Eintrag existiert.
+     * Lädt die bestehende page_config-Zuordnung
+     * für Page und plugin_content_uuid.
+     *
+     * @return array<string,mixed>|null
      */
-    private function hasPageConfig(
-        string $pageUuid
-    ): bool {
+    private function loadPageConfig(
+        string $pageUuid,
+        string $pluginContentUuid
+    ): ?array {
         $sql = '
             SELECT
-                1
+                page_config_uuid,
+                idx,
+                fk_page_uuid,
+                fk_page_slug,
+                fk_plugin_uuid,
+                plugin_content_uuid,
+                content_label
             FROM page_config
             WHERE fk_page_uuid = ?
+              AND plugin_content_uuid = ?
             LIMIT 1
         ';
 
@@ -248,14 +370,15 @@ final class PageConfigGenerator
 
         if (!$stmt) {
             throw new RuntimeException(
-                'PageConfigGenerator: Prepare Page-Config-Prüfung fehlgeschlagen: '
+                'PageConfigGenerator: Prepare Page-Config-Abfrage fehlgeschlagen: '
                 . $this->db->error
             );
         }
 
         $stmt->bind_param(
-            's',
-            $pageUuid
+            'ss',
+            $pageUuid,
+            $pluginContentUuid
         );
 
         if (!$stmt->execute()) {
@@ -263,7 +386,7 @@ final class PageConfigGenerator
             $stmt->close();
 
             throw new RuntimeException(
-                'PageConfigGenerator: Page-Config-Prüfung fehlgeschlagen: '
+                'PageConfigGenerator: Page-Config-Abfrage fehlgeschlagen: '
                 . $error
             );
         }
@@ -278,11 +401,36 @@ final class PageConfigGenerator
             );
         }
 
-        $exists = $result->num_rows > 0;
+        $row = $result->fetch_assoc();
 
         $stmt->close();
 
-        return $exists;
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'page_config_uuid' =>
+                (string) $row['page_config_uuid'],
+
+            'idx' =>
+                (int) $row['idx'],
+
+            'fk_page_uuid' =>
+                (string) $row['fk_page_uuid'],
+
+            'fk_page_slug' =>
+                (string) $row['fk_page_slug'],
+
+            'fk_plugin_uuid' =>
+                (string) ($row['fk_plugin_uuid'] ?? ''),
+
+            'plugin_content_uuid' =>
+                (string) ($row['plugin_content_uuid'] ?? ''),
+
+            'content_label' =>
+                (string) ($row['content_label'] ?? ''),
+        ];
     }
 
     /**

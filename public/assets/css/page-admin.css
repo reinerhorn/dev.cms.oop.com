@@ -1,4 +1,4 @@
- /* =========================
+/* =========================
    ADMIN CONTEBT – FIX FINAL
    ========================= */
 .context-backend main {
@@ -80,7 +80,7 @@
     position: absolute;
     top: 100%;
     left: 0;
-    display: none;
+    display: block;
     background-color: var(--normalcolorblack);
     list-style: none;
     padding: 0;
@@ -88,6 +88,22 @@
     min-width: 200px;
     width: max-content;
     z-index: 10001;
+}
+
+/* Geschlossene Untermenüs bleiben unsichtbar */
+
+#adminNav .dropdown-menu[hidden] {
+
+    display: none !important;
+
+}
+
+/* Untermenü anzeigen, wenn es geöffnet wurde */
+
+#adminNav .nav-item.open > .dropdown-menu:not([hidden]) {
+
+    display: block;
+
 }
 
 /* Öffnen nur über .open */

@@ -2,7 +2,7 @@
     {% macro t(key) %}{{ key }}{% endmacro %}
     {% import _self as i18n %}
 {% endif %}
-{% set config      = block.config is iterable ? block.config : {} %}
+{% set config = block.config is iterable ? block.config : {} %}
  
 
 {# kompatibel mit alter + neuer Formularstruktur #}
@@ -33,7 +33,7 @@
     {% endfor %}
 {% endif %}
 
-<div class="admin-form-wrapper">
+ <div class="page-{{ page_css_id }}"> 
 
 {# Formular-Feedback (zentral aus CMSAppFrontend) #}
 {% if form_result is defined %}

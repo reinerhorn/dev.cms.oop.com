@@ -5,186 +5,318 @@ declare(strict_types=1);
 namespace CMS\Core;
 
 use RuntimeException;
-use CMS\Security\Exception\ForbiddenException;
+use mysqli;
 use Twig\Environment;
+use CMS\Security\Exception\ForbiddenException;
 use CMS\Core\Controller\Layout\LayoutController;
 use CMS\Core\Controller\Layout\ContentController;
 
 final class CMSAppFrontend
 {
-    public static function render(Environment $twig, string $pageId): string
-    {
+    public static function render(
+        Environment $twig,
+        string $pageId
+    ): string {
         try {
-            error_log('CMSAppFrontend::render CALLED FOR PAGE: ' . $pageId);
+            error_log(
+                'CMSAppFrontend::render CALLED FOR PAGE: '
+                    . $pageId
+            );
 
-            header('Cache-Control: no-store, no-cache, must-revalidate');
+            // HTTP-Cache verhindern.
+            header(
+                'Cache-Control: no-store, no-cache, must-revalidate'
+            );
             header('Pragma: no-cache');
 
+            // 1. Datenbank laden.
             $db = CMSApp::getDb();
-            $twig->addGlobal('csrf', $_SESSION['_csrf'] ?? '');
 
-            // 1) Sprache bestimmen
-            $language = self::detectLanguageFromRequest($db) ?? CMSApp::getLanguage() ?? 'de';
+            // 2. CSRF-Token für Twig bereitstellen.
+            $twig->addGlobal(
+                'csrf',
+                $_SESSION['_csrf'] ?? ''
+            );
 
-            // 2) Page-Metadaten laden
-            $stmt = $db->prepare("SELECT page_uuid, context, enabled, auth_visibility, required_permission_id, nav_id, page_css_id FROM page WHERE page_uuid = ? LIMIT 1");
+            // 3. Sprache bestimmen.
+            $language = self::detectLanguageFromRequest($db)
+                ?? CMSApp::getLanguage()
+                ?? 'de';
+
+            // 4. Seiten-Metadaten laden.
+            $stmt = $db->prepare(
+                "SELECT
+                    page_uuid,
+                    context,
+                    enabled,
+                    auth_visibility,
+                    required_permission_id,
+                    nav_id,
+                    page_css_id
+                 FROM page
+                 WHERE page_uuid = ?
+                 LIMIT 1"
+            );
+
             $stmt->bind_param('s', $pageId);
             $stmt->execute();
-            $pageMeta = $stmt->get_result()?->fetch_assoc();
+
+            $pageMeta = $stmt->get_result()->fetch_assoc();
+
             $stmt->close();
 
-            if (!$pageMeta || (int)$pageMeta['enabled'] !== 1) {
-                throw new RuntimeException('Seite nicht gefunden oder deaktiviert');
+            // Prüfen, ob die Seite vorhanden und aktiv ist.
+            if (
+                !$pageMeta
+                || (int) $pageMeta['enabled'] !== 1
+            ) {
+                throw new RuntimeException(
+                    'Seite nicht gefunden oder deaktiviert'
+                );
             }
 
-            // 3) Zugriffsprüfung
-            $roleId = $_SESSION['role_id'] ?? 'guest-role-000';
-            CMSApp::getAccessResolver()->assertPageAccess($pageMeta, $roleId);
+            // 5. Zugriffsberechtigung prüfen.
+            $roleId = $_SESSION['role_id']
+                ?? 'guest-role-000';
 
-            $pageContext = trim((string)($pageMeta['context'] ?? ''));
+            CMSApp::getAccessResolver()->assertPageAccess(
+                $pageMeta,
+                $roleId
+            );
+
+            // 6. Seitenkontext bestimmen.
+            $pageContext = trim(
+                (string) ($pageMeta['context'] ?? '')
+            );
+
             if ($pageContext === '') {
-                throw new RuntimeException('Page-Context fehlt');
+                throw new RuntimeException(
+                    'Page-Context fehlt'
+                );
             }
 
-            $navId = $pageContext === 'backend' ? 'adminNav' : ($pageMeta['nav_id'] ?? 'generalNav');
+            // Navigation passend zum Seitenkontext bestimmen.
+            $navId = $pageContext === 'backend'
+                ? 'adminNav'
+                : ($pageMeta['nav_id'] ?? 'generalNav');
 
-            // 4) Layout laden (Header, Navigation, Footer)
-            $layoutController = new LayoutController($language, $roleId, $navId, $pageContext);
+            // 7. Layout-Daten laden.
+            $layoutController = new LayoutController(
+                $language,
+                $roleId,
+                $navId,
+                $pageContext
+            );
+
             $layout = $layoutController->getLayout();
 
-            // 5) Content laden
-            $contentController = new ContentController($db, $language);
-            $pagePayload = $contentController->getPageContent($pageId);
+            // 8. Plugin-Daten laden.
+            $contentController = new ContentController(
+                $db,
+                $language
+            );
+
+            $pagePayload = $contentController->getPageContent(
+                $pageId
+            );
+
             $contentData = $pagePayload['content_data'] ?? [];
-            error_log('CONTENT DATA: ' . print_r($contentData, true));
-            // 6) Content HTML bauen (modular, datengetrieben)
-            $contentHtml = '';
 
-            foreach ($contentData as $idx => $block) {
+            // Kontrolle der geladenen Plugin-Daten.
+            error_log(
+                'CONTENT DATA AN BASE.TWIG: '
+                    . print_r($contentData, true)
+            );
 
-                if (!isset($block['plugin_key'])) {
-                    error_log('Missing plugin_key at idx=' . $idx);
-                    continue;
-                }
+            // 9. Daten für base.twig zusammenstellen.
+            $pageCssId = $pageMeta['page_css_id'] ?? null;
 
-                $pluginKey = strtolower(trim($block['plugin_key'] ?? ''));
-                $template = 'blocks/' . $pluginKey . '.twig';
-
-                if (!$twig->getLoader()->exists($template)) {
-                    error_log("Template not found for plugin_key '{$pluginKey}', fallback to plaintext");
-                    $template = 'blocks/plaintext.twig';
-                }
-
-                error_log('RENDER BLOCK: ' . $pluginKey);
-
-                $contentHtml .= $twig->render($template, [
-                    'block'       => $block,
-                    'session'     => $_SESSION ?? [],
-                    'form_result' => $_SESSION['form_result'] ?? null,
-                    'form_values' => (
-                        $_SESSION['generator_pending']['config']
-                        ?? []
-                    ),
-                    'auth'        => [
-                        'logged_in' => !empty($_SESSION['user_id']),
-                        'user_id'   => $_SESSION['user_id'] ?? null,
-                        'role_id'   => $_SESSION['role_id'] ?? 'guest-role-000',
-                    ],
-                ]);
-            }
-
-            // 7) View-Daten zusammenstellen
-            error_log('SESSION FORM_RESULT BEFORE VIEW: ' . print_r($_SESSION['form_result'] ?? null, true));
             $viewData = [
-                'body_class'   => 'context-' . $pageContext,
-                'role_id'      => $roleId,
-                'language'     => $language,
-                'form_result'  => $_SESSION['form_result'] ?? null,
-                'auth'         => [
+                'body_class' => 'context-' . $pageContext,
+
+                'role_id' => $roleId,
+
+                'language' => $language,
+
+                'form_result' => $_SESSION['form_result'] ?? null,
+
+                'auth' => [
                     'logged_in' => !empty($_SESSION['user_id']),
-                    'user_id'   => $_SESSION['user_id'] ?? null,
-                    'role_id'   => $roleId,
+                    'user_id' => $_SESSION['user_id'] ?? null,
+                    'role_id' => $roleId,
                 ],
-                'header'       => $layout['header'] ?? [],
-                'navigation'   => $layout['navigation'] ?? [],
-                'navId'        => $layout['navId'] ?? ($pageMeta['nav_id'] ?? 'generalNav'),
-                'footer'       => $layout['footer'] ?? [],
-                'content'      => $contentHtml,
-                'page_css_id'  => $pageMeta['page_css_id'] ?? null,
-                'asset_path'   => self::getAssetPath(),
-                'css_files'    => self::getCssFiles($pageMeta['page_css_id'] ?? null),
-                'js_files'     => self::getJsFiles($pageMeta['page_css_id'] ?? null),
-                'languages'    => self::loadLanguages($db),
-                'js_vars'      => [],
+
+                'header' => $layout['header'] ?? [],
+
+                'navigation' => $layout['navigation'] ?? [],
+
+                'navId' => $layout['navId']
+                    ?? ($pageMeta['nav_id'] ?? 'generalNav'),
+
+                'footer' => $layout['footer'] ?? [],
+
+                // Plugin-Daten unverändert an base.twig übergeben.
+                'content_data' => $contentData,
+
+                'page_css_id' => $pageCssId,
+
+                'asset_path' => self::getAssetPath(),
+
+                'css_files' => self::getCssFiles($pageCssId),
+
+                'js_files' => self::getJsFiles($pageCssId),
+
+                'languages' => self::loadLanguages($db),
+
+                'js_vars' => [],
             ];
 
-            error_log('VIEW FORM_RESULT: ' . print_r($viewData['form_result'] ?? null, true));
+            error_log(
+                'VIEW FORM_RESULT: '
+                    . print_r($viewData['form_result'], true)
+            );
+
+            // 10. Einmaliges Formularergebnis entfernen.
             unset($_SESSION['form_result']);
 
-            return $twig->render('layout/base.twig', $viewData);
+            // 11. Alle Daten einmal an base.twig übergeben.
+            return $twig->render(
+                'layout/base.twig',
+                $viewData
+            );
         } catch (ForbiddenException $e) {
+            // Zugriff verweigert.
             http_response_code(403);
+
             return $twig->render('errors/403.twig');
         } catch (RuntimeException $e) {
+            // Seite nicht gefunden oder ungültiger Seitenkontext.
+            error_log(
+                'CMSAppFrontend RuntimeException: '
+                    . $e->getMessage()
+            );
+
             http_response_code(404);
+
             return $twig->render('errors/404.twig');
         }
     }
 
-    private static function renderPlaintext(array $block): string
-    {
-        $html = '<article class="content-block">';
-        if (!empty($block['headline'])) {
-            $html .= '<h1 class="content-headline">' . htmlspecialchars($block['headline']) . '</h1>';
-        }
-        if (!empty($block['text'])) {
-            $html .= '<div class="content-text">' . $block['text'] . '</div>';
-        }
-        $html .= '</article>';
-        return $html;
-    }
+    /**
+     * Sprache anhand der URL bestimmen.
+     */
+    private static function detectLanguageFromRequest(
+        mysqli $db
+    ): ?string {
+        $parts = explode(
+            '/',
+            trim($_SERVER['REQUEST_URI'] ?? '', '/')
+        );
 
-    private static function detectLanguageFromRequest(\mysqli $db): ?string
-    {
-        $parts = explode('/', trim($_SERVER['REQUEST_URI'] ?? '', '/'));
-        $lang = $parts[0] ?? null;
-        if (!$lang) return null;
+        $language = $parts[0] ?? null;
 
-        $stmt = $db->prepare("SELECT id FROM trans_language WHERE id = ? LIMIT 1");
-        $stmt->bind_param('s', $lang);
+        if (!$language) {
+            return null;
+        }
+
+        $stmt = $db->prepare(
+            "SELECT id
+             FROM trans_language
+             WHERE id = ?
+             LIMIT 1"
+        );
+
+        $stmt->bind_param('s', $language);
         $stmt->execute();
-        $ok = $stmt->get_result()?->num_rows > 0;
+
+        $result = $stmt->get_result();
+
+        $exists = $result && $result->num_rows > 0;
+
         $stmt->close();
-        return $ok ? $lang : null;
+
+        return $exists ? $language : null;
     }
 
+    /**
+     * Basis-URL für Assets bestimmen.
+     */
     private static function getAssetPath(): string
     {
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-        $proto = $https ? 'https' : 'http';
-        $host  = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        return $proto . '://' . $host;
+        $https = (
+            !empty($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== 'off'
+        );
+
+        $protocol = $https ? 'https' : 'http';
+
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+
+        return $protocol . '://' . $host;
     }
 
-    private static function getCssFiles(?string $pageCssId = null): array
-    {
-        $css = ['style.css', 'language_selector.css', 'navi.css'];
-        if ($pageCssId) $css[] = 'page-' . $pageCssId . '.css';
+    /**
+     * CSS-Dateien bestimmen.
+     */
+    private static function getCssFiles(
+        ?string $pageCssId = null
+    ): array {
+        $css = [
+            'style.css',
+            'language_selector.css',
+        ];
+
+        // CSS für die Gast-Navigation
+
+        if ($pageCssId === 'navi') {
+
+            $css[] = 'navi.css';
+        } elseif ($pageCssId) {
+
+            $css[] = 'page-' . $pageCssId . '.css';
+        }
+
         return $css;
     }
 
-    private static function getJsFiles(?string $pageJsId = null): array
-    {
-        $js = ['language_selector.js', 'navigation.js'];
-        if ($pageJsId) $js[] = 'page-' . $pageJsId . '.js';
+    /**
+     * JavaScript-Dateien bestimmen.
+     */
+    private static function getJsFiles(
+        ?string $pageJsId = null
+    ): array {
+        $js = [
+            'language_selector.js',
+            'navigation.js',
+        ];
+
+        if ($pageJsId) {
+            $js[] = 'page-' . $pageJsId . '.js';
+        }
+
         return $js;
     }
 
-    private static function loadLanguages(\mysqli $db): array
-    {
-        $out = [];
-        $res = $db->query("SELECT id, label, flag_path FROM trans_language ORDER BY label");
-        if ($res) while ($row = $res->fetch_assoc()) $out[] = $row;
-        return $out;
+    /**
+     * Verfügbare Sprachen laden.
+     */
+    private static function loadLanguages(
+        mysqli $db
+    ): array {
+        $languages = [];
+
+        $result = $db->query(
+            "SELECT id, label, flag_path
+             FROM trans_language
+             ORDER BY label"
+        );
+
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $languages[] = $row;
+            }
+        }
+
+        return $languages;
     }
 }

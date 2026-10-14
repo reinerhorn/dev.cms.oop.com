@@ -64,8 +64,19 @@ document.addEventListener('DOMContentLoaded', function () {
              * DRAG START
              * ---------------------------------------------------------
              */
-            item.addEventListener('dragstart', function () {
+            item.addEventListener('dragstart', function (event) {
+                event.stopPropagation();
+
                 item.classList.add('navigation-dragging');
+                window.navigationDraggedItem = item;
+
+                console.log(
+                    'DRAGSTART',
+                    'item:',
+                    item.dataset.navUuid,
+                    'event.target:',
+                    event.target
+                );
             });
 
             /*
@@ -99,6 +110,14 @@ document.addEventListener('DOMContentLoaded', function () {
              * ---------------------------------------------------------
              */
             item.addEventListener('drop', function (event) {
+                console.log(
+                    'LI DROP',
+                    'item:',
+                    item.dataset.navUuid,
+                    'target:',
+                    event.target
+                );
+
                 event.preventDefault();
 
                 const dragged = nav.querySelector(
@@ -237,6 +256,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const newPosition = items.indexOf(dragged);
 
+                event.stopPropagation();
+
                 if (newPosition < 0) {
                     alert(
                         'Neue Navigationposition konnte nicht bestimmt werden.'
@@ -320,41 +341,304 @@ document.addEventListener('DOMContentLoaded', function () {
              * ---------------------------------------------------------
              * DOPPELKLICK
              *
-             * Für Ordner gibt es keine Seite.
-             * Deshalb wird dort nichts geöffnet.
-             *
-             * Bei klickbaren Navigationseinträgen wird die
-             * vorhandene URL geöffnet.
+             * Zeigt den Drag-Handle nur für den ausgewählten
+             * Navigationseintrag.
              * ---------------------------------------------------------
              */
             item.addEventListener('dblclick', function (event) {
 
-                /*
-                 * Wenn direkt auf einen Link doppelt geklickt wurde,
-                 * übernimmt der Link das normale Verhalten.
-                 */
-                if (event.target.closest('a')) {
-                    return;
-                }
+                event.preventDefault();
+                event.stopPropagation();
 
-                const link = item.querySelector(
-                    ':scope > a[href]'
-                );
+                nav.querySelectorAll(
+                    '.nav-item.drag-handle-visible'
+                ).forEach(function (otherItem) {
+                    otherItem.classList.remove(
+                        'drag-handle-visible'
+                    );
+                });
 
-                /*
-                 * Ordner ohne URL:
-                 * nicht klickbar, aber Drag-&-Drop-Ziel.
-                 */
-                if (!link) {
-                    return;
-                }
-
-                const url = link.getAttribute('href');
-
-                if (url) {
-                    window.location.href = url;
-                }
+                item.classList.add('drag-handle-visible');
             });
         });
+
+            /*
+             * ---------------------------------------------------------
+             * DROP AUF HAUPTMENÜ-EBENE
+             * ---------------------------------------------------------
+             */
+            nav.querySelectorAll(':scope > ul.nav-group').forEach(function (rootList) {
+                rootList.addEventListener('dragover', function (event) {
+                    console.log(
+                        'ROOT DRAGOVER',
+                        'target:',
+                        event.target,
+                        'rootList:',
+                        rootList
+                    );
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                });
+
+                rootList.addEventListener('drop', function (event) {
+                    const dragged = nav.querySelector(
+                        'li.navigation-dragging'
+                    );
+
+                    const targetItem = event.target.closest(
+                        'li[data-nav-uuid]'
+                    );
+
+                    console.log(
+                        'ROOT DROP DEBUG',
+                        'dragged:',
+                        dragged && dragged.dataset.navUuid,
+                        'targetItem:',
+                        targetItem && targetItem.dataset.navUuid,
+                        'targetItem.parent:',
+                        targetItem && targetItem.parentElement,
+                        'rootList:',
+                        rootList,
+                        'directChild:',
+                        targetItem && targetItem.parentElement === rootList
+                    );
+
+                    /*
+                     * Ein verschachteltes Element wird innerhalb
+                     * der Hauptnavigation immer auf die Hauptebene
+                     * gesetzt.
+                     */
+                    if (
+                        dragged &&
+                        dragged.parentElement !== rootList &&
+                        rootList.contains(event.target) &&
+                        !targetItem
+                    ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        const items = Array.from(
+                            rootList.querySelectorAll(
+                                ':scope > li[data-nav-uuid]'
+                            )
+                        ).filter(function (item) {
+                            return item !== dragged;
+                        });
+
+                        rootList.appendChild(dragged);
+
+                        const newPosition = items.length;
+                        const navUuid = dragged.dataset.navUuid;
+
+                        const csrfInput = document.querySelector(
+                            'input[name="_csrf"]'
+                        );
+
+                        if (!csrfInput || !csrfInput.value) {
+                            alert('CSRF-Token fehlt.');
+                            window.location.reload();
+                            return;
+                        }
+
+                        const data = new URLSearchParams();
+                        data.append('nav_uuid', navUuid);
+                        data.append('new_parent_id', '');
+                        data.append('new_position', String(newPosition));
+                        data.append('_csrf', csrfInput.value);
+
+                        fetch('/ajax/navigation/order', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type':
+                                    'application/x-www-form-urlencoded; charset=UTF-8'
+                            },
+                            body: data.toString()
+                        })
+                        .then(function (response) {
+                            return response.json();
+                        })
+                        .then(function (result) {
+                            if (result.status !== 'ok') {
+                                throw new Error(
+                                    result.message ||
+                                    'Navigation konnte nicht gespeichert werden.'
+                                );
+                            }
+
+                            window.location.reload();
+                        })
+                        .catch(function (error) {
+                            alert(error.message);
+                            window.location.reload();
+                        });
+
+                        return;
+                    }
+
+                    /*
+                     * Verschachteltes Element auf einen Hauptmenüpunkt
+                     * ablegen = zurück auf die Hauptebene.
+                     *
+                     * Capture-Phase verhindert, dass der normale
+                     * li-Drop-Handler vorher als Parent-Drop arbeitet.
+                     */
+                    if (
+                        dragged &&
+                        targetItem &&
+                        targetItem.parentElement === rootList &&
+                        dragged.parentElement !== rootList
+                    ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        const items = Array.from(
+                            rootList.querySelectorAll(
+                                ':scope > li[data-nav-uuid]'
+                            )
+                        );
+
+                        const targetIndex = items.indexOf(targetItem);
+
+                        rootList.insertBefore(
+                            dragged,
+                            targetIndex >= 0
+                                ? items[targetIndex + 1] || null
+                                : null
+                        );
+
+                        const navUuid = dragged.dataset.navUuid;
+
+                        if (!navUuid) {
+                            window.location.reload();
+                            return;
+                        }
+
+                        const csrfInput = document.querySelector(
+                            'input[name="_csrf"]'
+                        );
+
+                        if (!csrfInput || !csrfInput.value) {
+                            alert('CSRF-Token fehlt.');
+                            window.location.reload();
+                            return;
+                        }
+
+                        const data = new URLSearchParams();
+                        data.append('nav_uuid', navUuid);
+                        data.append('new_parent_id', '');
+                        data.append(
+                            'new_position',
+                            String(
+                                Array.from(
+                                    rootList.querySelectorAll(
+                                        ':scope > li[data-nav-uuid]'
+                                    )
+                                ).indexOf(dragged)
+                            )
+                        );
+                        data.append('_csrf', csrfInput.value);
+
+                        fetch('/ajax/navigation/order', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type':
+                                    'application/x-www-form-urlencoded; charset=UTF-8'
+                            },
+                            body: data.toString()
+                        })
+                        .then(function (response) {
+                            return response.json();
+                        })
+                        .then(function (result) {
+                            if (result.status !== 'ok') {
+                                throw new Error(
+                                    result.message ||
+                                    'Navigation konnte nicht gespeichert werden.'
+                                );
+                            }
+
+                            window.location.reload();
+                        })
+                        .catch(function (error) {
+                            alert(error.message);
+                            window.location.reload();
+                        });
+
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    if (
+                        !dragged ||
+                        rootList.contains(event.target) === false
+                    ) {
+                        return;
+                    }
+
+                    const items = Array.from(
+                        rootList.querySelectorAll(':scope > li[data-nav-uuid]')
+                    );
+
+                    rootList.appendChild(dragged);
+
+                    const newPosition = items.filter(function (item) {
+                        return item !== dragged;
+                    }).length;
+
+                    const navUuid = dragged.dataset.navUuid;
+
+                    if (!navUuid) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    const csrfInput = document.querySelector(
+                        'input[name="_csrf"]'
+                    );
+
+                    if (!csrfInput || !csrfInput.value) {
+                        alert('CSRF-Token fehlt.');
+                        window.location.reload();
+                        return;
+                    }
+
+                    const data = new URLSearchParams();
+                    data.append('nav_uuid', navUuid);
+                    data.append('new_parent_id', '');
+                    data.append('new_position', String(newPosition));
+                    data.append('_csrf', csrfInput.value);
+
+                    fetch('/ajax/navigation/order', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type':
+                                'application/x-www-form-urlencoded; charset=UTF-8'
+                        },
+                        body: data.toString()
+                    })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (result) {
+                        if (result.status !== 'ok') {
+                            throw new Error(
+                                result.message ||
+                                'Navigation konnte nicht gespeichert werden.'
+                            );
+                        }
+
+                        window.location.reload();
+                    })
+                    .catch(function (error) {
+                        alert(error.message);
+                        window.location.reload();
+                }, true);
+                });
+            });
+
     });
 });
