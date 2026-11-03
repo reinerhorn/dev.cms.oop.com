@@ -42,9 +42,10 @@
             {% if item.align == 'right' %}
                 {% if item.is_logout %}
                     <li class="nav-item nav-logout" data-nav-uuid="{{ item.nav_uuid }}">
-                        <form method="post" action="/auth/logout">
+                        <form method="post" action="/auth/logout" data-auth="logout">
                             <input type="hidden" name="_csrf" value="{{ csrf }}">
-                            <button type="submit" class="nav-link logout">
+                            <button type="submit"
+                                    class="nav-link logout{% if item.button is defined and item.button.variant %} {{ item.button.variant }}{% endif %}">
                                 {{ item.title }}
                             </button>
                         </form>

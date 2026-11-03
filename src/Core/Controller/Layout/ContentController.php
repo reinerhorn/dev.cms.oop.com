@@ -21,55 +21,27 @@ class ContentController
     /**
      * Seiteninhalt laden und an das Frontend übergeben.
      */
-    public function getContent(?string $pageId): array
-    {
 
+    public function getContent(array $plugins): array
+    {
         return [
-            'content_data' => $this->loadPluginsForPage($pageId),
+            'content_data' => $this->loadPluginsForPage($plugins),
         ];
     }
 
-    /**
-     * Kompatibilitätsmethode für bestehende Aufrufe.
-     */
-    public function getPageContent(?string $pageId): array
+    public function getPageContent(array $plugins): array
     {
-        return $this->getContent($pageId);
+        return $this->getContent($plugins);
     }
 
     /**
-     * Plugin-Daten einer Seite aus der Datenbank laden.
+     * Plugin-Daten anhand der vom PageResolver gelieferten Daten laden.
      */
-    private function loadPluginsForPage(string $pageId): array
+    private function loadPluginsForPage(array $plugins): array
     {
-        $sql = "
-            SELECT
-                pc.idx,
-                pc.plugin_content_uuid,
-                p.plugin_key,
-                p.handler_class,
-                p.module,
-                p.ordner_type,
-                p.path_twig
-            FROM page_config pc
-            INNER JOIN plugin p
-                ON pc.fk_plugin_uuid = p.plugin_uuid
-            WHERE pc.fk_page_uuid = ?
-              AND p.is_active = 1
-            ORDER BY pc.idx ASC
-        ";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bind_param('s', $pageId);
-        $stmt->execute();
-
-        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-
-        $stmt->close();
-
         $blocks = [];
 
-        foreach ($rows as $row) {
+        foreach ($plugins as $row) {
             $pluginKey = strtolower(trim($row['plugin_key'] ?? ''));
             $uuid = $row['plugin_content_uuid'] ?? null;
             $idx = (int)($row['idx'] ?? 0);
@@ -79,12 +51,17 @@ class ContentController
                 continue;
             }
 
-            if (empty($uuid)) {
+            $tableName = trim((string) ($row['table_name'] ?? ''));
+
+            if ($tableName !== '' && empty($uuid)) {
                 error_log(
                     "ContentController: UUID fehlt für Plugin {$pluginKey}."
                 );
                 continue;
             }
+
+            $tableName = trim((string) ($row['table_name'] ?? ''));
+
 
             $module = trim($row['module'] ?? '');
             $class = trim($row['handler_class'] ?? '');
@@ -135,59 +112,34 @@ class ContentController
             /*
              * Metadaten für das Frontend ergänzen.
              */
-
-
-            $block['plugin_key'] = $block['plugin_key'] ?? $pluginKey;
-
-            $template = trim($row['path_twig'] ?? '');
-
-            if ($template === '') {
-
-                error_log("ContentController: Twig-Pfad fehlt für Plugin {$pluginKey}.");
-
-                continue;
-            }
-
-            $block['template'] = $template;
-
-            $block['idx'] = $block['idx'] ?? $idx;
-
-            $block['plugin_key'] = $block['plugin_key'] ?? $pluginKey;
-
-
             $pathTwig = trim($row['path_twig'] ?? '', '/');
 
-            $pluginKey = trim($row['plugin_key'] ?? '');
-
-            if ($pathTwig === '' || $pluginKey === '') {
-
-                error_log('ContentController: path_twig oder plugin_key fehlt.');
-
+            if ($pathTwig === '') {
+                error_log(
+                    "ContentController: Twig-Pfad fehlt für Plugin {$pluginKey}."
+                );
                 continue;
             }
 
+            $block['plugin_key'] = $pluginKey;
             $block['template'] = $pathTwig . '/' . $pluginKey . '.twig';
-
-
-
-
             $block['idx'] = $block['idx'] ?? $idx;
 
 
 
             /*
-             * Formular-Kompatibilität und Buttons.
+             * Formular-Konfiguration anhand der geladenen Daten ergänzen.
              */
-            if ($pluginKey === 'forms') {
+            if (
+                isset($block['fields'])
+                || isset($block['form_id'])
+                || (isset($block['config']) && is_array($block['config']))
+            ) {
                 if (
                     !isset($block['config'])
                     || !is_array($block['config'])
                 ) {
-                    $block['config'] = [
-                        'fields' => $block['fields'] ?? [],
-                        'form_id' => $block['form_id'] ?? null,
-                        'method' => $block['method'] ?? 'POST',
-                    ];
+                    $block['config'] = [];
                 }
 
                 if (!isset($block['config']['fields'])) {
@@ -195,27 +147,25 @@ class ContentController
                 }
 
                 if (!isset($block['config']['form_id'])) {
-                    $block['config']['form_id'] =
-                        $block['form_id'] ?? null;
+                    $block['config']['form_id'] = $block['form_id'] ?? null;
                 }
 
                 if (!isset($block['config']['method'])) {
-                    $block['config']['method'] =
-                        $block['method'] ?? 'POST';
+                    $block['config']['method'] = $block['method'] ?? 'POST';
                 }
+            }
 
+            /*
+             * Externe Buttons für forms und shop laden.
+             */
+            if (in_array($pluginKey, ['forms', 'shop'], true)) {
                 $formId = $block['form_id']
                     ?? $block['config']['form_id']
                     ?? null;
 
-                if ($formId) {
-                    $block['buttons'] = ButtonService::getByFormId(
-                        $this->db,
-                        $formId
-                    );
-                } else {
-                    $block['buttons'] = [];
-                }
+                $block['buttons'] = $formId
+                    ? ButtonService::getByFormId($this->db, $formId)
+                    : [];
             }
 
             $blocks[] = $block;

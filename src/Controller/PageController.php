@@ -74,7 +74,7 @@ class PageController
         error_log('PAGE CONTROLLER: ' . $pageId);
         echo CMSAppFrontend::render(
             $this->twig,
-            $pageId
+            $resolved
         );
     }
 }

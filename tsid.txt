@@ -12,3 +12,7 @@ git status
 git add .
 git commit -m "Meine Änderungen"
 git push origin develop
+
+
+lösche vom inhalt von php-error.log
+: > logs/php-error.log

@@ -55,6 +55,12 @@
 <form
     method="{{ config.method|default('post') }}"
     data-form
+    {% if form_result is defined
+    and form_result.reset_form|default(false)
+    and form_result.form_id|default('') == config.form_id|default('')
+%}
+        data-reset-form="true"
+    {% endif %}
     {% if form_class is not empty %}class="{{ form_class }}"{% endif %}
 >
    
@@ -120,10 +126,19 @@
         {% set field_id = field.id ?? ui.id|default(field_name) %}
 
         {# Generator-/POST-Werte haben Vorrang #}
+        {# Nach erfolgreichem Speichern keine alten Werte übernehmen #}
         {% set current_value =
-            field_name in form_values|keys
-                ? form_values[field_name]
-                : (field.value|default(''))
+            (
+                form_result is defined
+                and form_result.reset_form|default(false)
+                and form_result.form_id|default('') == config.form_id|default('')
+            )
+                ? ''
+                : (
+                    field_name in form_values|keys
+                        ? form_values[field_name]
+                        : (field.value|default(''))
+                )
         %}
 
         {% set field_label = field.label is iterable
@@ -177,7 +192,7 @@
 
                     <option value=""
                         {% if current_value == '' %}selected="selected"{% endif %}>
-                        -- neu --
+                        Bitte wählen
                     </option>
 
                     {% if options is iterable and options|length > 0 %}
@@ -213,6 +228,7 @@
                 <button
                     type="{{ button.button_type }}"
                     class="btn btn-{{ button.variant }}"
+                   
                     {% if button.action %}name="action" value="{{ button.action }}"{% endif %}
                  
                     {% if button.confirm_required %}data-confirm="1"{% endif %}

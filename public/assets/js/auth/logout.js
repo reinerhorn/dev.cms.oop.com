@@ -1,26 +1,46 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.querySelector('[data-auth="logout"]');
-    if (!btn) return;
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
 
-    btn.addEventListener('click', async (e) => {
-        e.preventDefault();
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
 
-        const response = await fetch('/ajax/logout.php', {
-            method: 'POST'
+    if (form.dataset.auth !== 'logout') {
+        return;
+    }
+
+    // Normales Absenden des Formulars verhindern
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (form.dataset.submitting === 'true') {
+        return;
+    }
+
+    form.dataset.submitting = 'true';
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json'
+            }
         });
 
-        let result;
-        try {
-            result = await response.json();
-        } catch {
-            alert('Ungültige Server-Antwort');
+        const result = await response.json();
+
+        if (response.ok && result.success && result.redirect) {
+            window.location.assign(result.redirect);
             return;
         }
 
-        if (result.success && result.redirect) {
-            window.location.href = result.redirect;
-        } else {
-            alert(result.message || 'Logout fehlgeschlagen');
-        }
-    });
-});
+        alert(result.message || 'Logout fehlgeschlagen.');
+    } catch (error) {
+        console.error('Logout-Fehler:', error);
+        alert('Verbindung zum Server fehlgeschlagen.');
+    } finally {
+        delete form.dataset.submitting;
+    }
+}, true);

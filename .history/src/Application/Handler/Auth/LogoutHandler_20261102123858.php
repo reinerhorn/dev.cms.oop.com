@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+namespace CMS\Application\Handler\Auth;
+
+class LogoutHandler
+{
+    public function handle(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $csrfPost = $_POST['_csrf'] ?? '';
+        $csrfSession = $_SESSION['_csrf'] ?? '';
+
+        if (
+            !is_string($csrfPost)
+            || !is_string($csrfSession)
+            || $csrfPost === ''
+            || !hash_equals($csrfSession, $csrfPost)
+        ) {
+            http_response_code(403);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'CSRF-Prüfung fehlgeschlagen.',
+            ]);
+
+            return;
+        }
+
+        $language = $_SESSION['language'] ?? 'de';
+
+        // Session-Daten löschen
+        $_SESSION = [];
+
+        // Session-Cookie ungültig machen
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+
+            setcookie(
+                session_name(),
+                '',
+                [
+                    'expires' => time() - 42000,
+                    'path' => $params['path'],
+                    'domain' => $params['domain'],
+                    'secure' => $params['secure'],
+                    'httponly' => $params['httponly'],
+                    'samesite' => $params['samesite'] ?? 'Lax',
+                ]
+            );
+        }
+
+        session_destroy();
+
+        http_response_code(200);
+
+        echo json_encode([
+            'success' => true,
+            'redirect' => '/' . $language . '/startseite',
+        ]);
+    }
+}

@@ -113,18 +113,10 @@ class LayoutController
 
     private function resolveNavContext(): string
     {
-        // Frontend bleibt Frontend
-        if ($this->context === 'frontend') {
-            return 'frontend';
-        }
-
-        // Backend → abhängig von Rolle
         if ($this->context === 'backend') {
-            // admin-role-001 → admin
-            // member-role-001 → member
             return explode('-', $this->roleId, 2)[0];
         }
 
-        return 'frontend';
+        return $this->context;
     }
 }

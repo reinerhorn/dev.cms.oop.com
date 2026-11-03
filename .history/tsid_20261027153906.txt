@@ -1,0 +1,18 @@
+SELECT *, UNIX_TIMESTAMP(id) AS tsid FROM `page` WHERE 1
+SELECT *, UNIX_TIMESTAMP(id) AS tsid FROM p_content_plaintext WHERE 1
+
+sql ausgabe über das terminal
+cd /Users/reinerhorn/Sites/dev.cms-oop.com && \
+mysql -u reinerhorn -p dbs_cms_oop -e "SHOW CREATE TABLE translation\G"
+
+sudo ~/generate-multidomain-ssl.sh
+
+git status
+
+git add .
+git commit -m "Meine Änderungen"
+git push origin develop
+
+
+lösche vom inhalt von php-error.log
+: > logs/php-error.log

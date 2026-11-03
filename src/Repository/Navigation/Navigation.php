@@ -1,10 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace CMS\Repository\Navigation;
 
 use mysqli;
 use CMS\Application\Service\RoleService;
+use CMS\Application\Service\ButtonService;
 
 class Navigation
 {
@@ -42,6 +44,7 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
+                n.translation_key,          
                 n.fk_page_uuid,
                 n.parent_id,
                 n.position,
@@ -53,10 +56,10 @@ class Navigation
                 COALESCE(t_lang.label, t_de.label) AS label
             FROM navigation n
             LEFT JOIN translation t_lang
-              ON t_lang.fk_translation_holder = n.fk_translation_placeholder
+              ON t_lang.fk_translation_holder = n.translation_key
              AND t_lang.fk_language_id = ?
             LEFT JOIN translation t_de
-              ON t_de.fk_translation_holder = n.fk_translation_placeholder
+              ON t_de.fk_translation_holder = n.translation_key
              AND t_de.fk_language_id = 'de'
             WHERE n.context_id IN (?, 'global')
               AND n.enabled = 1
@@ -65,27 +68,28 @@ class Navigation
             ORDER BY n.sort_order ASC
         ");
 
+        error_log(
+            'NAVIGATION DEBUG: language=' . $this->language .
+                ', context=' . $this->context .
+                ', roleId=' . $this->roleId
+        );
+
         $stmt->bind_param('ss', $this->language, $this->context);
         $stmt->execute();
         $result = $stmt->get_result();
 
         while ($row = $result->fetch_assoc()) {
 
-            if (!$this->isAuthVisible($row['auth_visibility'] ?? 'public')) {
+            if (!ButtonService::isVisible(
+                $row['required_permission_id'] ?? null,
+                $row['auth_visibility'] ?? 'public',
+                $this->roleService,
+                $this->roleId
+            )) {
                 continue;
             }
 
-            // ⛔ Logout NIE für Gäste ausliefern
-            if (
-                ($row['required_permission_id'] ?? '') === 'perm-can-logout'
-                && ($this->roleId === '' || $this->roleId === 'guest-role-000')
-            ) {
-                continue;
-            }
-
-            if ($this->isAllowed($row['required_permission_id'])) {
-                $items[] = $this->mapItem($row);
-            }
+            $items[] = $this->mapItem($row);
         }
 
         $stmt->close();
@@ -111,6 +115,7 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
+                n.translation_key,             
                 n.fk_page_uuid,
                 n.parent_id,
                 n.position,
@@ -122,10 +127,10 @@ class Navigation
                 COALESCE(t_lang.label, t_de.label) AS label
             FROM navigation n
             LEFT JOIN translation t_lang
-              ON t_lang.fk_translation_holder = n.fk_translation_placeholder
+              ON t_lang.fk_translation_holder = n.translation_key
              AND t_lang.fk_language_id = ?
             LEFT JOIN translation t_de
-              ON t_de.fk_translation_holder = n.fk_translation_placeholder
+              ON t_de.fk_translation_holder = n.translation_key
              AND t_de.fk_language_id = 'de'
             WHERE n.context_id IN (?, 'global')
               AND n.enabled = 1
@@ -139,11 +144,12 @@ class Navigation
         $result = $stmt->get_result();
 
         while ($row = $result->fetch_assoc()) {
-            if (!$this->isAuthVisible($row['auth_visibility'])) {
-                continue;
-            }
-
-            if (!$this->isAllowed($row['required_permission_id'])) {
+            if (!ButtonService::isVisible(
+                $row['required_permission_id'] ?? null,
+                $row['auth_visibility'] ?? 'public',
+                $this->roleService,
+                $this->roleId
+            )) {
                 continue;
             }
 
@@ -158,7 +164,6 @@ class Navigation
         $stmt->close();
 
         return $children;
-
     }
 
     /**
@@ -168,6 +173,14 @@ class Navigation
     private function mapItem(array $row): array
     {
         $slug = $row['seo_slug'] ?? '';
+
+        $button = null;
+        if (!empty($row['translation_key'])) {
+            $button = ButtonService::getByTranslationKey(
+                $this->db,
+                $row['translation_key']
+            );
+        }
 
         return [
             'nav_uuid' => $row['nav_uuid'],
@@ -187,52 +200,8 @@ class Navigation
             'active' => false,
 
             'children' => [],
-            'is_logout' => ($row['required_permission_id'] === 'perm-can-logout'),
+            'is_logout' => (($button['action'] ?? '') === 'auth_logout'),
+            'button' => $button,
         ];
-    }
-
-    private function isAllowed(?string $requiredPermissionId): bool
-    {
-        // Keine Permission definiert → immer sichtbar
-        if ($requiredPermissionId === null || $requiredPermissionId === '') {
-            return true;
-        }
-
-        // Explizit für Gäste freigegeben
-        if ($requiredPermissionId === 'perm-view-guest') {
-            return true;
-        }
-
-        // Logout: nur für eingeloggte Rollen mit Permission
-        if ($requiredPermissionId === 'perm-can-logout') {
-            if ($this->roleId === '' || $this->roleId === 'guest-role-000') {
-                return false;
-            }
-
-            return $this->roleService->roleHasPermission(
-                $this->roleId,
-                'perm-can-logout'
-            );
-        }
-
-        // Alle anderen Permissions: Rolle MUSS existieren
-        if ($this->roleId === '' || $this->roleId === 'guest-role-000') {
-            return false;
-        }
-
-        return $this->roleService->roleHasPermission(
-            $this->roleId,
-            $requiredPermissionId
-        );
-    }
-
-    private function isAuthVisible(string $visibility): bool
-    {
-        return match ($visibility) {
-            'public'    => true,
-            'guest'     => ($this->roleId === '' || $this->roleId === 'guest-role-000'),
-            'logged_in' => ($this->roleId !== '' && $this->roleId !== 'guest-role-000'),
-            default     => false,
-        };
     }
 }

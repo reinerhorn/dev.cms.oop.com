@@ -1,0 +1,234 @@
+{% set config = block.config|default({}) %}
+{% set shop_fields = config.fields|default([]) %}
+
+{% if block._shop_mode|default('catalog') == 'product' %}
+
+    {% set product = block.product %}
+
+    <h1>{{ product.name }}</h1>
+
+    <article class="shop-product-detail">
+        <p>{{ product.description }}</p>
+
+        <p class="shop-product-price">
+            {{ product.price|number_format(2, ',', '.') }} €
+        </p>
+
+        {% if product.stock > 0 %}
+            <p class="shop-availability">
+                Auf Lager: {{ product.stock }}
+            </p>
+        {% else %}
+            <p class="shop-unavailable">
+                Derzeit nicht verfügbar
+            </p>
+        {% endif %}
+    </article>
+
+{% elseif block._shop_mode|default('') == 'cart' %}
+
+    {% set cart_items = block.items|default([]) %}
+
+    <section class="shop-cart-view">
+        <h1>Warenkorb</h1>
+
+        {% if cart_items is empty %}
+            <p>Der Warenkorb ist leer.</p>
+        {% else %}
+            {% for item in cart_items %}
+                <article class="shop-cart-item">
+                    <h2>{{ item.name }}</h2>
+                    <p>Menge: {{ item.quantity }}</p>
+                    <p>
+                        Gesamt:
+                        {{ item.gross_total|number_format(2, ',', '.') }} €
+                    </p>
+                    <p>Bestand: {{ item.stock }}</p>
+                </article>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+{% else %}
+
+    <h1>{{ config.headline|default(config.title|default('Shop')) }}</h1>
+
+    {% if config.text|default('') is not empty %}
+        <div data-form-text>{{ config.text }}</div>
+    {% endif %}
+
+    {% if shop_fields is not empty %}
+        <form method="get" data-form>
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <input
+                type="hidden"
+                name="form_id"
+                value="{{ config.form_id|default('shop_catalog_form') }}"
+            >
+
+            {% for field in shop_fields %}
+                {% set field_name = field.name|default('') %}
+                {% set field_id = field.id|default(field_name) %}
+                {% set field_type = field_name == 'category' ? 'select' : field.type|default('text') %}
+                {% set field_label = field.label is iterable
+                    ? field.label.text|default(field_name)
+                    : field.label|default(field_name) %}
+                {% if field_name|lower == 'q' %}
+                    {% set field_label = 'Produkte suchen' %}
+                {% endif %}
+                {% set field_options = field_name == 'category' ? block.categories|default([]) : field.options|default([]) %}
+                {% set form_values = block.form_values|default({}) %}
+                {% set current_value = field_name == 'category' ? block.selected_category|default('' ) : form_values[field_name]|default(field.value|default(field.default|default(''))) %}
+
+                {% if field_name is not empty and field_type != 'hidden' %}
+                    {% if field_type == 'checkbox' %}
+                        <div class="form-group">
+                            <input
+                                type="checkbox"
+                                id="{{ field_id }}"
+                                name="{{ field_name }}"
+                                value="{{ field.value|default('1') }}"
+                                {% if current_value in [true, 1, '1', 'true'] %}
+                                    checked
+                                {% endif %}
+                                {% if field.required|default(false) %}
+                                    required
+                                {% endif %}
+                            >
+                            <label for="{{ field_id }}">
+                                {{ field_label }}
+                            </label>
+                        </div>
+
+                    {% elseif field_type == 'select' %}
+                        <div class="form-group">
+                            <label for="{{ field_id }}">
+                                {{ field_label }}
+                            </label>
+
+                            <select
+                                id="{{ field_id }}"
+                                name="{{ field_name }}"
+                                {% if field_name == 'category' %}onchange="this.form.submit()"{% endif %}
+                                {% if field.required|default(false) %}
+                                    required
+                                {% endif %}
+                            >
+                                <option
+                                    value=""
+                                    {% if current_value == '' %}
+                                        selected
+                                    {% endif %}
+                                >
+                                    {{ field.placeholder|default('-- neu --') }}
+                                </option>
+
+                                {% for option in field_options %}
+                                    {% set option_value = option.id|default(option.value|default('')) ~ '' %}
+                                    {% set option_label = option.name|default(option.label|default(option_value)) %}
+                                    <option value="{{ option_value }}"{% if option_value == current_value ~ '' %} selected{% endif %}>
+                                        {{ option_label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                    {% elseif field_type == 'textarea' %}
+                        <div class="form-group">
+                            <label for="{{ field_id }}">
+                                {{ field_label }}
+                            </label>
+                            <textarea
+                                id="{{ field_id }}"
+                                name="{{ field_name }}"
+                                {% if field.required|default(false) %}
+                                    required
+                                {% endif %}
+                            >{{ current_value }}</textarea>
+                        </div>
+
+                    {% else %}
+                        <div class="form-group">
+                            <input
+                                type="{{ field_type }}"
+                                id="{{ field_id }}"
+                                name="{{ field_name }}"
+                                value="{{ current_value }}"
+                                placeholder="{{ field.placeholder|default(' ') }}"
+                                {% if field.required|default(false) %}
+                                    required
+                                {% endif %}
+                            >
+                            <label for="{{ field_id }}">
+                                {{ field_label }}
+                            </label>
+                        </div>
+                    {% endif %}
+                {% elseif field_type == 'hidden' and field_name is not empty %}
+                    <input
+                        type="hidden"
+                        name="{{ field_name }}"
+                        value="{{ field.value|default('') }}"
+                    >
+                {% endif %}
+            {% endfor %}
+
+            {% if config.filter_button_label|default('') is not empty %}
+                <button type="submit">
+                    {{ config.filter_button_label }}
+                </button>
+            {% endif %}
+        </form>
+    {% endif %}
+
+    <section class="shop-products">
+        <h2>Produkte</h2>
+
+        {% if block.products|default([]) is empty %}
+            <p>Keine passenden Produkte gefunden.</p>
+        {% else %}
+            {% for product in block.products %}
+                <article class="shop-product">
+                    <h3>{{ product.name }}</h3>
+
+                    {% if product.description_short %}
+                        <p>{{ product.description_short }}</p>
+                    {% endif %}
+
+                    {% if product.category_name %}
+                        <p class="shop-product-category">
+                            {{ product.category_name }}
+                        </p>
+                    {% endif %}
+
+                    <p class="shop-product-price">
+                        {{ product.price|number_format(2, ',', '.') }} €
+                    </p>
+
+                    {% if product.is_available %}
+                        <p class="shop-availability">
+                            Auf Lager: {{ product.stock }}
+                        </p>
+                    {% else %}
+                        <p class="shop-unavailable">
+                            Derzeit nicht verfügbar
+                        </p>
+                    {% endif %}
+
+                    {% for button in block.buttons|default([]) %}
+                        {% if button.button_id == 'btn-details' %}
+                            <a
+                                href="?product={{ product.id|url_encode }}"
+                                class="button button-{{ button.variant|default('primary') }}"
+                                data-button-action="{{ button.action }}"
+                            >
+                                {{ button.label_key }}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                </article>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+{% endif %}

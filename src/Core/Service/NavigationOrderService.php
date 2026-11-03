@@ -297,11 +297,11 @@ class NavigationOrderService
         $this->db->begin_transaction();
 
         try {
-            // Aktuelles Item laden
             $stmt = $this->db->prepare("
-                SELECT parent_id, sort_order
+                SELECT parent_id
                 FROM navigation
                 WHERE nav_uuid = ?
+                FOR UPDATE
             ");
             $stmt->bind_param('s', $navUuid);
             $stmt->execute();
@@ -314,50 +314,128 @@ class NavigationOrderService
 
             $oldParentId = $current['parent_id'];
 
-            // Ziel-Position absichern
-            if ($newPosition < 0) {
-                $newPosition = 0;
+            if ($newParentId !== null) {
+                $stmt = $this->db->prepare("
+                    SELECT nav_uuid FROM navigation WHERE nav_uuid = ? LIMIT 1
+                ");
+                $stmt->bind_param('s', $newParentId);
+                $stmt->execute();
+                $exists = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+
+                if (!$exists) {
+                    throw new \RuntimeException('Ziel-Elternelement nicht gefunden.');
+                }
+
+                $ancestorId = $newParentId;
+                while ($ancestorId !== null) {
+                    if ($ancestorId === $navUuid) {
+                        throw new \RuntimeException(
+                            'Ein Menüpunkt kann nicht in sich selbst oder einen eigenen Unterpunkt verschoben werden.'
+                        );
+                    }
+
+                    $stmt = $this->db->prepare("
+                        SELECT parent_id FROM navigation WHERE nav_uuid = ? LIMIT 1
+                    ");
+                    $stmt->bind_param('s', $ancestorId);
+                    $stmt->execute();
+                    $ancestor = $stmt->get_result()->fetch_assoc();
+                    $stmt->close();
+
+                    if (!$ancestor) {
+                        break;
+                    }
+                    $ancestorId = $ancestor['parent_id'];
+                }
             }
 
-            // Beim Verschieben innerhalb desselben Parents
-            // verschiebt sich die Zielposition durch das Entfernen
-            // des aktuellen Items um eine Stelle nach oben.
-            if (
-                $oldParentId === $newParentId
-                && $current['sort_order'] < $newPosition
-            ) {
-                $newPosition--;
+            $loadSiblings = function (?string $parentId): array {
+                $stmt = $this->db->prepare("
+                    SELECT nav_uuid
+                    FROM navigation
+                    WHERE parent_id <=> ?
+                    ORDER BY sort_order ASC, nav_uuid ASC
+                    FOR UPDATE
+                ");
+                $stmt->bind_param('s', $parentId);
+                $stmt->execute();
+                $result = $stmt->get_result();
+                $items = [];
+
+                while ($row = $result->fetch_assoc()) {
+                    $items[] = $row['nav_uuid'];
+                }
+
+                $stmt->close();
+                return $items;
+            };
+
+            $oldItems = $loadSiblings($oldParentId);
+
+            if (!in_array($navUuid, $oldItems, true)) {
+                throw new \RuntimeException('Menüpunkt in der bisherigen Ebene nicht gefunden.');
             }
 
-            // Platz schaffen: alle Items ab newPosition nach unten schieben
-            $stmt = $this->db->prepare("
-                UPDATE navigation
-                SET sort_order = sort_order + 1
-                WHERE parent_id <=> ?
-                  AND sort_order >= ?
+            $targetItems = ($oldParentId === $newParentId)
+                ? $oldItems
+                : $loadSiblings($newParentId);
+
+            $oldItems = array_values(array_filter(
+                $oldItems,
+                static fn(string $id): bool => $id !== $navUuid
+            ));
+
+            $targetItems = array_values(array_filter(
+                $targetItems,
+                static fn(string $id): bool => $id !== $navUuid
+            ));
+
+            $newPosition = max(0, min($newPosition, count($targetItems)));
+            array_splice($targetItems, $newPosition, 0, [$navUuid]);
+
+            // Betroffene Zeilen erhalten zuerst eindeutige temporäre Sortierwerte.
+            $affectedItems = array_values(array_unique(array_merge($oldItems, $targetItems)));
+            $tempUpdate = $this->db->prepare("
+                UPDATE navigation SET sort_order = ? WHERE nav_uuid = ?
             ");
-            $stmt->bind_param('si', $newParentId, $newPosition);
+
+            $tempOrder = -1000000000;
+            foreach ($affectedItems as $itemUuid) {
+                $tempUpdate->bind_param('is', $tempOrder, $itemUuid);
+                $tempUpdate->execute();
+                $tempOrder++;
+            }
+            $tempUpdate->close();
+
+            $stmt = $this->db->prepare("
+                UPDATE navigation SET parent_id = ? WHERE nav_uuid = ?
+            ");
+            $stmt->bind_param('ss', $newParentId, $navUuid);
             $stmt->execute();
             $stmt->close();
 
-            // Item auf neue Position setzen
-            $stmt = $this->db->prepare("
-                UPDATE navigation
-                SET parent_id = ?, sort_order = ?
-                WHERE nav_uuid = ?
+            if ($oldParentId !== $newParentId) {
+                $updateOld = $this->db->prepare("
+                    UPDATE navigation SET sort_order = ? WHERE nav_uuid = ?
+                ");
+                foreach ($oldItems as $index => $itemUuid) {
+                    $updateOld->bind_param('is', $index, $itemUuid);
+                    $updateOld->execute();
+                }
+                $updateOld->close();
+            }
+
+            $updateTarget = $this->db->prepare("
+                UPDATE navigation SET sort_order = ? WHERE nav_uuid = ?
             ");
-            $stmt->bind_param('sis', $newParentId, $newPosition, $navUuid);
-            $stmt->execute();
-            $stmt->close();
-
-            // Alten Parent bereinigen
-            $this->normalizeSortOrderForParent($oldParentId);
-
-            // Neuen Parent bereinigen
-            $this->normalizeSortOrderForParent($newParentId);
+            foreach ($targetItems as $index => $itemUuid) {
+                $updateTarget->bind_param('is', $index, $itemUuid);
+                $updateTarget->execute();
+            }
+            $updateTarget->close();
 
             $this->db->commit();
-
         } catch (\Throwable $e) {
             $this->db->rollback();
             throw $e;

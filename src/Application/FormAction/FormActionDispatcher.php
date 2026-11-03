@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace CMS\Application\FormAction;
 
-error_log('DISPATCH START');
-
-
- 
-use RuntimeException;
-use mysqli;
 use CMS\Security\AccessResolver;
+use mysqli;
+use RuntimeException;
 
 final class FormActionDispatcher
 {
@@ -24,311 +20,159 @@ final class FormActionDispatcher
         $this->db = $db;
         $this->accessResolver = $accessResolver;
     }
-
+ 
     /**
-     * Verteilt eine POST-Formularaktion an den zuständigen Handler.
-     *
-     * Wichtig:
-     *
-     * action = Button-/Form-Aktion, z.B. save
-     * form_id = Formular-ID, z.B. generator_form
-     *
-     * Für CRUD-Formulare wird der Handler anhand der form_id
-     * bzw. des daraus abgeleiteten plugin_key gesucht.
+     * Verarbeitet ausschließlich POST-Anfragen.
      */
     public function dispatch(
+  
         array $postData,
-        array $pageMeta
+        array $resolved,
+       
+      
     ): array {
-        $__dispatch_start = microtime(true);
-        error_log('>>> DISPATCH TIMER START');
-
-        error_log('========== DISPATCH START ==========');
-        error_log('POST DATA: ' . print_r($postData, true));
-        error_log('POST SESSION ID: ' . session_id());
-        error_log(
-            'POST TOKEN: '
-            . ($postData['_csrf'] ?? 'NULL')
-        );
-        error_log(
-            'SESSION TOKEN: '
-            . ($_SESSION['_csrf'] ?? 'NULL')
-        );
-
+   error_log('FORM RESOLVED: ' . print_r($resolved, true));   
         try {
-            /*
-             * ---------------------------------------------------------
-             * 1. Action und Form-ID auslesen
-             * ---------------------------------------------------------
-             */
-            $action = trim(
-                (string) (
-                    $postData['action']
-                    ?? ''
-                )
-            );
 
-            $formId = trim(
-                (string) (
-                    $postData['form_id']
-                    ?? ''
-                )
-            );
+            // -------------------------------------------------
+            // 1. POST-Daten lesen
+            // -------------------------------------------------
 
-            if ($action === '') {
+error_log('SAVE POST form_id: ' . var_export($postData['form_id'] ?? null, true));
+error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, true));
+ 
+
+            $formId = trim((string)($postData['form_id'] ?? ''));
+            $action = trim((string)($postData['action'] ?? ''));
+
+            if ($formId === '') {
                 throw new RuntimeException(
-                    'Keine action übergeben'
+                    'Keine form_id übergeben.'
                 );
             }
 
-            /*
-             * ---------------------------------------------------------
-             * 2. CSRF prüfen
-             * ---------------------------------------------------------
-             */
-            error_log('CSRF CHECK: FormActionDispatcher');
-            error_log('CSRF POST: ' . ($postData['_csrf'] ?? 'NULL'));
-            error_log('CSRF SESSION: ' . ($_SESSION['_csrf'] ?? 'NULL'));
+            if ($action === '') {
+                throw new RuntimeException(
+                    'Keine action übergeben.'
+                );
+            }
+
+
+            // -------------------------------------------------
+            // 2. CSRF prüfen
+            // -------------------------------------------------
 
             if (
                 empty($postData['_csrf'])
                 || empty($_SESSION['_csrf'])
                 || !hash_equals(
-                    (string) $_SESSION['_csrf'],
-                    (string) $postData['_csrf']
+                    (string)$_SESSION['_csrf'],
+                    (string)$postData['_csrf']
                 )
             ) {
                 throw new RuntimeException(
-                    'Invalid CSRF token'
+                    'Invalid CSRF token.'
                 );
             }
 
-            /*
-             * ---------------------------------------------------------
-             * 3. Plugin-Key bestimmen
-             * ---------------------------------------------------------
-             *
-             * Grundsätzlich ist die Action der Plugin-Key.
-             *
-             * Bei Formularaktionen wie save/delete/update wird
-             * jedoch anhand der form_id das konkrete Formular-Plugin
-             * bestimmt.
-             */
+
+            // -------------------------------------------------
+            // 3. Aktions-Handler über action ermitteln
+
             $pluginKey = $action;
 
-            if (
-                $formId !== ''
-                && in_array(
-                    $action,
-                    [
-                        'save',
-                        'delete',
-                        'update',
-                    ],
-                    true
-                )
-            ) {
-                /*
-                 * generator_form
-                 *       ↓
-                 * generator
-                 *
-                 * user_form
-                 *       ↓
-                 * user
-                 */
-                $normalizedFormId = preg_replace(
-                    '/_form$/',
-                    '',
-                    $formId
+            if ($pluginKey === '') {
+                throw new RuntimeException(
+                    'Kein plugin_key für die Aktion vorhanden.'
                 );
-
-                if (
-                    $normalizedFormId !== null
-                    && $normalizedFormId !== ''
-                ) {
-                    $pluginKey = str_replace(
-                        '_',
-                        '-',
-                        $normalizedFormId
-                    );
-                }
             }
 
-            error_log(
-                'ACTION RAW: '
-                . $action
-            );
 
-            error_log(
-                'FORM_ID RAW: '
-                . $formId
-            );
+            // 4. POST-Handler über plugin_key ermitteln
+            // -------------------------------------------------
 
-            error_log(
-                'NORMALIZED FORM ID: '
-                . ($normalizedFormId ?? 'NULL')
-            );
-
-            error_log(
-                'PLUGIN KEY: '
-                . $pluginKey
-            );
-
-            /*
-             * ---------------------------------------------------------
-             * 4. Handler aus plugin laden
-             * ---------------------------------------------------------
-             */
-            $stmt = $this->db->prepare(
-                "
+            $sql = "
                 SELECT
-                    handler_class,
+                    ordner_type,
                     module,
-                    ordner_type
+                    handler_class
                 FROM plugin
                 WHERE plugin_key = ?
                   AND is_active = 1
+                  AND (
+                      table_name IS NULL
+                      OR TRIM(table_name) = ''
+                  )
                 LIMIT 1
-                "
-            );
+            ";
+
+            $stmt = $this->db->prepare($sql);
 
             if (!$stmt) {
                 throw new RuntimeException(
-                    'SQL Prepare fehlgeschlagen: '
+                    'Plugin-Abfrage fehlgeschlagen: '
                     . $this->db->error
                 );
             }
 
-            $stmt->bind_param(
-                's',
-                $pluginKey
-            );
+            $stmt->bind_param('s', $pluginKey);
 
             if (!$stmt->execute()) {
-                $error = $stmt->error;
-
-                $stmt->close();
-
                 throw new RuntimeException(
-                    'SQL Execute fehlgeschlagen: '
-                    . $error
+                    'Plugin-Abfrage fehlgeschlagen: '
+                    . $stmt->error
                 );
             }
 
-            $result = $stmt->get_result();
-
-            if (!$result) {
-                $stmt->close();
-
-                throw new RuntimeException(
-                    'get_result() fehlgeschlagen'
-                );
-            }
-
-            $row = $result->fetch_assoc();
+            $handlerMeta = $stmt->get_result()->fetch_assoc();
 
             $stmt->close();
 
-            error_log(
-                'PLUGIN QUERY RESULT: '
-                . print_r($row, true)
-            );
-
-            if (!$row) {
+            if (!$handlerMeta) {
                 throw new RuntimeException(
-                    'Kein Handler für plugin_key: '
+                    'Kein aktiver POST-Handler für plugin_key gefunden: '
                     . $pluginKey
                 );
             }
 
-            /*
-             * ---------------------------------------------------------
-             * 5. Handler-Klasse bestimmen
-             * ---------------------------------------------------------
-             */
-            $type = trim(
-                (string) (
-                    $row['ordner_type']
-                    ?? 'FormAction'
-                )
-            );
 
-            $module = trim(
-                (string) (
-                    $row['module']
-                    ?? ''
-                )
-            );
+            // -------------------------------------------------
+            // 5. Handler-Metadaten prüfen
+            // -------------------------------------------------
 
-            $handlerClass = trim(
-                (string) (
-                    $row['handler_class']
-                    ?? ''
-                )
-            );
+            $type = trim((string)$handlerMeta['ordner_type']);
+            $module = trim((string)$handlerMeta['module']);
+            $handlerClass = trim((string)$handlerMeta['handler_class']);
 
-            if ($handlerClass === '') {
+            if (
+                $type === ''
+                || $module === ''
+                || $handlerClass === ''
+            ) {
                 throw new RuntimeException(
-                    'Kein handler_class für plugin_key: '
+                    'Unvollständige Handler-Metadaten für: '
                     . $pluginKey
                 );
             }
 
-            /*
-             * Normalisierung von Typ und Modul.
-             */
+
+            // -------------------------------------------------
+            // 6. Handler-Klasse zusammensetzen
+            // -------------------------------------------------
+
             $type = str_replace(
                 ' ',
                 '',
-                ucwords(
-                    str_replace(
-                        [
-                            '-',
-                            '_',
-                        ],
-                        ' ',
-                        $type
-                    )
-                )
+                ucwords(str_replace(['-', '_'], ' ', $type))
             );
 
             $module = str_replace(
                 ' ',
                 '',
-                ucwords(
-                    str_replace(
-                        [
-                            '-',
-                            '_',
-                        ],
-                        ' ',
-                        $module
-                    )
-                )
+                ucwords(str_replace(['-', '_'], ' ', $module))
             );
 
-            /*
-             * Handler normalisieren.
-             *
-             * Sowohl
-             *
-             * GenerateAllGenerator
-             *
-             * als auch
-             *
-             * \GenerateAllGenerator
-             *
-             * und
-             *
-             * GenerateAllGenerator.php
-             *
-             * werden akzeptiert.
-             */
-            $handlerClass = ltrim(
-                $handlerClass,
-                '\\'
-            );
+            $handlerClass = ltrim($handlerClass, '\\');
 
             $handlerClass = preg_replace(
                 '/\.php$/i',
@@ -336,226 +180,87 @@ final class FormActionDispatcher
                 $handlerClass
             );
 
-            if ($handlerClass === null) {
+            if ($handlerClass === null || $handlerClass === '') {
                 throw new RuntimeException(
-                    'Ungültiger Handlername für plugin_key: '
-                    . $pluginKey
+                    'Ungültiger Handler-Klassenname.'
                 );
             }
 
-            /*
-             * Wenn die Datenbank bereits einen vollständigen
-             * Namespace enthält, diesen direkt verwenden.
-             */
-            if (
-                !str_contains(
-                    $handlerClass,
-                    '\\'
-                )
-            ) {
+            if (!str_contains($handlerClass, '\\')) {
                 $handlerClass =
                     'CMS\\Application\\'
-                    . trim($type, '\\')
-                    . '\\'
-                    . trim($module, '\\')
-                    . '\\'
+                    . $type . '\\'
+                    . $module . '\\'
                     . $handlerClass;
             }
 
-            /*
-             * Namespace nochmals sauber normalisieren.
-             *
-             * Verhindert:
-             *
-             * CMS\Application\FormData\Generator\\GenerateAllGenerator
-             */
-            $handlerClass = preg_replace(
-                '/\\\\+/',
-                '\\\\',
-                $handlerClass
-            );
 
-            if ($handlerClass === null) {
-                throw new RuntimeException(
-                    'Ungültiger Handler-Namespace.'
-                );
-            }
+            // -------------------------------------------------
+            // 7. Handler laden
+            // -------------------------------------------------
 
-            error_log(
-                '========== CLASS BUILD =========='
-            );
-
-            error_log(
-                'TYPE: '
-                . $type
-            );
-
-            error_log(
-                'MODULE: '
-                . $module
-            );
-
-            error_log(
-                'HANDLER: '
-                . $handlerClass
-            );
-
-            /*
-             * ---------------------------------------------------------
-             * 6. Prüfen, ob Klasse existiert
-             * ---------------------------------------------------------
-             */
             if (!class_exists($handlerClass)) {
                 throw new RuntimeException(
-                    'Handler nicht gefunden: '
+                    'POST-Handler nicht gefunden: '
                     . $handlerClass
                 );
             }
 
-            error_log(
-                'HANDLER CLASS EXISTS: YES'
-            );
+            $handler = new $handlerClass($this->db);
 
-            /*
-             * ---------------------------------------------------------
-             * 7. Handler erzeugen
-             * ---------------------------------------------------------
-             */
-            $handler = new $handlerClass(
-                $this->db
-            );
-
-            /*
-             * ---------------------------------------------------------
-             * 8. handle()-Methode prüfen
-             * ---------------------------------------------------------
-             */
-            if (
-                !method_exists(
-                    $handler,
-                    'handle'
-                )
-            ) {
+            if (!method_exists($handler, 'handle')) {
                 throw new RuntimeException(
-                    'Handler hat keine handle() Methode: '
+                    'Handler besitzt keine handle()-Methode: '
                     . $handlerClass
                 );
             }
 
-            /*
-             * ---------------------------------------------------------
-             * 9. POST-Daten an Handler übergeben
-             * ---------------------------------------------------------
-             *
-             * WICHTIG:
-             *
-             * Es werden ALLE POST-Daten übergeben.
-             *
-             * Insbesondere:
-             *
-             * table
-             * form_type
-             * save_key
-             * form_id
-             * action
-             * _csrf
-             *
-             * gehen hier nicht verloren.
-             */
-            error_log(
-                'HANDLER POST DATA: '
-                . print_r(
-                    $postData,
-                    true
-                )
-            );
 
-            error_log('>>> HANDLER TIMER START: ' . microtime(true));
+            // -------------------------------------------------
+            // 8. POST-Daten an Handler übergeben
+            // -------------------------------------------------
 
             $result = $handler->handle(
                 $postData,
-                $pageMeta
+                $resolved
             );
 
-            error_log('>>> HANDLER TIMER END: ' . microtime(true));
+            if (!is_array($result)) {
+                throw new RuntimeException(
+                    'Der POST-Handler muss ein Array zurückgeben.'
+                );
+            }
 
-            error_log(
-                'HANDLER RESULT: '
-                . print_r(
-                    $result,
-                    true
-                )
-            );
 
-            /*
-             * ---------------------------------------------------------
-             * 10. JSON / AJAX
-             * ---------------------------------------------------------
-             */
+            // -------------------------------------------------
+            // 9. JSON / AJAX
+            // -------------------------------------------------
+
             if (self::isJsonRequest()) {
                 return $result;
             }
 
-            /*
-             * ---------------------------------------------------------
-             * 11. HTML-Request
-             * ---------------------------------------------------------
-             */
+
+            // -------------------------------------------------
+            // 10. HTML-Request
+            // -------------------------------------------------
+
             $_SESSION['form_result'] = $result;
 
-            $redirect =
-                $result['redirect']
-                ?? (
-                    $_SERVER['HTTP_REFERER']
-                    ?? '/'
-                );
+            $redirect = $result['redirect']
+                ?? ($_SERVER['HTTP_REFERER'] ?? '/');
 
-            error_log(
-                'FAD FINAL REDIRECT: '
-                . $redirect
-            );
-
-            header(
-                'Location: '
-                . $redirect
-            );
-
+            header('Location: ' . $redirect);
             exit;
 
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
 
             error_log(
-                '========== DISPATCH ERROR =========='
+                'FORM ACTION ERROR: ' . $e->getMessage()
             );
 
-            error_log(
-                'FAD EXCEPTION CLASS: '
-                . get_class($e)
-            );
+            error_log($e->getTraceAsString());
 
-            error_log(
-                'FAD EXCEPTION MESSAGE: '
-                . $e->getMessage()
-            );
-
-            error_log(
-                'FAD EXCEPTION FILE: '
-                . $e->getFile()
-            );
-
-            error_log(
-                'FAD EXCEPTION LINE: '
-                . $e->getLine()
-            );
-
-            error_log(
-                'FAD EXCEPTION TRACE: '
-                . $e->getTraceAsString()
-            );
-
-            /*
-             * JSON-Request.
-             */
             if (self::isJsonRequest()) {
                 return [
                     'success' => false,
@@ -563,20 +268,13 @@ final class FormActionDispatcher
                 ];
             }
 
-            /*
-             * Normaler HTML-Request.
-             */
             $_SESSION['form_result'] = [
                 'success' => false,
                 'message' => $e->getMessage(),
             ];
 
             header(
-                'Location: '
-                . (
-                    $_SERVER['HTTP_REFERER']
-                    ?? '/'
-                )
+                'Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/')
             );
 
             exit;
@@ -584,40 +282,21 @@ final class FormActionDispatcher
     }
 
     /**
-     * Prüft, ob es sich um einen JSON/AJAX-Request handelt.
+     * Erkennt JSON- und AJAX-Anfragen.
      */
     private static function isJsonRequest(): bool
     {
         if (
-            !empty(
-                $_SERVER['HTTP_X_REQUESTED_WITH']
-            )
-            && strtolower(
-                (string) $_SERVER[
-                    'HTTP_X_REQUESTED_WITH'
-                ]
+            strtolower(
+                (string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')
             ) === 'xmlhttprequest'
         ) {
             return true;
         }
 
-        if (
-            !empty(
-                $_SERVER['HTTP_ACCEPT']
-            )
-            && str_contains(
-                (string) $_SERVER['HTTP_ACCEPT'],
-                'application/json'
-            )
-        ) {
-            return true;
-        }
-
-        error_log(
-            '>>> DISPATCH TIMER END: '
-            . number_format(microtime(true) - $__dispatch_start, 6)
-            . ' sec'
+        return str_contains(
+            (string)($_SERVER['HTTP_ACCEPT'] ?? ''),
+            'application/json'
         );
-        return false;
     }
 }
