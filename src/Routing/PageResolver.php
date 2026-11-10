@@ -27,6 +27,7 @@ final class PageResolver
         $sql = "
             SELECT
                 p.page_uuid,
+                p.name,
                 p.context,
                 p.enabled,
                 p.auth_visibility,
@@ -68,6 +69,7 @@ final class PageResolver
             if ($pageMeta === null) {
                 $pageMeta = [
                     'page_uuid' => $row['page_uuid'],
+                    'name' => $row['name'],
                     'context' => $row['context'],
                     'enabled' => $row['enabled'],
                     'auth_visibility' => $row['auth_visibility'],

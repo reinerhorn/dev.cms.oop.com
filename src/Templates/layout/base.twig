@@ -23,7 +23,7 @@
     {% endif %}
 </head>
 
-<body class="{{ body_class }} page-">
+<body class="{{ body_class }} page-{{ page_class }}">
 
     {# Flash Messages #}
     {% if session.flash_success is defined %}

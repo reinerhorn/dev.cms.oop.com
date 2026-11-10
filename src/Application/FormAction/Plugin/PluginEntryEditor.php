@@ -29,7 +29,6 @@ final class PluginEntryEditor
                 id,
                 config_json,
                 headline,
-                text,
                 fk_language_id
             FROM p_content_formular
             WHERE id = ?
@@ -51,7 +50,6 @@ final class PluginEntryEditor
                 'plugin_key' => 'forms',
                 'id' => '',
                 'headline' => '',
-                'text' => '',
                 'language' => null,
                 'fields' => [],
                 'form_id' => null,
@@ -94,6 +92,8 @@ final class PluginEntryEditor
             $_GET,
             $_POST
         );
+
+        error_log('ENTRY EDITOR REQUEST DATA: ' . print_r($requestData, true));
 
         $loadId = null;
 
@@ -142,11 +142,105 @@ final class PluginEntryEditor
                  * Tabellenname und Primary-Key stammen
                  * aus der Generator-Konfiguration.
                  */
-                $sql = sprintf(
-                    'SELECT * FROM %s WHERE %s = ? LIMIT 1',
-                    $table,
-                    $primaryKey
-                );
+                $primaryKeys = is_array($primaryKey)
+    ? array_values($primaryKey)
+    : [$primaryKey];
+
+$queryTable = $table;
+$queryPrimaryKeys = $primaryKeys;
+$keyValues = [];
+
+$validConfig =
+    is_string($queryTable)
+    && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $queryTable)
+    && !empty($queryPrimaryKeys);
+
+foreach ($queryPrimaryKeys as $column) {
+    if (
+        !is_string($column)
+        || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $column)
+    ) {
+        $validConfig = false;
+        break;
+    }
+}
+
+if (!$validConfig) {
+    error_log(
+        'ENTRY EDITOR: ungültige Entity-/Primary-Key-Konfiguration: '
+        . print_r($entity, true)
+    );
+    $queryTable = 'invalid_table';
+    $queryPrimaryKeys = ['id'];
+    $keyValues = null;
+
+} elseif (is_array($loadId)) {
+
+    // Schlüsselwerte sind als Array übergeben.
+    foreach ($queryPrimaryKeys as $index => $column) {
+        if (array_key_exists($column, $loadId)) {
+            $keyValues[] = $loadId[$column];
+        } elseif (array_key_exists($index, $loadId)) {
+            $keyValues[] = $loadId[$index];
+        } else {
+            $keyValues = null;
+            break;
+        }
+    }
+
+} elseif (count($queryPrimaryKeys) === 1) {
+
+    // Einfacher Primary Key: ein einzelner Wert.
+    $keyValues[] = $loadId;
+
+} else {
+
+    // Zusammengesetzter Primary Key:
+    // Werte anhand der Spaltennamen aus dem Request lesen.
+    foreach ($queryPrimaryKeys as $column) {
+        if (!array_key_exists($column, $requestData)) {
+            $keyValues = null;
+            break;
+        }
+
+        $keyValues[] = $requestData[$column];
+    }
+}
+
+if (
+    is_array($keyValues)
+    && count($keyValues) !== count($queryPrimaryKeys)
+) {
+    $keyValues = null;
+}
+
+if (is_array($keyValues)) {
+    foreach ($keyValues as $value) {
+        if (!is_scalar($value) && $value !== null) {
+            $keyValues = null;
+            break;
+        }
+    }
+}
+
+if ($keyValues === null) {
+    error_log(
+        'ENTRY EDITOR: Primary-Key-Werte fehlen oder sind ungültig. '
+        . 'Spalten: ' . implode(', ', $queryPrimaryKeys)
+        . ' | Load ID: ' . print_r($loadId, true)
+    );
+}
+
+$conditions = array_map(
+    static fn($column) => "`{$column}` = ?",
+    $queryPrimaryKeys
+);
+
+$sql = sprintf(
+    'SELECT * FROM `%s` WHERE %s LIMIT 1',
+    $queryTable,
+    implode(' AND ', $conditions)
+);
 
                 $entityStmt = $this->db->prepare($sql);
 
@@ -158,22 +252,37 @@ final class PluginEntryEditor
                     );
                 } else {
 
-                    $entityStmt->bind_param(
-                        's',
-                        $loadId
-                    );
+                    if ($keyValues === null) {
 
-                    $entityStmt->execute();
+    $entityRow = null;
 
-                    $entityRow = $entityStmt
-                        ->get_result()
-                        ->fetch_assoc();
+} else {
+
+    $types = str_repeat('s', count($keyValues));
+    $bindParams = [$types];
+
+    foreach ($keyValues as &$value) {
+        $bindParams[] = &$value;
+    }
+    unset($value);
+
+    call_user_func_array(
+        [$entityStmt, 'bind_param'],
+        $bindParams
+    );
+
+    $entityStmt->execute();
+
+    $entityRow = $entityStmt
+        ->get_result()
+        ->fetch_assoc();
+}
 
                     error_log(
                         'ENTITY TABLE: '
                             . $table
                             . ' | PRIMARY: '
-                            . $primaryKey
+                            . (is_array($primaryKey) ? implode(', ', $primaryKey) : $primaryKey)
                     );
 
                     error_log(
@@ -629,6 +738,11 @@ final class PluginEntryEditor
              *     "label_field": "name"
              * }
              */
+
+            if (isset($src['label_table'])) {
+
+                continue;
+            }
 
             $table =
                 $src['table']

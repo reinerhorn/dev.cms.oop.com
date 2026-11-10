@@ -775,14 +775,14 @@ final class PluginEntryEditor
              * options_source:
              *
              * {
-             *     "type": "navigation_placeholders"
+             *     "type": "translation_keys"
              * }
              *
              * Liest die technischen Navigation-IDs
-             * aus navigation_placeholder.
+             * aus translation_key.
              */
 
-            if ($sourceType === 'navigation_placeholders') {
+            if ($sourceType === 'translation_key') {
 
                 $options = [];
 
@@ -790,7 +790,7 @@ final class PluginEntryEditor
                     "SELECT
                         id AS value,
                         id AS label
-                     FROM navigation_placeholder
+                     FROM translation_key
                      WHERE enabled = 1
                      ORDER BY sort_order, id"
                 );

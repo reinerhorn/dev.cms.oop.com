@@ -1,3 +1,12 @@
+import('./auth/logout.js')
+
+    .catch(error => {
+
+        console.error('Logout.js konnte nicht geladen werden:', error);
+
+    });
+
+
 document.addEventListener('DOMContentLoaded', function () {                            
                                                                                        
                                                                                        
@@ -454,8 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 item.classList.add('drag-handle-visible');                             
             });                                                                        
         });                                                                            
-                                                                                       
-                                                                                       
+                                                                                                                                                                         
             /*                                                                         
              * ---------------------------------------------------------               
              * DROP AUF HAUPTMENÜ-EBENE                                                
@@ -473,8 +481,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     event.preventDefault();                                            
                     event.dataTransfer.dropEffect = 'move';                            
                 });                                                                    
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                 rootList.addEventListener('drop', function (event) {                   
                     const dragged = nav.querySelector(                                 
                         'li.navigation-dragging'                                       
@@ -484,8 +491,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const targetItem = event.target.closest(                           
                         'li[data-nav-uuid]'                                            
                     );                                                                 
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     /*                                                                 
                      * Liegt das Drop-Ziel auf einem Menüpunkt,                        
                      * übernimmt dessen eigener LI-Drop-Handler.                       
@@ -495,8 +501,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (targetItem) {                                                  
                         return;                                                        
                     }                                                                  
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     console.log(                                                       
                         'ROOT DROP DEBUG',                                             
                         'dragged:',                                                    
@@ -510,8 +515,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         'directChild:',                                                
                         targetItem && targetItem.parentElement === rootList            
                     );                                                                 
-                                                                                       
-                                                                                       
+                                                                                                                                                                            
                     /*                                                                 
                      * Ein verschachteltes Element wird innerhalb                      
                      * der Hauptnavigation immer auf die Hauptebene                    
@@ -593,8 +597,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                                                                        
                         return;                                                        
                     }                                                                  
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     /*                                                                 
                      * Verschachteltes Element auf einen Hauptmenüpunkt                
                      * ablegen = zurück auf die Hauptebene.                            
@@ -686,44 +689,36 @@ document.addEventListener('DOMContentLoaded', function () {
                                     'Navigation konnte nicht gespeichert werden.'      
                                 );                                                     
                             }                                                          
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                             window.location.reload();                                  
                         })                                                             
                         .catch(function (error) {                                      
                             alert(error.message);                                      
                             window.location.reload();                                  
                         });                                                            
-                                                                                       
-                                                                                       
+                                                                                                                                                                              
                         return;                                                        
                     }                                                                  
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     event.preventDefault();                                            
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     if (                                                               
                         !dragged ||                                                    
                         rootList.contains(event.target) === false                      
                     ) {                                                                
                         return;                                                        
                     }                                                                  
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     const items = Array.from(                                          
                         rootList.querySelectorAll(':scope > li[data-nav-uuid]')        
                     );                                                                 
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     rootList.appendChild(dragged);                                     
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     const newPosition = items.filter(function (item) {                 
                         return item !== dragged;                                       
                     }).length;                                                         
-                                                                                       
-                                                                                       
+                                                                                                                                                                             
                     const navUuid = dragged.dataset.navUuid;                           
                                                                                        
                                                                                        

@@ -4,6 +4,7 @@ namespace CMS\Routing;
 use CMS\Core\CMSApp;
 use CMS\Core\Controller\Admin\NavigationOrderController;
 use CMS\Application\Handler\Auth\LogoutHandler;
+use CMS\Application\Handler\Auth\ActivityHandler;
 /**
  * Router
  *
@@ -115,6 +116,14 @@ final class Router
         // ---------------------------------
         // LOGOUT (POST) → zentraler Handler
         // ---------------------------------
+        // ---------------------------------
+        // AKTIVITÄT aktualisieren (POST)
+        // ---------------------------------
+        if ($uri === '/auth/activity' && $method === 'POST') {
+            (new ActivityHandler())->handle();
+            exit;
+        }
+
         if ($uri === '/auth/logout' && $method === 'POST') {
             (new LogoutHandler())->handle();
             exit;

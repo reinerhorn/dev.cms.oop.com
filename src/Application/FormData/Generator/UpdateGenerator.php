@@ -24,145 +24,122 @@ final class UpdateGenerator
             );
         }
 
-        /*
-         * Tabellenstruktur auslesen.
-         */
         $result = $this->db->query(
             "SHOW COLUMNS FROM `{$table}`"
         );
 
         if (!$result) {
             throw new RuntimeException(
-                'Spalten von Tabelle "' .
-                $table .
+                'Spalten von Tabelle "' . $table .
                 '" konnten nicht gelesen werden: ' .
                 $this->db->error
             );
         }
 
-        $primaryKey = 'id';
+        $rows = [];
+        $primaryKeys = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $rows[] = $row;
+
+            if (($row['Key'] ?? '') === 'PRI') {
+                $primaryKeys[] = $row['Field'];
+            }
+        }
+
+        if ($primaryKeys === []) {
+            $primaryKeys[] = 'id';
+        }
+
+        $isComposite = count($primaryKeys) > 1;
 
         $assignments = [];
         $variables = [];
         $parameters = [];
         $types = '';
 
-        /*
-         * Felder analysieren.
-         */
-        while ($row = $result->fetch_assoc()) {
-            $field = trim(
-                (string) (
-                    $row['Field'] ?? ''
-                )
-            );
+        foreach ($rows as $row) {
+            $field = trim((string) ($row['Field'] ?? ''));
 
             if ($field === '') {
                 continue;
             }
 
-            /*
-             * Primary Key nicht aktualisieren.
-             */
-            if (($row['Key'] ?? '') === 'PRI') {
-                $primaryKey = $field;
+            if (in_array($field, $primaryKeys, true)) {
                 continue;
             }
 
-            /*
-             * Zeitstempel nicht manuell aktualisieren,
-             * sofern diese vom DB-Schema verwaltet werden.
-             */
             if (
                 in_array(
                     $field,
-                    [
-                        'created_at',
-                        'updated_at',
-                    ],
+                    ['created_at', 'updated_at'],
                     true
                 )
             ) {
                 continue;
             }
 
-            /*
-             * Gültigen PHP-Variablennamen erzeugen.
-             */
-            $variableName =
-                $this->fieldToVariable($field);
+            $variable = '$' . $this->fieldToVariable($field);
 
-            $variable =
-                '$' . $variableName;
+            $assignments[] = "{$field} = ?";
 
-            /*
-             * SQL SET-Klausel.
-             */
-            $assignments[] =
-                "{$field} = ?";
-
-            /*
-             * Lokale Variable erzeugen.
-             *
-             * Beispiel:
-             *
-             * $user_id = $data['user_id'] ?? '';
-             */
             $variables[] =
                 $variable .
                 " = \$data['{$field}'] ?? '';";
 
-            /*
-             * Variable für bind_param().
-             */
-            $parameters[] =
-                $variable;
-
+            $parameters[] = $variable;
             $types .= 's';
         }
 
+        /*
+         * Bei Tabellen ohne aktualisierbare Felder,
+         * beispielsweise einer reinen Zuordnungstabelle,
+         * ist kein UPDATE erforderlich.
+         */
         if ($assignments === []) {
-            throw new RuntimeException(
-                'Keine aktualisierbaren Felder für Tabelle "' .
-                $table .
-                '" gefunden.'
-            );
+            return 'return false;';
         }
 
-        /*
-         * ID als letztes bind_param()-Argument.
-         */
-        $parameters[] = '$id';
-        $types .= 's';
+        $whereConditions = [];
 
-        /*
-         * SQL SET erzeugen.
-         */
+        if ($isComposite) {
+            foreach ($primaryKeys as $field) {
+                $variable = '$' . $this->fieldToVariable($field);
+
+                $variables[] =
+                    $variable .
+                    " = \$data['{$field}'] ?? '';";
+
+                $whereConditions[] = "{$field} = ?";
+                $parameters[] = $variable;
+                $types .= 's';
+            }
+        } else {
+            $whereConditions[] = "{$primaryKeys[0]} = ?";
+            $parameters[] = '$id';
+            $types .= 's';
+        }
+
         $setSql = implode(
             ",\n        ",
             $assignments
         );
 
-        /*
-         * Lokale Variablen erzeugen.
-         */
+        $whereSql = implode(
+            ' AND ',
+            $whereConditions
+        );
+
         $variableSql = implode(
             PHP_EOL,
             $variables
         );
 
-        /*
-         * bind_param()-Parameter erzeugen.
-         */
         $parameterSql = implode(
             ",\n    ",
             $parameters
         );
 
-        /*
-         * Fertigen PHP-Code für die generierte
-         * Repository-/Handler-Methode zurückgeben.
-         */
         return <<<PHP
 {$variableSql}
 
@@ -170,7 +147,7 @@ final class UpdateGenerator
     UPDATE {$table}
     SET
         {$setSql}
-    WHERE {$primaryKey} = ?
+    WHERE {$whereSql}
 ");
 
 if (!\$stmt) {
@@ -194,51 +171,24 @@ return true;
 PHP;
     }
 
-    /**
-     * Erzeugt aus einem Datenbankfeld einen gültigen
-     * PHP-Variablennamen.
-     *
-     * Beispiele:
-     *
-     * user_id      -> user_id
-     * postal_code  -> postal_code
-     * first-name   -> first_name
-     * 123field     -> field_123field
-     */
-    private function fieldToVariable(
-        string $field
-    ): string {
-        $variable =
-            preg_replace(
-                '/[^a-zA-Z0-9_]/',
-                '_',
-                $field
-            );
+    private function fieldToVariable(string $field): string
+    {
+        $variable = preg_replace(
+            '/[^a-zA-Z0-9_]/',
+            '_',
+            $field
+        );
 
-        $variable =
-            trim(
-                (string) $variable,
-                '_'
-            );
+        $variable = trim((string) $variable, '_');
 
         if ($variable === '') {
             throw new RuntimeException(
-                'Ungültiger Feldname für PHP-Variable: ' .
-                $field
+                'Ungültiger Feldname für PHP-Variable: ' . $field
             );
         }
 
-        /*
-         * PHP-Variablennamen dürfen nicht mit
-         * einer Zahl beginnen.
-         */
-        if (
-            isset($variable[0])
-            && ctype_digit($variable[0])
-        ) {
-            $variable =
-                'field_' .
-                $variable;
+        if (ctype_digit($variable[0])) {
+            $variable = 'field_' . $variable;
         }
 
         return $variable;

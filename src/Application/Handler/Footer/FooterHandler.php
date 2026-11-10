@@ -31,7 +31,7 @@ final class FooterHandler implements CrudHandlerInterface
             'label'      => $postData['footer__label'] ?? $postData['label'] ?? '',
             'css'        => $postData['footer__css'] ?? $postData['css'] ?? '',
             'context_id' => $postData['footer__context_id'] ?? $postData['context_id'] ?? '',
-            'fk_translation_placeholder' => $postData['footer__fk_translation_placeholder'] ?? $postData['fk_translation_placeholder'] ?? '',
+            'translation_key' => $postData['footer__translation_key'] ?? $postData['translation_key'] ?? '',
         ];
         error_log('FOOTER POST DATA: ' . print_r($data, true));
 
@@ -90,7 +90,7 @@ final class FooterHandler implements CrudHandlerInterface
                 label,
                 css,
                 context_id,
-                fk_translation_placeholder
+                translation_key
             )
             VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
@@ -103,7 +103,7 @@ final class FooterHandler implements CrudHandlerInterface
             $data['label'],
             $data['css'],
             $data['context_id'],
-            $data['fk_translation_placeholder']
+            $data['translation_key']
         );
 
         $stmt->execute();
@@ -115,7 +115,7 @@ final class FooterHandler implements CrudHandlerInterface
     {
         $stmt = $this->db->prepare("
             UPDATE footer
-            SET headline = ?, link = ?, label = ?, css = ?, context_id = ?, fk_translation_placeholder = ?
+            SET headline = ?, link = ?, label = ?, css = ?, context_id = ?, translation_key = ?
             WHERE id = ?
         ");
 
@@ -126,7 +126,7 @@ final class FooterHandler implements CrudHandlerInterface
             $data['label'],
             $data['css'],
             $data['context_id'],
-            $data['fk_translation_placeholder'],
+            $data['translation_key'],
             $id
         );
 

@@ -160,26 +160,29 @@ final class CrudHandlerGenerator
                 $directory
             );
 
-            if (
-                !mkdir(
-                    $directory,
-                    0775,
-                    true
-                )
-                && !is_dir($directory)
-            ) {
+            $created = mkdir($directory, 0775, true);
+
+            if (!$created && !is_dir($directory)) {
+                $lastError = error_get_last();
+
                 throw new RuntimeException(
                     'Handler-Verzeichnis konnte nicht erstellt werden: ' .
-                    $directory
+                    $directory .
+                    ' | PHP-Fehler: ' .
+                    ($lastError['message'] ?? 'Unbekannter Fehler') .
+                    ' | Basisverzeichnis beschreibbar: ' .
+                    (is_writable($handlerBaseDirectory) ? 'ja' : 'nein')
                 );
             }
 
             error_log(
-                'CRUD HANDLER DIRECTORY CREATED'
+                'CRUD HANDLER DIRECTORY CREATED: ' .
+                $directory
             );
         } else {
             error_log(
-                'CRUD HANDLER DIRECTORY ALREADY EXISTS'
+                'CRUD HANDLER DIRECTORY ALREADY EXISTS: ' .
+                $directory
             );
         }
 
@@ -307,55 +310,103 @@ final class CrudHandlerGenerator
         string $className,
         string $table
     ): string {
-        /*
-         * FieldGenerator, InsertGenerator und UpdateGenerator
-         * befinden sich alle im selben Namespace:
-         *
-         * CMS\Application\FormData\Generator
-         */
-        $fieldGenerator =
-            new FieldGenerator($this->db);
+        $fieldGenerator = new FieldGenerator($this->db);
+        $insertGenerator = new InsertGenerator($this->db);
+        $updateGenerator = new UpdateGenerator($this->db);
+        $deleteGenerator = new DeleteGenerator($this->db);
 
-        $insertGenerator =
-            new InsertGenerator($this->db);
+        $primaryKeys = $fieldGenerator->getPrimaryKeys($table);
+        $isComposite = count($primaryKeys) > 1;
 
-        $updateGenerator =
-            new UpdateGenerator($this->db);
+        $loadCode = $isComposite
+            ? 'return [];'
+            : <<<'PHP'
+$stmt = $this->db->prepare(
+    "SELECT * FROM {{table}} WHERE {{primaryKey}} = ?"
+);
 
-        $renderer =
-            new TemplateRenderer();
+if (!$stmt) {
+    throw new \RuntimeException($this->db->error);
+}
 
-        return $renderer->render(
+$stmt->bind_param("s", $id);
+$stmt->execute();
+
+return $stmt->get_result()->fetch_assoc() ?? [];
+PHP;
+
+        $loadCode = str_replace(
+            ['{{table}}', '{{primaryKey}}'],
+            [$table, $fieldGenerator->getPrimaryKey($table)],
+            $loadCode
+        );
+
+        $deleteCall = $isComposite
+            ? '$this->delete(\'\', $data);'
+            : '$this->delete($id);';
+
+        $updateCheck = $isComposite
+            ? <<<'PHP'
+if (str_contains($action, 'update')) {
+    $this->update('', $data);
+
+    return [
+        'success' => true,
+        'message' => '{{entity}} aktualisiert'
+    ];
+}
+PHP
+            : <<<'PHP'
+if ($id !== '') {
+    $this->update($id, $data);
+
+    return [
+        'success' => true,
+        'message' => '{{entity}} aktualisiert'
+    ];
+}
+PHP;
+
+        $updateCheck = str_replace(
+            '{{entity}}',
+            $className,
+            $updateCheck
+        );
+
+        return (new TemplateRenderer())->render(
             'CrudHandler.stub',
             [
                 'namespace' => $namespace,
-
-                'className' =>
-                    $className . 'Handler',
-
+                'className' => $className . 'Handler',
                 'table' => $table,
-
                 'entity' => $className,
 
                 'primaryKey' =>
-                    $fieldGenerator->getPrimaryKey(
-                        $table
-                    ),
+                    $fieldGenerator->getPrimaryKey($table),
 
                 'fieldAssignments' =>
-                    $fieldGenerator->generateAssignments(
-                        $table
-                    ),
+                    $fieldGenerator->generateAssignments($table),
 
                 'insertCode' =>
-                    $insertGenerator->generate(
-                        $table
-                    ),
+                    $insertGenerator->generate($table),
 
                 'updateCode' =>
-                    $updateGenerator->generate(
-                        $table
-                    ),
+                    $updateGenerator->generate($table),
+
+                'deleteCode' =>
+                    $deleteGenerator->generate($table),
+
+                'loadCode' => $loadCode,
+                'deleteCall' => $deleteCall,
+                'updateCheck' => $updateCheck,
+
+                'saveIdSetup' => $isComposite
+                    ? '$id = \'\';'
+                    : '$id = $this->uuid();',
+
+                'saveReturn' => $isComposite
+                    ? "return '';"
+                    : 'return $id;',
             ]
         );
     }

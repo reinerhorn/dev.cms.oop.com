@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace CMS\Application\FormAction;
@@ -64,8 +65,8 @@ final class FormConfigProcessor
 
             $field['ui']['options'] =
                 is_array($field['ui']['options'] ?? null)
-                    ? $field['ui']['options']
-                    : [];
+                ? $field['ui']['options']
+                : [];
 
             $fields[] = $field;
         }
@@ -138,15 +139,123 @@ final class FormConfigProcessor
                     continue;
                 }
 
-                $sql = sprintf(
-                    'SELECT `%s` AS value, `%s` AS label FROM `%s`',
-                    $valueField,
-                    $labelField,
-                    $table
-                );
+                if (isset($source['label_table'])) {
+                    $labelTable = $source['label_table'];
+                    $lookupField = $source['label_lookup_field'] ?? null;
+                    $labelValueField = $source['label_value_field'] ?? 'label';
+                    $languageField = $source['label_language_field'] ?? null;
+                    $languageValue = $source['label_language_value'] ?? null;
 
-                $options = self::queryOptions($db, $sql);
+                    if (
+                        !self::validIdentifier($labelTable)
+                        || !self::validIdentifier($lookupField)
+                        || !self::validIdentifier($labelValueField)
+                        || !self::validIdentifier($languageField)
+                        || !is_string($languageValue)
+                    ) {
+                        continue;
+                    }
+
+                    /*
+                     * Spezieller Fall:
+                     * Verschachtelte Navigationscontainer laden.
+                     */
+                    $filter = $source['filter'] ?? [];
+
+                    if (
+                        $table === 'navigation'
+                        && $valueField === 'nav_uuid'
+                        && $labelField === 'translation_key'
+                        && $labelTable === 'translation'
+                        && is_array($filter)
+                        && array_key_exists('seo_slug', $filter)
+                        && $filter['seo_slug'] === null
+                    ) {
+                        $options = self::loadNavigationContainers(
+                            $db,
+                            $languageValue
+                        );
+                    } else {
+                        /*
+                         * Allgemeine Übersetzungsauflösung
+                         */
+                        $sql = sprintf(
+                            'SELECT n.`%s` AS value, t.`%s` AS label
+                             FROM `%s` n
+                             INNER JOIN `%s` t
+                                 ON t.`%s` = n.`%s`',
+                            $valueField,
+                            $labelValueField,
+                            $table,
+                            $labelTable,
+                            $lookupField,
+                            $labelField
+                        );
+
+                        $where = [];
+
+                        foreach ($filter as $column => $filterValue) {
+                            if (!self::validIdentifier($column)) {
+                                continue;
+                            }
+
+                            if ($filterValue === null) {
+                                $where[] = "n.`{$column}` IS NULL";
+                            }
+                        }
+
+                        $where[] = sprintf(
+                            't.`%s` = ?',
+                            $languageField
+                        );
+
+                        $sql .= ' WHERE ' . implode(' AND ', $where);
+                        $sql .= ' ORDER BY label';
+
+                        $stmt = $db->prepare($sql);
+
+                        if (!$stmt) {
+                            error_log(
+                                'FORM CONFIG OPTIONS PREPARE ERROR: ' . $db->error
+                            );
+                            continue;
+                        }
+
+                        $stmt->bind_param('s', $languageValue);
+
+                        if (!$stmt->execute()) {
+                            error_log(
+                                'FORM CONFIG OPTIONS EXECUTE ERROR: ' . $stmt->error
+                            );
+                            $stmt->close();
+                            continue;
+                        }
+
+                        $result = $stmt->get_result();
+                        $options = [];
+
+                        while ($row = $result->fetch_assoc()) {
+                            $options[] = [
+                                'value' => $row['value'] ?? '',
+                                'label' => $row['label'] ?? '',
+                            ];
+                        }
+
+                        $result->free();
+                        $stmt->close();
+                    }
+                } else {
+                    $sql = sprintf(
+                        'SELECT `%s` AS value, `%s` AS label FROM `%s`',
+                        $valueField,
+                        $labelField,
+                        $table
+                    );
+
+                    $options = self::queryOptions($db, $sql);
+                }
             }
+
 
             if ($options !== null) {
                 $field['ui']['options'] = $options;
@@ -157,6 +266,113 @@ final class FormConfigProcessor
         unset($field);
 
         return $config;
+    }
+
+    private static function loadNavigationContainers(
+        mysqli $db,
+        string $language
+    ): array {
+        $sql = "
+            WITH RECURSIVE container_tree AS (
+                SELECT
+                    nav_uuid,
+                    parent_id,
+                    translation_key,
+                    sort_order,
+                    0 AS depth,
+                    CAST(
+                        CONCAT(
+                            LPAD(sort_order, 10, '0'),
+                            '-',
+                            nav_uuid
+                        )
+                        AS CHAR(2000)
+                    ) AS sort_path
+                FROM navigation
+                WHERE seo_slug IS NULL
+                  AND parent_id IS NULL
+                  AND nav_uuid <> ?
+
+                UNION ALL
+
+                SELECT
+                    child.nav_uuid,
+                    child.parent_id,
+                    child.translation_key,
+                    child.sort_order,
+                    parent.depth + 1,
+                    CAST(
+                        CONCAT(
+                            parent.sort_path,
+                            '/',
+                            LPAD(child.sort_order, 10, '0'),
+                            '-',
+                            child.nav_uuid
+                        )
+                        AS CHAR(2000)
+                    ) AS sort_path
+                FROM navigation child
+                INNER JOIN container_tree parent
+                    ON child.parent_id = parent.nav_uuid
+                WHERE child.seo_slug IS NULL
+                  AND child.nav_uuid <> ?
+                  AND parent.depth < 20
+            )
+
+            SELECT
+                c.nav_uuid AS value,
+                CONCAT(
+                    REPEAT('      ', c.depth),
+                    IF(c.depth > 0, '└─ ', ''),
+                    COALESCE(t.label, c.translation_key)
+                ) AS label
+            FROM container_tree c
+            LEFT JOIN translation t
+                ON t.fk_translation_holder = c.translation_key
+               AND t.fk_language_id = ?
+            ORDER BY c.sort_path
+        ";
+
+        $logoutContainerUuid = '86a92e98-8df7-11f0-b8ad-c26cf33f6ee6';
+
+        $stmt = $db->prepare($sql);
+
+        if (!$stmt) {
+            error_log(
+                'NAVIGATION CONTAINER PREPARE ERROR: ' . $db->error
+            );
+            return [];
+        }
+
+        $stmt->bind_param(
+            'sss',
+            $logoutContainerUuid,
+            $logoutContainerUuid,
+            $language
+        );
+
+        if (!$stmt->execute()) {
+            error_log(
+                'NAVIGATION CONTAINER EXECUTE ERROR: ' . $stmt->error
+            );
+            $stmt->close();
+            return [];
+        }
+
+        $result = $stmt->get_result();
+        $options = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $options[] = [
+                'value' => $row['value'] ?? '',
+                'label' => $row['label'] ?? '',
+            ];
+        }
+
+        $result->free();
+        $stmt->close();
+
+        return $options;
     }
 
     private static function loadTableNames(mysqli $db): array

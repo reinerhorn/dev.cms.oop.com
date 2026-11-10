@@ -36,7 +36,7 @@ final class GenerateAllGenerator
             $decision =
                 $this->stringValue(
                     $postData['generator_decision']
-                    ?? ''
+                        ?? ''
                 );
 
             if (
@@ -56,7 +56,7 @@ final class GenerateAllGenerator
                         'success' => false,
                         'status' => 'cancelled',
                         'message' =>
-                            'Generator-Ausführung wurde abgebrochen.',
+                        'Generator-Ausführung wurde abgebrochen.',
                     ];
                 }
 
@@ -114,7 +114,6 @@ final class GenerateAllGenerator
                                         ?? ''
                                     )
                                 );
-
                         }
                     }
 
@@ -131,7 +130,7 @@ final class GenerateAllGenerator
                     return [
                         'success' => true,
                         'message' =>
-                            'Generator erfolgreich ausgeführt. '
+                        'Generator erfolgreich ausgeführt. '
                             . 'Die vorhandene Page wurde verwendet.',
                         'config' => $config,
                         'results' => $results,
@@ -173,8 +172,8 @@ final class GenerateAllGenerator
 
             $pageSlug =
                 $slugMode === 'existing'
-                    ? (string) ($config['slug'] ?? '')
-                    : (string) ($config['new_slug'] ?? '');
+                ? (string) ($config['slug'] ?? '')
+                : (string) ($config['new_slug'] ?? '');
 
             $pageSlug =
                 strtolower(
@@ -200,13 +199,13 @@ final class GenerateAllGenerator
                     'confirmation' => true,
 
                     'message' =>
-                        'Page mit Slug "'
+                    'Page mit Slug "'
                         . $existingPage['slug']
                         . '" existiert bereits. '
                         . 'Soll die vorhandene Page verwendet werden?',
 
                     'existing_page' =>
-                        $existingPage,
+                    $existingPage,
                 ];
             }
 
@@ -240,27 +239,27 @@ final class GenerateAllGenerator
 
             error_log(
                 'GENERATOR EXCEPTION CLASS: '
-                . get_class($e)
+                    . get_class($e)
             );
 
             error_log(
                 'GENERATOR EXCEPTION MESSAGE: '
-                . $e->getMessage()
+                    . $e->getMessage()
             );
 
             error_log(
                 'GENERATOR EXCEPTION FILE: '
-                . $e->getFile()
+                    . $e->getFile()
             );
 
             error_log(
                 'GENERATOR EXCEPTION LINE: '
-                . $e->getLine()
+                    . $e->getLine()
             );
 
             error_log(
                 'GENERATOR EXCEPTION TRACE: '
-                . $e->getTraceAsString()
+                    . $e->getTraceAsString()
             );
 
             return [
@@ -291,16 +290,6 @@ final class GenerateAllGenerator
     {
         $data = $this->flattenPostData($postData);
 
-        error_log(
-            'GENERATOR POST DATA: '
-            . print_r($postData, true)
-        );
-
-        error_log(
-            'GENERATOR FLATTENED DATA: '
-            . print_r($data, true)
-        );
-
         /*
          * ---------------------------------------------------------
          * Basis
@@ -326,12 +315,7 @@ final class GenerateAllGenerator
                     ?? 'entry'
             );
 
-        $saveKey =
-            $this->stringValue(
-                $data['save_key']
-                    ?? $data['form_key']
-                    ?? ''
-            );
+        $saveKey = $table;
 
         /*
          * ---------------------------------------------------------
@@ -502,9 +486,13 @@ final class GenerateAllGenerator
             );
 
         $navigationNewContainer =
+
             $this->stringValue(
-                $data['navigation_new_container']
+
+                $data['new_navigation_container']
+
                     ?? ''
+
             );
 
         $navigationSlug =
@@ -989,7 +977,7 @@ final class GenerateAllGenerator
                 page_uuid,
                 slug,
                 name,
-                fk_translation_placeholder
+                translation_key
             FROM page
             WHERE slug = ?
             LIMIT 1
@@ -1003,8 +991,8 @@ final class GenerateAllGenerator
         if (!$stmt) {
             throw new RuntimeException(
                 'GenerateAllGenerator: '
-                . 'Page-SELECT konnte nicht vorbereitet werden: '
-                . $this->db->error
+                    . 'Page-SELECT konnte nicht vorbereitet werden: '
+                    . $this->db->error
             );
         }
 
@@ -1021,8 +1009,8 @@ final class GenerateAllGenerator
 
             throw new RuntimeException(
                 'GenerateAllGenerator: '
-                . 'Page-SELECT fehlgeschlagen: '
-                . $error
+                    . 'Page-SELECT fehlgeschlagen: '
+                    . $error
             );
         }
 
@@ -1049,20 +1037,20 @@ final class GenerateAllGenerator
 
         return [
             'page_uuid' =>
-                (string)
-                ($row['page_uuid'] ?? ''),
+            (string)
+            ($row['page_uuid'] ?? ''),
 
             'slug' =>
-                (string)
-                ($row['slug'] ?? ''),
+            (string)
+            ($row['slug'] ?? ''),
 
             'name' =>
-                (string)
-                ($row['name'] ?? ''),
+            (string)
+            ($row['name'] ?? ''),
 
             'fk_translation_placeholder' =>
-                (string)
-                ($row['fk_translation_placeholder'] ?? ''),
+            (string)
+            ($row['fk_translation_placeholder'] ?? ''),
         ];
     }
 

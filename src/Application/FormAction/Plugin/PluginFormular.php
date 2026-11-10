@@ -18,7 +18,7 @@ class PluginFormular implements HandlerInterface
         error_log('ENTER PluginFormular::loadByUuid');
         error_log('PLUGIN UUID: ' . $pluginContentUuid);
         $stmt = $db->prepare("
-            SELECT id, headline, text, config_json, fk_language_id
+            SELECT id, headline, config_json, fk_language_id
             FROM p_content_formular
             WHERE id = ?
             LIMIT 1
@@ -56,7 +56,6 @@ class PluginFormular implements HandlerInterface
             'plugin_key' => 'forms',
             'style'      => $row['form_style'] ?? 'default',
             'headline'   => $row['headline'] ?? '',
-            'text'       => $row['text'] ?? '',
             'config'     => $raw,
             'lang'       => $row['fk_language_id'] ?? $language,
         ];

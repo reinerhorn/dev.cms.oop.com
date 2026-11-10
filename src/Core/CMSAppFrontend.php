@@ -154,14 +154,36 @@ foreach ($contentData as $content) {
             // 9. Daten für base.twig zusammenstellen.
             $pageCssId = $pageMeta['page_css_id'] ?? null;
 
+            // Dynamische CSS-Klasse aus dem Seitennamen erzeugen.
+            $pageName = trim((string) ($pageMeta['name'] ?? ''));
+
+            if (function_exists('iconv')) {
+                $transliterated = iconv(
+                    'UTF-8',
+                    'ASCII//TRANSLIT//IGNORE',
+                    $pageName
+                );
+
+                if ($transliterated !== false) {
+                    $pageName = $transliterated;
+                }
+            }
+
+            $pageClass = strtolower($pageName);
+            $pageClass = preg_replace('/[^a-z0-9]+/', '-', $pageClass);
+            $pageClass = trim($pageClass, '-');
+
             $viewData = [
                 'body_class' => 'context-' . $pageContext,
+                'page_class' => $pageClass,
 
                 'role_id' => $roleId,
 
                 'language' => $language,
 
                 'form_result' => $_SESSION['form_result'] ?? null,
+
+                'form_values' => $_SESSION['form_result']['form_values'] ?? [],
 
                 'auth' => [
                     'logged_in' => !empty($_SESSION['user_id']),
@@ -185,7 +207,7 @@ foreach ($contentData as $content) {
 
                 'asset_path' => self::getAssetPath(),
 
-                'css_files' => self::getCssFiles($db, $pageId),
+                'css_files' => self::getCssFiles($db, $pageId, $pageContext),
 
                 'js_files' => self::getJsFiles($db, $pageId, $pageCssId),
 
@@ -283,12 +305,19 @@ foreach ($contentData as $content) {
      */
     private static function getCssFiles(
         mysqli $db,
-        string $pageId
+        string $pageId,
+        string $pageContext
     ): array {
         $css = [
             'style.css',
             'language_selector.css',
         ];
+
+        // Gemeinsame CSS-Dateien für alle Adminseiten.
+        if ($pageContext === 'backend') {
+            $css[] = 'page-admin.css';
+            $css[] = 'page-admin-navi.css';
+        }
 
         $stmt = $db->prepare(
             "SELECT pc.css_file

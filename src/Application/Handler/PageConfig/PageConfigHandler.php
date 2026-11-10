@@ -3,7 +3,7 @@
 declare(strict_types=1);
  
 
-namespace CMS\Application\FormData\Handler\PageConfig;
+namespace CMS\Application\Handler\PageConfig;
 
 use CMS\Application\Interface\CrudHandlerInterface;
 

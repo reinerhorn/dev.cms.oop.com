@@ -22,9 +22,6 @@ final class JsonFormBuilderHandler
         'meta_description' => [
             'ui' => 'textarea'
         ],
-        'help_text' => [
-            'ui' => 'textarea'
-        ],
         'enabled' => [
             'ui' => 'checkbox'
         ],
@@ -141,8 +138,6 @@ final class JsonFormBuilderHandler
         $stmt = $this->db->prepare(
             'INSERT INTO p_content_formular (
                 id,
-                form_type,
-                form_style,
                 headline,
                 text,
                 config_json,
@@ -236,7 +231,11 @@ $skipFields = [
         // ENTRY LOADER
         // -----------------------------------
 
-        if ($formType === 'entry' && count($tables) === 1) {
+        if (
+    $formType === 'entry'
+    && count($tables) === 1
+    && count($this->detectPrimaryKey($table)) === 1
+) {
 
             $fields[] = [
 
@@ -388,7 +387,7 @@ $skipFields = [
                 'table' => count($tables) === 1 ? $tables[0] : null,
                 'primary_key' => count($tables) === 1
                      ? $this->detectPrimaryKey($tables[0])
-                     : null,
+                     : [],
                 'relations' => $relations
             ],
 
@@ -409,27 +408,35 @@ $skipFields = [
         return $referencedColumn;
     }
 
-    return $this->detectPrimaryKey($foreignTable);
+    return $this->detectPrimaryKey($foreignTable)[0] ?? 'id';
 }
 
-private function detectPrimaryKey(string $table): string
+private function detectPrimaryKey(string $table): array
 {
+    $escapedTable = $this->db->real_escape_string($table);
+
     $result = $this->db->query("
         SELECT COLUMN_NAME
         FROM information_schema.KEY_COLUMN_USAGE
         WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = '{$this->db->real_escape_string($table)}'
+          AND TABLE_NAME = '{$escapedTable}'
           AND CONSTRAINT_NAME = 'PRIMARY'
-        LIMIT 1
+        ORDER BY ORDINAL_POSITION
     ");
 
     if (!$result) {
-        return 'id';
+        throw new \RuntimeException(
+            'Primärschlüssel konnte nicht ermittelt werden: ' . $this->db->error
+        );
     }
 
-    $row = $result->fetch_assoc();
+    $primaryKeys = [];
 
-    return $row['COLUMN_NAME'] ?? 'id';
+    while ($row = $result->fetch_assoc()) {
+        $primaryKeys[] = $row['COLUMN_NAME'];
+    }
+
+    return $primaryKeys;
 }
 
     private function getTableColumns(string $table): array
@@ -575,13 +582,10 @@ private function detectPrimaryKey(string $table): string
     private function tableExists(string $table): bool
     {
         $table = $this->db->real_escape_string($table);
-
         $sql = "SHOW TABLES LIKE '{$table}'";
-
         error_log('TABLE EXISTS SQL: ' . $sql);
 
         $result = $this->db->query($sql);
-
         if (!$result) {
             throw new \RuntimeException(
                 'TABLE EXISTS SQL ERROR: ' . $this->db->error
@@ -594,15 +598,13 @@ private function detectPrimaryKey(string $table): string
     // =====================================================
     // LABEL FIELD DETECTOR
     // =====================================================
-
+    
     private function detectLabelField(string $table): string
     {
         $sql = "SHOW COLUMNS FROM `{$table}`";
-
         error_log('LABEL DETECTOR SQL: ' . $sql);
 
         $result = $this->db->query($sql);
-
         if (!$result) {
             throw new \RuntimeException(
                 'LABEL DETECTOR SQL ERROR: ' . $this->db->error
@@ -637,7 +639,6 @@ private function detectPrimaryKey(string $table): string
         }
 
         foreach ($preferred as $field) {
-
             if (in_array($field, $columns, true)) {
                 return $field;
             }

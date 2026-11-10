@@ -245,6 +245,11 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             // 10. HTML-Request
             // -------------------------------------------------
 
+            // Generator-Eingaben während der Bestätigung erhalten
+            if (!empty($result['confirmation'])) {
+                $result['form_values'] = $postData;
+            }
+
             $_SESSION['form_result'] = $result;
 
             $redirect = $result['redirect']

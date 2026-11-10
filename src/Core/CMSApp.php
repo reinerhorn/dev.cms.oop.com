@@ -41,6 +41,51 @@ class CMSApp
 
         error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] AFTER SESSION_START');
 
+        // =========================================
+        // SESSION TIMEOUT: 15 Minuten Inaktivität
+        // =========================================
+
+        $idleTimeout = 900;
+
+        if (!empty($_SESSION['user_id'])) {
+
+            $lastActivity = (int) (
+                $_SESSION['last_activity'] ?? time()
+            );
+
+            if ((time() - $lastActivity) >= $idleTimeout) {
+
+                $language = $_SESSION['language'] ?? 'de';
+
+                $_SESSION = [];
+
+                if (ini_get('session.use_cookies')) {
+                    $params = session_get_cookie_params();
+
+                    setcookie(
+                        session_name(),
+                        '',
+                        [
+                            'expires' => time() - 42000,
+                            'path' => $params['path'],
+                            'domain' => $params['domain'],
+                            'secure' => $params['secure'],
+                            'httponly' => $params['httponly'],
+                            'samesite' => $params['samesite'] ?? 'Lax',
+                        ]
+                    );
+                }
+
+                session_destroy();
+
+                header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                header('Location: /' . $language . '/login');
+                exit;
+            }
+
+            $_SESSION['last_activity'] = time();
+        }
+
         if (empty($_SESSION['_csrf'])) {
             $_SESSION['_csrf'] = bin2hex(random_bytes(32));
             error_log('CMSApp CSRF CREATED');

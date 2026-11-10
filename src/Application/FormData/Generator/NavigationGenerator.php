@@ -154,7 +154,7 @@ final class NavigationGenerator
          * ---------------------------------------------------------
          *
          * Wir vertrauen nicht blind auf page_slug oder
-         * translation_placeholder aus dem POST.
+         * translation_key aus dem POST.
          */
 
         $page = $this->loadPage(
@@ -163,8 +163,32 @@ final class NavigationGenerator
 
         $pageSlug = $page['slug'];
 
-        $translationPlaceholder =
-            $page['fk_translation_placeholder'];
+        $translationKey =
+            $page['translation_key'];
+
+        /*
+         * ---------------------------------------------------------
+         * Vorhandene Navigation prüfen
+         * ---------------------------------------------------------
+         */
+
+        if ($this->navigationForPageExists(
+            $pageUuid,
+            $contextId
+        )) {
+            $existingNavigation = $this->loadNavigationForPage(
+                $pageUuid,
+                $contextId
+            );
+
+            return [
+                'success' => true,
+                'existing' => true,
+                ...$existingNavigation,
+            ];
+        }
+
+
 
         /*
          * ---------------------------------------------------------
@@ -172,7 +196,10 @@ final class NavigationGenerator
          * ---------------------------------------------------------
          */
 
-        if ($parentId !== '') {
+        if (
+            $parentId !== ''
+            && $navigationNewContainer === ''
+        ) {
             $this->assertParentExists(
                 $parentId,
                 $contextId
@@ -185,31 +212,23 @@ final class NavigationGenerator
          * ---------------------------------------------------------
          */
 
-        error_log(
-            'NAVIGATION NEW CONTAINER CHECK: ['
-                . $navigationNewContainer
-                . ']'
-        );
+        $this->db->begin_transaction();
 
-        if ($navigationNewContainer !== '') {
-            $containerUuid = $this->uuidV4();
+        try {
+            /*
+             * ---------------------------------------------------------
+             * Neuer Container
+             * ---------------------------------------------------------
+             */
 
-            $containerPosition =
-                $parentId === ''
-                ? 'main'
-                : 'sub';
+            if ($navigationNewContainer !== '') {
+                $containerUuid = $this->uuidV4();
 
-            $containerSortOrder =
-                $sortOrder === null
-                ? $this->nextSortOrder(
-                    $parentId,
+                $containerSortOrder = $this->nextSortOrder(
+                    '',
                     $contextId
-                )
-                : $sortOrder;
+                );
 
-            $this->db->begin_transaction();
-
-            try {
                 $this->ensureTranslationPlaceholder(
                     $navigationNewContainer
                 );
@@ -220,11 +239,9 @@ final class NavigationGenerator
 
                 $this->insertContainerNavigation(
                     navigationUuid: $containerUuid,
-                    parentId: $parentId !== ''
-                        ? $parentId
-                        : null,
-                    position: $containerPosition,
-                    translationPlaceholder: $navigationNewContainer,
+                    parentId: null,
+                    position: 'main',
+                    translationKey: $navigationNewContainer,
                     sortOrder: $containerSortOrder,
                     enabled: $enabled,
                     align: $align,
@@ -233,92 +250,86 @@ final class NavigationGenerator
                     authVisibility: $authVisibility
                 );
 
-                $this->db->commit();
-            } catch (Throwable $e) {
-                $this->db->rollback();
-                throw $e;
+                // Der Seitennavigationseintrag wird Kind dieses Containers.
+                $parentId = $containerUuid;
             }
 
-            $parentId = $containerUuid;
-        }
+            /*
+             * ---------------------------------------------------------
+             * Position bestimmen
+             * ---------------------------------------------------------
+             */
 
-        /*
-         * ---------------------------------------------------------
-         * Position bestimmen
-         * ---------------------------------------------------------
-         */
+            $position = $parentId === ''
+                ? 'main'
+                : 'sub';
 
-        $position = $parentId === ''
-            ? 'main'
-            : 'sub';
+            /*
+             * ---------------------------------------------------------
+             * Navigation-Slug
+             * ---------------------------------------------------------
+             */
 
-        /*
-         * ---------------------------------------------------------
-         * Navigation-Slug
-         * ---------------------------------------------------------
-         */
+            if ($navigationSlug === '') {
+                $navigationSlug = $pageSlug;
+            }
 
-        if ($navigationSlug === '') {
-            $navigationSlug = $pageSlug;
-        }
+            $this->assertSlugExists(
+                $navigationSlug
+            );
 
-        $this->assertSlugExists(
-            $navigationSlug
-        );
+            /*
+             * ---------------------------------------------------------
+             * Doppelten Navigationseintrag verhindern
+             * ---------------------------------------------------------
+             */
 
-        /*
-         * ---------------------------------------------------------
-         * Doppelten Navigationseintrag verhindern
-         * ---------------------------------------------------------
-         */
+            if ($this->navigationForPageExists(
+                $pageUuid,
+                $contextId
+            )) {
+                $existingNavigation =
+                    $this->loadNavigationForPage(
+                        $pageUuid,
+                        $contextId
+                    );
 
-        if ($this->navigationForPageExists(
-            $pageUuid,
-            $contextId
-        )) {
-            $existingNavigation =
-                $this->loadNavigationForPage(
-                    $pageUuid,
+                $this->db->rollback();
+
+                return [
+                    'success' => true,
+                    'existing' => true,
+                    ...$existingNavigation,
+                ];
+            }
+
+            /*
+             * ---------------------------------------------------------
+             * Sort Order
+             * ---------------------------------------------------------
+             */
+
+            if ($sortOrder === null) {
+                $sortOrder = $this->nextSortOrder(
+                    $parentId,
                     $contextId
                 );
+            }
 
-            return [
-                'success' => true,
-                'existing' => true,
-                ...$existingNavigation,
-            ];
-        }
+            /*
+             * ---------------------------------------------------------
+             * Navigation UUID
+             * ---------------------------------------------------------
+             */
 
-        /*
-         * ---------------------------------------------------------
-         * Sort Order
-         * ---------------------------------------------------------
-         */
+            $navigationUuid = $this->uuidV4();
 
-        if ($sortOrder === null) {
-            $sortOrder = $this->nextSortOrder(
-                $parentId,
-                $contextId
-            );
-        }
+            /*
+             * ---------------------------------------------------------
+             * Seitennavigation einfügen
+             * ---------------------------------------------------------
+             */
 
-        /*
-         * ---------------------------------------------------------
-         * Navigation UUID
-         * ---------------------------------------------------------
-         */
-
-        $navigationUuid = $this->uuidV4();
-
-        /*
-         * ---------------------------------------------------------
-         * Insert
-         * ---------------------------------------------------------
-         */
-
-        $this->db->begin_transaction();
-
-        try {
             $this->insertNavigation(
                 navigationUuid: $navigationUuid,
                 parentId: $parentId !== ''
@@ -326,8 +337,8 @@ final class NavigationGenerator
                     : null,
                 position: $position,
                 pageUuid: $pageUuid,
-                pageSlug: $pageSlug,
-                translationPlaceholder: $translationPlaceholder,
+                pageSlug: $navigationSlug,
+                translationKey: $translationKey,
                 sortOrder: $sortOrder,
                 enabled: $enabled,
                 align: $align,
@@ -358,8 +369,8 @@ final class NavigationGenerator
                 'seo_slug' =>
                 $navigationSlug,
 
-                'fk_translation_placeholder' =>
-                $translationPlaceholder,
+                'translation_key' =>
+                $translationKey,
 
                 'sort_order' =>
                 $sortOrder,
@@ -398,7 +409,7 @@ final class NavigationGenerator
             SELECT
                 page_uuid,
                 slug,
-                fk_translation_placeholder
+                translation_key
             FROM page
             WHERE page_uuid = ?
             LIMIT 1
@@ -455,9 +466,9 @@ final class NavigationGenerator
             'slug' =>
             (string) $row['slug'],
 
-            'fk_translation_placeholder' =>
+            'translation_key' =>
             (string) (
-                $row['fk_translation_placeholder']
+                $row['translation_key']
                 ?? ''
             ),
         ];
@@ -785,7 +796,19 @@ final class NavigationGenerator
             );
         }
 
-        foreach (['de', 'en', 'fr'] as $languageId) {
+        $languageResult = $this->db->query(
+            'SELECT id FROM trans_language'
+        );
+
+        if (!$languageResult) {
+            throw new RuntimeException(
+                'NavigationGenerator: Sprachen konnten nicht geladen werden: '
+                    . $this->db->error
+            );
+        }
+
+        while ($language = $languageResult->fetch_assoc()) {
+            $languageId = $language['id'];
             $translationUuid = $this->uuidV4();
 
             $sql = '
@@ -828,6 +851,8 @@ final class NavigationGenerator
 
             $stmt->close();
         }
+
+        $languageResult->free();
     }
 
     /**
@@ -839,7 +864,7 @@ final class NavigationGenerator
         string $navigationUuid,
         ?string $parentId,
         string $position,
-        string $translationPlaceholder,
+        string $translationKey,
         int $sortOrder,
         bool $enabled,
         string $align,
@@ -854,15 +879,14 @@ final class NavigationGenerator
                 position,
                 fk_page_uuid,
                 seo_slug,
-                fk_translation_placeholder,
+                translation_key,
                 sort_order,
                 enabled,
                 nav_align,
                 context_id,
                 required_permission_id,
-                auth_visibility,
-                help_text
-            ) VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
+                auth_visibility
+            ) VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
         ';
 
         $stmt = $this->db->prepare($sql);
@@ -877,18 +901,17 @@ final class NavigationGenerator
         $helpText = '';
 
         $stmt->bind_param(
-            'ssssiisssss',
+            'ssssiissss',
             $navigationUuid,
             $parentId,
             $position,
-            $translationPlaceholder,
+            $translationKey,
             $sortOrder,
             $enabled,
             $align,
             $contextId,
             $permissionId,
-            $authVisibility,
-            $helpText
+            $authVisibility
         );
 
         if (!$stmt->execute()) {
@@ -913,7 +936,7 @@ final class NavigationGenerator
         string $position,
         ?string $pageUuid,
         ?string $pageSlug,
-        string $translationPlaceholder,
+        string $translationKey,
         int $sortOrder,
         bool $enabled,
         string $align,
@@ -928,15 +951,14 @@ final class NavigationGenerator
                 position,
                 fk_page_uuid,
                 seo_slug,
-                fk_translation_placeholder,
+                translation_key,
                 sort_order,
                 enabled,
                 nav_align,
                 context_id,
                 required_permission_id,
-                auth_visibility,
-                help_text
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                auth_visibility
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
         ';
 
         $stmt = $this->db->prepare($sql);
@@ -951,20 +973,19 @@ final class NavigationGenerator
         $helpText = '';
 
         $stmt->bind_param(
-            'ssssssiisssss',
+            'ssssssiissss',
             $navigationUuid,
             $parentId,
             $position,
             $pageUuid,
             $pageSlug,
-            $translationPlaceholder,
+            $translationKey,
             $sortOrder,
             $enabled,
             $align,
             $contextId,
             $permissionId,
             $authVisibility,
-            $helpText
         );
 
         if (!$stmt->execute()) {
@@ -996,7 +1017,7 @@ final class NavigationGenerator
                 position,
                 fk_page_uuid,
                 seo_slug,
-                fk_translation_placeholder,
+                translation_key,
                 sort_order,
                 enabled,
                 nav_align,

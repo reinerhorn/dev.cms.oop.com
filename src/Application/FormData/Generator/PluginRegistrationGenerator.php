@@ -127,11 +127,15 @@ final class PluginRegistrationGenerator
          */
 
         if ($formHandler === 'entry') {
+            $ordnerType = 'FormData';
             $module = 'admin';
             $handlerClass = 'PluginEntryEditor';
+            $pluginUuid = '3dd63cdb-a557-4ba2-814f-b425140d88dd';
         } else {
-            $module = 'admin';
+            $ordnerType = 'FormAction';
+            $module = 'Plugin';
             $handlerClass = 'PluginFormular';
+            $pluginUuid = '3e9b715c-2b4e-11f1-8933-c26cf33f6ee6';
         }
 
         /*
@@ -151,24 +155,7 @@ final class PluginRegistrationGenerator
          * ---------------------------------------------------------
          */
 
-        $pluginUuid = $this->uuidV4();
 
-        /*
-         * ---------------------------------------------------------
-         * HELP TEXT
-         * ---------------------------------------------------------
-         *
-         * Die Tabelle plugin besitzt kein name-Feld.
-         * help_text ist die vorhandene Beschreibungsspalte.
-         *
-         * Der Generator kann optional einen help_text übernehmen.
-         * Standardmäßig bleibt er leer.
-         */
-
-        $helpText = $this->stringValue(
-            $config['help_text']
-            ?? ''
-        );
 
         /*
          * ---------------------------------------------------------
@@ -178,12 +165,14 @@ final class PluginRegistrationGenerator
 
         $plugin = [
             'plugin_uuid' => $pluginUuid,
+            'ordner_type' => $ordnerType,
             'plugin_key' => $pluginKey,
             'module' => $module,
             'handler_class' => $handlerClass,
             'is_active' => 1,
             'table_name' => $tableName,
-            'help_text' => $helpText,
+            'path_twig' => 'blocks',
+             
         ];
 
         /*
@@ -251,9 +240,6 @@ final class PluginRegistrationGenerator
 
                 'table_name' =>
                     '',
-
-                'help_text' =>
-                    'Generierter Entry-POST-Handler',
 
                 'ordner_type' =>
                     'FormData',
@@ -369,17 +355,35 @@ final class PluginRegistrationGenerator
                 ? 1
                 : 0;
 
-        $helpText =
-            (string) (
-                $plugin['help_text']
-                ?? ''
-            );
 
         /*
          * ---------------------------------------------------------
          * EXISTING PLUGIN
          * ---------------------------------------------------------
          */
+
+        /*
+         * ---------------------------------------------------------
+         * EXISTING PLUGIN UUID
+         * ---------------------------------------------------------
+         */
+
+        $existingByUuid =
+            $this->findByPluginUuid(
+                $pluginUuid
+            );
+
+        if ($existingByUuid !== null) {
+
+            error_log(
+                'PLUGIN REGISTER: '
+                . 'Plugin-UUID bereits vorhanden. '
+                . 'INSERT wird übersprungen: '
+                . $pluginUuid
+            );
+
+            return $existingByUuid;
+        }
 
         $existing =
             $this->findByPluginKey(
@@ -436,7 +440,6 @@ final class PluginRegistrationGenerator
          * is_active
          * created_at
          * table_name
-         * help_text
          *
          * Kein name.
          * Kein action_key.
@@ -461,19 +464,10 @@ final class PluginRegistrationGenerator
                 plugin_key,
                 is_active,
                 table_name,
-                help_text,
                 created_at
             )
             VALUES
-            (
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
+            ( ?, ?, ?, ?, ?, ?, ?, 
                 NOW()
             )
         ';
@@ -501,19 +495,18 @@ final class PluginRegistrationGenerator
          * s = plugin_key
          * i = is_active
          * s = table_name
-         * s = help_text
+ 
          */
 
         $stmt->bind_param(
-            'sssssiss',
+            'sssssis',
             $pluginUuid,
             $ordnerType,
             $module,
             $handlerClass,
             $pluginKey,
             $isActive,
-            $tableName,
-            $helpText
+            $tableName,         
         );
 
         if (!$stmt->execute()) {
@@ -568,6 +561,85 @@ final class PluginRegistrationGenerator
     }
 
     /**
+     * Sucht ein Plugin anhand seiner UUID.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function findByPluginUuid(
+        string $pluginUuid
+    ): ?array {
+
+        $sql = '
+            SELECT
+                plugin_uuid,
+                ordner_type,
+                module,
+                handler_class,
+                plugin_key,
+                is_active,
+                table_name
+            FROM plugin
+            WHERE plugin_uuid = ?
+            LIMIT 1
+        ';
+
+        $stmt = $this->db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'PluginRegistrationGenerator: '
+                . 'Prepare UUID-SELECT fehlgeschlagen: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            's',
+            $pluginUuid
+        );
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'PluginRegistrationGenerator: '
+                . 'UUID-SELECT fehlgeschlagen: '
+                . $error
+            );
+        }
+
+        $result = $stmt->get_result();
+
+        if (!$result) {
+            $stmt->close();
+
+            throw new RuntimeException(
+                'PluginRegistrationGenerator: '
+                . 'UUID-Ergebnis konnte nicht gelesen werden.'
+            );
+        }
+
+        $row = $result->fetch_assoc();
+
+        $stmt->close();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'plugin_uuid' => (string) $row['plugin_uuid'],
+            'ordner_type' => (string) $row['ordner_type'],
+            'plugin_key' => (string) $row['plugin_key'],
+            'module' => (string) $row['module'],
+            'handler_class' => (string) $row['handler_class'],
+            'is_active' => (int) $row['is_active'],
+            'table_name' => (string) $row['table_name'],
+        ];
+    }
+
+    /**
      * Sucht ein Plugin anhand des plugin_key.
      *
      * @return array<string,mixed>|null
@@ -585,8 +657,7 @@ final class PluginRegistrationGenerator
                 handler_class,
                 plugin_key,
                 is_active,
-                table_name,
-                help_text
+                table_name
             FROM plugin
             WHERE plugin_key = ?
               AND module = ?
@@ -688,12 +759,6 @@ final class PluginRegistrationGenerator
             'table_name' =>
                 (string) (
                     $row['table_name']
-                    ?? ''
-                ),
-
-            'help_text' =>
-                (string) (
-                    $row['help_text']
                     ?? ''
                 ),
         ];

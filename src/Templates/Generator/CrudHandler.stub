@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
- 
 
 namespace {{namespace}};
 
@@ -29,7 +28,7 @@ final class {{className}} implements CrudHandlerInterface
         ];
 
         if (str_contains($action, 'delete')) {
-            $this->delete($id);
+            {{deleteCall}}
 
             return [
                 'success' => true,
@@ -37,14 +36,7 @@ final class {{className}} implements CrudHandlerInterface
             ];
         }
 
-        if ($id !== '') {
-            $this->update($id, $data);
-
-            return [
-                'success' => true,
-                'message' => '{{entity}} aktualisiert'
-            ];
-        }
+{{updateCheck}}
 
         $newId = $this->save($data);
 
@@ -57,23 +49,16 @@ final class {{className}} implements CrudHandlerInterface
 
     public function load(string $id): array
     {
-        $stmt = $this->db->prepare(
-            "SELECT * FROM {{table}} WHERE {{primaryKey}} = ?"
-        );
-
-        $stmt->bind_param("s", $id);
-        $stmt->execute();
-
-        return $stmt->get_result()->fetch_assoc() ?? [];
+{{loadCode}}
     }
 
     public function save(array $data): string
     {
-        $id = $this->uuid();
+{{saveIdSetup}}
 
 {{insertCode}}
 
-        return $id;
+        {{saveReturn}}
     }
 
     public function update(string $id, array $data): bool
@@ -81,15 +66,9 @@ final class {{className}} implements CrudHandlerInterface
 {{updateCode}}
     }
 
-    public function delete(string $id): bool
+    public function delete(string $id, array $data = []): bool
     {
-        $stmt = $this->db->prepare(
-            "DELETE FROM {{table}} WHERE {{primaryKey}} = ?"
-        );
-
-        $stmt->bind_param("s", $id);
-
-        return $stmt->execute();
+{{deleteCode}}
     }
 
     private function uuid(): string

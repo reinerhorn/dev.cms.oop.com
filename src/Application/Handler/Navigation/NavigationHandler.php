@@ -29,7 +29,7 @@ final class NavigationHandler implements CrudHandlerInterface
             'position' => $postData['navigation__position'] ?? '' ,
             'fk_page_uuid' => $postData['navigation__fk_page_uuid'] ?? '' ,
             'seo_slug' => $postData['navigation__seo_slug'] ?? '' ,
-            'fk_translation_placeholder' => $postData['navigation__fk_translation_placeholder'] ?? '' ,
+            'translation_key' => $postData['navigation__translation_key'] ?? '' ,
             'sort_order' => $postData['navigation__sort_order'] ?? '' ,
             'enabled' => $postData['navigation__enabled'] ?? '' ,
             'nav_align' => $postData['navigation__nav_align'] ?? '' ,
@@ -85,7 +85,7 @@ $parent_id = $data['parent_id'] ?? '';
 $position = $data['position'] ?? '';
 $fk_page_uuid = $data['fk_page_uuid'] ?? '';
 $seo_slug = $data['seo_slug'] ?? '';
-$fk_translation_placeholder = $data['fk_translation_placeholder'] ?? '';
+$translation_key = $data['translation_key'] ?? '';
 $sort_order = $data['sort_order'] ?? '';
 $enabled = $data['enabled'] ?? '';
 $nav_align = $data['nav_align'] ?? '';
@@ -100,7 +100,7 @@ $stmt = $this->db->prepare("
         position,
         fk_page_uuid,
         seo_slug,
-        fk_translation_placeholder,
+        translation_key,
         sort_order,
         enabled,
         nav_align,
@@ -124,7 +124,7 @@ $stmt->bind_param(
     $position,
     $fk_page_uuid,
     $seo_slug,
-    $fk_translation_placeholder,
+    $translation_key,
     $sort_order,
     $enabled,
     $nav_align,
@@ -148,7 +148,7 @@ $parent_id = $data['parent_id'] ?? '';
 $position = $data['position'] ?? '';
 $fk_page_uuid = $data['fk_page_uuid'] ?? '';
 $seo_slug = $data['seo_slug'] ?? '';
-$fk_translation_placeholder = $data['fk_translation_placeholder'] ?? '';
+$translation_key = $data['translation_key'] ?? '';
 $sort_order = $data['sort_order'] ?? '';
 $enabled = $data['enabled'] ?? '';
 $nav_align = $data['nav_align'] ?? '';
@@ -163,7 +163,7 @@ $stmt = $this->db->prepare("
         position = ?,
         fk_page_uuid = ?,
         seo_slug = ?,
-        fk_translation_placeholder = ?,
+        translation_key = ?,
         sort_order = ?,
         enabled = ?,
         nav_align = ?,
@@ -185,7 +185,7 @@ $stmt->bind_param(
     $position,
     $fk_page_uuid,
     $seo_slug,
-    $fk_translation_placeholder,
+    $translation_key,
     $sort_order,
     $enabled,
     $nav_align,

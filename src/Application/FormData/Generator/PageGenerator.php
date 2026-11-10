@@ -590,7 +590,7 @@ final class PageGenerator
         $sql = '
             SELECT
                 page_uuid,
-                fk_translation_placeholder
+                translation_key
             FROM page
             WHERE slug = ?
             LIMIT 1
@@ -629,9 +629,9 @@ final class PageGenerator
             'page_uuid' =>
                 (string) $row['page_uuid'],
 
-            'fk_translation_placeholder' =>
-                $row['fk_translation_placeholder'] !== null
-                    ? (string) $row['fk_translation_placeholder']
+            'translation_key' =>
+                $row['translation_key'] !== null
+                    ? (string) $row['translation_key']
                     : null,
         ];
     }
@@ -676,7 +676,7 @@ final class PageGenerator
                 name,
                 required_permission_id,
                 page_css_id,
-                fk_translation_placeholder,
+                translation_key,
                 meta_title,
                 meta_description,
                 enabled,
@@ -685,19 +685,7 @@ final class PageGenerator
                 nav_id,
                 auth_visibility
             ) VALUES (
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
         ';
 

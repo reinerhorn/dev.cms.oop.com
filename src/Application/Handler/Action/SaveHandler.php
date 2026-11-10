@@ -26,7 +26,14 @@ final class SaveHandler
                 'SaveHandler: POST-Formular-ID fehlt.'
             );
         }
+        error_log('SESSION ID: ' . session_id());
 
+        error_log(
+            'ALLE FORM HANDLER IN SESSION: '
+                . print_r($_SESSION['form_handlers'] ?? [], true)
+        );
+
+        error_log('GESUCHTE FORM ID: ' . $formId);
         // 2. Fach-Handler aus der Session lesen
         $handlerMeta = $_SESSION['form_handlers'][$formId] ?? null;
 

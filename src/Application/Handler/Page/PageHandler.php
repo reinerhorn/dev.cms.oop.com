@@ -1,7 +1,8 @@
 <?php
+
 declare(strict_types=1);
 
-namespace CMS\Application\FormData\Handler\Page;
+namespace CMS\Application\Handler\Page;
 
 use CMS\Application\Interface\CrudHandlerInterface;
 use RuntimeException;
@@ -10,7 +11,64 @@ final class PageHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {
+    ) {}
+
+    public function handle(array $postData, array $pageMeta = []): array
+    {
+        error_log('PAGE POST: ' . print_r($postData, true));
+        error_log('PAGE META: ' . print_r($pageMeta, true));
+        $action = (string)($postData['action'] ?? '');
+
+        $id = trim((string)(
+            $postData['page_load_id'] ?? $postData['id'] ?? $postData['page_uuid'] ?? ''
+        ));
+
+        $data = [
+            'slug' => $postData['page__slug'] ?? '',
+            'name' => $postData['page__name'] ?? '',
+            'required_permission_id' => $postData['page__required_permission_id'] ?? null,
+            'page_css_id' => $postData['page__page_css_id'] ?? null,            
+            'translation_key' => $postData['page__translation_key'] ?? null,
+            'meta_title' => $postData['page__meta_title'] ?? '',
+            'meta_description' => $postData['page__meta_description'] ?? '',
+            'enabled' => !empty($postData['page__enabled']) ? 1 : 0,
+            'sort_order' => (int)($postData['page__sort_order'] ?? 0),
+            'context' => $postData['page__context'] ?? 'frontend',
+            'nav_id' => $postData['page__nav_id'] ?? 'generalNav',
+            'auth_visibility' => $postData['page__auth_visibility'] ?? 'public',
+        ];
+
+        if (str_contains($action, 'delete')) {
+            if ($id !== '') {
+                $this->delete($id);
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Seite gelöscht'
+            ];
+        }
+
+        if ($id !== '') {
+            $this->update($id, $data);
+
+            return [
+                'success' => true,
+                'message' => 'Seite aktualisiert',
+                'reset_form' => true,
+                'form_id' => $postData['form_id'] ?? ''
+            ];
+        }
+
+        $newId = $this->save($data);
+
+        return [
+            'success' => true,
+            'message' => 'Seite gespeichert',
+            'id' => $newId,
+            'reset_form' => true,
+            'form_id' => $postData['form_id'] ?? ''
+        ];
     }
 
     public function load(string $id): array
@@ -31,7 +89,6 @@ final class PageHandler implements CrudHandlerInterface
                 updated_at,
                 context,
                 nav_id,
-                area,
                 auth_visibility
             FROM page
             WHERE page_uuid = ?
@@ -64,8 +121,8 @@ final class PageHandler implements CrudHandlerInterface
 
         $requiredPermissionId = $this->nullableString($data['required_permission_id'] ?? null);
         $pageCssId = $this->nullableString($data['page_css_id'] ?? null);
-        $translationPlaceholder = $this->nullableString(
-            $data['fk_translation_placeholder'] ?? null
+        $translationKey = $this->nullableString(
+            $data['translation_key'] ?? null
         );
 
         $metaTitle = $this->nullableString($data['meta_title'] ?? null);
@@ -76,8 +133,8 @@ final class PageHandler implements CrudHandlerInterface
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
         $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
-        $area = $this->nullableString($data['area'] ?? null);
 
+     error_log('PAGE CONTEXT VALUE: ' . var_export($context, true)); 
         $authVisibility = $this->authVisibility(
             $data['auth_visibility'] ?? 'public'
         );
@@ -99,10 +156,9 @@ final class PageHandler implements CrudHandlerInterface
                 sort_order,
                 context,
                 nav_id,
-                area,
                 auth_visibility
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         if (!$stmt) {
@@ -112,20 +168,19 @@ final class PageHandler implements CrudHandlerInterface
         }
 
         $stmt->bind_param(
-'ssssssssiissss',
+            'ssssssssiisss',
             $pageUuid,
             $slug,
             $name,
             $requiredPermissionId,
             $pageCssId,
-            $translationPlaceholder,
+            $translationKey,
             $metaTitle,
             $metaDescription,
             $enabled,
             $sortOrder,
             $context,
             $navId,
-            $area,
             $authVisibility
         );
 
@@ -147,7 +202,7 @@ final class PageHandler implements CrudHandlerInterface
 
         $requiredPermissionId = $this->nullableString($data['required_permission_id'] ?? null);
         $pageCssId = $this->nullableString($data['page_css_id'] ?? null);
-        $translationPlaceholder = $this->nullableString(
+        $translationKey = $this->nullableString(
             $data['translation_key'] ?? null
         );
 
@@ -159,8 +214,7 @@ final class PageHandler implements CrudHandlerInterface
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
         $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
-        $area = $this->nullableString($data['area'] ?? null);
-
+       
         $authVisibility = $this->authVisibility(
             $data['auth_visibility'] ?? 'public'
         );
@@ -180,8 +234,7 @@ final class PageHandler implements CrudHandlerInterface
                 enabled = ?,
                 sort_order = ?,
                 context = ?,
-                nav_id = ?,
-                area = ?,
+                nav_id = ?,              
                 auth_visibility = ?
             WHERE page_uuid = ?
         ");
@@ -193,19 +246,18 @@ final class PageHandler implements CrudHandlerInterface
         }
 
         $stmt->bind_param(
-            'sssssssiiisssss',
+            'sssssssiissss',
             $slug,
             $name,
             $requiredPermissionId,
             $pageCssId,
-            $translationPlaceholder,
+            $translationKey,
             $metaTitle,
             $metaDescription,
             $enabled,
             $sortOrder,
             $context,
             $navId,
-            $area,
             $authVisibility,
             $id
         );
