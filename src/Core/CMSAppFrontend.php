@@ -22,7 +22,7 @@ final class CMSAppFrontend
         $pageMeta = $resolved['meta'];
         $plugins = $resolved['plugins'];
         $language = $resolved['language'];
-error_log('RESOLVED PAGE: ' . print_r($resolved, true));
+        error_log('RESOLVED PAGE: ' . print_r($resolved, true));
         try {
             error_log(
                 'CMSAppFrontend::render CALLED FOR PAGE: '
@@ -80,9 +80,10 @@ error_log('RESOLVED PAGE: ' . print_r($resolved, true));
             }
 
             // Navigation passend zum Seitenkontext bestimmen.
-            $navId = $pageContext === 'backend'
+            $navId = $pageContext === 'admin'
                 ? 'adminNav'
                 : ($pageMeta['nav_id'] ?? 'generalNav');
+
 
             // 7. Layout-Daten laden.
             $layoutController = new LayoutController(
@@ -104,45 +105,45 @@ error_log('RESOLVED PAGE: ' . print_r($resolved, true));
                 $plugins
             );
 
-            
-$contentData = $pagePayload['content_data'] ?? [];
 
-// Fach-Handler der geladenen Formulare in der Session bereitstellen.
-foreach ($contentData as $content) {
+            $contentData = $pagePayload['content_data'] ?? [];
 
-    if (!is_array($content)) {
-        continue;
-    }
+            // Fach-Handler der geladenen Formulare in der Session bereitstellen.
+            foreach ($contentData as $content) {
 
-    $formId = trim((string)($content['form_id'] ?? ''));
+                if (!is_array($content)) {
+                    continue;
+                }
 
-    if ($formId === '') {
-        continue;
-    }
+                $formId = trim((string)($content['form_id'] ?? ''));
 
-    $handlerMeta =
-        $content['form']['config']['entity']['handler'] ?? [];
+                if ($formId === '') {
+                    continue;
+                }
 
-    if (
-        empty($handlerMeta['ordner_type'])
-        || empty($handlerMeta['module'])
-        || empty($handlerMeta['handler_class'])
-    ) {
-        continue;
-    }
+                $handlerMeta =
+                    $content['form']['config']['entity']['handler'] ?? [];
 
-    $_SESSION['form_handlers'][$formId] = [
-        'ordner_type'   => $handlerMeta['ordner_type'],
-        'module'        => $handlerMeta['module'],
-        'handler_class' => $handlerMeta['handler_class'],
-    ];
+                if (
+                    empty($handlerMeta['ordner_type'])
+                    || empty($handlerMeta['module'])
+                    || empty($handlerMeta['handler_class'])
+                ) {
+                    continue;
+                }
 
-    error_log(
-        'FORM HANDLER SESSION: '
-        . $formId . ' => '
-        . print_r($handlerMeta, true)
-    );
-}
+                $_SESSION['form_handlers'][$formId] = [
+                    'ordner_type'   => $handlerMeta['ordner_type'],
+                    'module'        => $handlerMeta['module'],
+                    'handler_class' => $handlerMeta['handler_class'],
+                ];
+
+                error_log(
+                    'FORM HANDLER SESSION: '
+                        . $formId . ' => '
+                        . print_r($handlerMeta, true)
+                );
+            }
 
 
             // Kontrolle der geladenen Plugin-Daten.
@@ -207,7 +208,12 @@ foreach ($contentData as $content) {
 
                 'asset_path' => self::getAssetPath(),
 
-                'css_files' => self::getCssFiles($db, $pageId, $pageContext),
+                'css_files' => self::getCssFiles(
+                    $db,
+                    $pageId,
+                    $pageContext,
+                    (string) ($pageMeta['page_css_id'] ?? '')
+                ),
 
                 'js_files' => self::getJsFiles($db, $pageId, $pageCssId),
 
@@ -306,17 +312,42 @@ foreach ($contentData as $content) {
     private static function getCssFiles(
         mysqli $db,
         string $pageId,
-        string $pageContext
+        string $pageContext,
+        string $contentId
     ): array {
         $css = [
             'style.css',
             'language_selector.css',
         ];
 
-        // Gemeinsame CSS-Dateien für alle Adminseiten.
-        if ($pageContext === 'backend') {
-            $css[] = 'page-admin.css';
-            $css[] = 'page-admin-navi.css';
+        // Gemeinsame CSS-Dateien anhand der vorhandenen page_css_id laden.
+        if ($contentId !== '') {
+            $cssKeys = [
+                $contentId,
+                $contentId . '-navi',
+            ];
+
+            $placeholders = implode(',', array_fill(0, count($cssKeys), '?'));
+            $types = str_repeat('s', count($cssKeys));
+
+            $globalStmt = $db->prepare(
+                "SELECT css_file
+                 FROM page_css
+                 WHERE css_key IN ($placeholders)
+                   AND enabled = 1
+                 ORDER BY sort_order"
+            );
+
+            $globalStmt->bind_param($types, ...$cssKeys);
+            $globalStmt->execute();
+
+            $globalResult = $globalStmt->get_result();
+
+            while ($row = $globalResult->fetch_assoc()) {
+                $css[] = $row['css_file'];
+            }
+
+            $globalStmt->close();
         }
 
         $stmt = $db->prepare(
@@ -344,26 +375,25 @@ foreach ($contentData as $content) {
     }
 
     /**
- * JavaScript-Dateien bestimmen.
- */
-private static function getJsFiles(
-    mysqli $db,
-    string $pageId,
-    ?string $pageJsId = null
-): array {
-error_log('JS FILES PAGE ID: ' . $pageId);
-    $js = [
-        'language_selector.js'
-    ];
+     * JavaScript-Dateien bestimmen.
+     */
+    private static function getJsFiles(
+        mysqli $db,
+        string $pageId,
+        ?string $pageJsId = null
+    ): array {
+        $js = [
+            'language_selector.js'
+        ];
 
-    // Bisherige seitenbezogene JavaScript-Datei beibehalten
-    if ($pageJsId) {
-        $js[] = 'page-' . $pageJsId . '.js';
-    }
+        // Bisherige seitenbezogene JavaScript-Datei beibehalten
+        if ($pageJsId) {
+            $js[] = 'page-' . $pageJsId . '.js';
+        }
 
-    // JavaScript-Dateien aus der Datenbank laden
-    $stmt = $db->prepare(
-        "SELECT pj.js_file
+        // JavaScript-Dateien aus der Datenbank laden
+        $stmt = $db->prepare(
+            "SELECT pj.js_file
          FROM page_js_relation AS pjr
          INNER JOIN page_js AS pj
             ON pj.page_js_uuid COLLATE utf8mb4_unicode_ci
@@ -372,21 +402,21 @@ error_log('JS FILES PAGE ID: ' . $pageId);
              = ? COLLATE utf8mb4_unicode_ci
            AND pj.enabled = 1
          ORDER BY pjr.sort_order, pj.sort_order"
-    );
+        );
 
-    $stmt->bind_param('s', $pageId);
-    $stmt->execute();
+        $stmt->bind_param('s', $pageId);
+        $stmt->execute();
 
-    $result = $stmt->get_result();
+        $result = $stmt->get_result();
 
-    while ($row = $result->fetch_assoc()) {
-        $js[] = $row['js_file'];
+        while ($row = $result->fetch_assoc()) {
+            $js[] = $row['js_file'];
+        }
+
+        $stmt->close();
+
+        return array_values(array_unique($js));
     }
-
-    $stmt->close();
-
-    return array_values(array_unique($js));
-}
 
     /**
      * Verfügbare Sprachen laden.

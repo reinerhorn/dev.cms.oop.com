@@ -27,9 +27,10 @@ final class PageGenerator
      *
      * Navigation wird hier bewusst NICHT erzeugt.
      *
-     * @param array<string,mixed> $config
+     * @param string $placeholder
+     * @param string $text
      *
-     * @return array<string,mixed>
+     * @return void
      */
     public function createNavigationTranslation(
         string $placeholder,
@@ -168,20 +169,9 @@ final class PageGenerator
          * ---------------------------------------------------------
          */
 
-        if (
-            !in_array(
-                $context,
-                [
-                    'frontend',
-                    'frontend-auth',
-                    'backend',
-                ],
-                true
-            )
-        ) {
+        if ($context === '') {
             throw new RuntimeException(
-                'PageGenerator: Ungültiger Context: '
-                . $context
+                'PageGenerator: Context darf nicht leer sein.'
             );
         }
 

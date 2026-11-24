@@ -80,11 +80,78 @@ final class FormConfigProcessor
     {
         $config = self::normalize($config);
 
+        $selectedContext = null;
+        $selectedPageUuid = null;
+
+        foreach ($config['fields'] as $candidateField) {
+            $fieldName = $candidateField['name'] ?? null;
+            $value = $candidateField['value'] ?? null;
+
+            if (
+                $fieldName === 'context'
+                && is_string($value)
+                && trim($value) !== ''
+            ) {
+                $selectedContext = trim($value);
+            }
+
+            if (
+                $fieldName === 'page'
+                && is_string($value)
+                && trim($value) !== ''
+            ) {
+                $selectedPageUuid = trim($value);
+            }
+        }
+
+        $currentNavigationUuid = null;
+
+        if (
+            $selectedPageUuid !== null
+            && $selectedContext !== null
+        ) {
+            $stmt = $db->prepare(
+                'SELECT nav_uuid
+                 FROM navigation
+                 WHERE fk_page_uuid = ?
+                   AND context_id = ?
+                 LIMIT 1'
+            );
+
+            if (!$stmt) {
+                error_log(
+                    'CURRENT NAVIGATION PREPARE ERROR: ' . $db->error
+                );
+            } else {
+                $stmt->bind_param(
+                    'ss',
+                    $selectedPageUuid,
+                    $selectedContext
+                );
+
+                if ($stmt->execute()) {
+                    $result = $stmt->get_result();
+                    $row = $result->fetch_assoc();
+
+                    if ($row) {
+                        $currentNavigationUuid = (string) $row['nav_uuid'];
+                    }
+
+                    $result->free();
+                } else {
+                    error_log(
+                        'CURRENT NAVIGATION EXECUTE ERROR: ' . $stmt->error
+                    );
+                }
+
+                $stmt->close();
+            }
+        }
+
         foreach ($config['fields'] as &$field) {
             if (($field['ui']['type'] ?? null) !== 'select') {
                 continue;
             }
-
             $source = $field['ui']['options_source'] ?? null;
 
             if (!is_array($source)) {
@@ -173,7 +240,9 @@ final class FormConfigProcessor
                     ) {
                         $options = self::loadNavigationContainers(
                             $db,
-                            $languageValue
+                            $languageValue,
+                            $selectedContext,
+                            $currentNavigationUuid
                         );
                     } else {
                         /*
@@ -268,9 +337,11 @@ final class FormConfigProcessor
         return $config;
     }
 
-    private static function loadNavigationContainers(
+    public static function loadNavigationContainers(
         mysqli $db,
-        string $language
+        string $language,
+        ?string $contextId = null,
+        ?string $currentNavigationUuid = null
     ): array {
         $sql = "
             WITH RECURSIVE container_tree AS (
@@ -279,19 +350,18 @@ final class FormConfigProcessor
                     parent_id,
                     translation_key,
                     sort_order,
+                    is_container,
+                    position,
                     0 AS depth,
                     CAST(
                         CONCAT(
                             LPAD(sort_order, 10, '0'),
                             '-',
                             nav_uuid
-                        )
-                        AS CHAR(2000)
+                        ) AS CHAR(60000)
                     ) AS sort_path
                 FROM navigation
-                WHERE seo_slug IS NULL
-                  AND parent_id IS NULL
-                  AND nav_uuid <> ?
+                WHERE parent_id IS NULL
 
                 UNION ALL
 
@@ -300,6 +370,8 @@ final class FormConfigProcessor
                     child.parent_id,
                     child.translation_key,
                     child.sort_order,
+                    child.is_container,
+                    child.position,
                     parent.depth + 1,
                     CAST(
                         CONCAT(
@@ -308,15 +380,11 @@ final class FormConfigProcessor
                             LPAD(child.sort_order, 10, '0'),
                             '-',
                             child.nav_uuid
-                        )
-                        AS CHAR(2000)
+                        ) AS CHAR(60000)
                     ) AS sort_path
                 FROM navigation child
                 INNER JOIN container_tree parent
                     ON child.parent_id = parent.nav_uuid
-                WHERE child.seo_slug IS NULL
-                  AND child.nav_uuid <> ?
-                  AND parent.depth < 20
             )
 
             SELECT
@@ -330,10 +398,10 @@ final class FormConfigProcessor
             LEFT JOIN translation t
                 ON t.fk_translation_holder = c.translation_key
                AND t.fk_language_id = ?
+            WHERE c.is_container = 1
+              AND c.position = 'main'
             ORDER BY c.sort_path
         ";
-
-        $logoutContainerUuid = '86a92e98-8df7-11f0-b8ad-c26cf33f6ee6';
 
         $stmt = $db->prepare($sql);
 
@@ -345,9 +413,7 @@ final class FormConfigProcessor
         }
 
         $stmt->bind_param(
-            'sss',
-            $logoutContainerUuid,
-            $logoutContainerUuid,
+            's',
             $language
         );
 

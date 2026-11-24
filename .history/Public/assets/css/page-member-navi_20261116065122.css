@@ -1,0 +1,101 @@
+/* =========================================
+   MEMBER HEADER
+   ========================================= */
+
+.member-header {
+    background-image: repeating-conic-gradient(
+        from 1turn,
+        rgb(0, 0, 0) 20.59%,
+        rgb(1, 66, 246) 76.05%,
+        rgb(252, 202, 1) 83.61%
+    );
+
+    box-shadow: 0px 10px 29px -10px rgba(0, 0, 0, 0.3);
+
+    /* Dropdown darf über den Header hinausragen */
+    overflow: visible;
+
+    /* Header-Größe */
+    min-height: 100px;
+    height: auto;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0 20px;
+
+    /* Ebene für das Dropdown */
+    position: relative;
+    z-index: 300;
+}
+
+
+/* =========================================
+   MEMBER HEADER LINKS
+   ========================================= */
+
+.member-header a {
+    color: var(--normalcolorwhite);
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+
+/* =========================================
+   LOGO
+   Nur das Logo erhält eine feste Höhe.
+   Länderflaggen bleiben davon unberührt.
+   ========================================= */
+
+.member-header .header-left img.logo {
+    height: 80px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    margin-right: 15px;
+}
+
+
+/* =========================================
+   HEADER-INNENBEREICH
+   ========================================= */
+
+.member-header .header-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: visible;
+}
+
+
+/* =========================================
+   HEADER-BEREICHE
+   ========================================= */
+
+.member-header .header-left,
+.member-header .header-center,
+.member-header .header-right {
+    display: flex;
+    align-items: center;
+}
+
+
+/* =========================================
+   LANGUAGE SELECTOR
+   ========================================= */
+
+.member-header .header-right {
+    position: relative;
+    overflow: visible;
+    z-index: 301;
+}
+
+
+/* =========================================
+   ENDE MEMBER HEADER
+   ========================================= */

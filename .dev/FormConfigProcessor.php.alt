@@ -1,0 +1,632 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CMS\Application\FormAction;
+
+use mysqli;
+use CMS\Application\Service\RoleService;
+
+final class FormConfigProcessor
+{
+    public static function fromJson(?string $json): array
+    {
+        if ($json === null || trim($json) === '') {
+            return [];
+        }
+
+        $config = json_decode($json, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            error_log('FORM CONFIG JSON ERROR: ' . json_last_error_msg());
+            return [];
+        }
+
+        if (!is_array($config)) {
+            return [];
+        }
+
+        return self::normalize($config);
+    }
+
+    public static function normalize(array $config): array
+    {
+        if (!isset($config['fields']) || !is_array($config['fields'])) {
+            $config['fields'] = [];
+        }
+
+        $fields = [];
+
+        foreach ($config['fields'] as $field) {
+            if (!is_array($field)) {
+                continue;
+            }
+
+            if (
+                !isset($field['name'])
+                || !is_string($field['name'])
+                || trim($field['name']) === ''
+            ) {
+                continue;
+            }
+
+            $field['ui'] = is_array($field['ui'] ?? null)
+                ? $field['ui']
+                : [];
+
+            $field['db'] = is_array($field['db'] ?? null)
+                ? $field['db']
+                : [];
+
+            $field['label'] = is_array($field['label'] ?? null)
+                ? $field['label']
+                : ['text' => ucfirst($field['name'])];
+
+            $field['value'] = $field['value'] ?? null;
+
+            $field['ui']['options'] =
+                is_array($field['ui']['options'] ?? null)
+                ? $field['ui']['options']
+                : [];
+
+            $fields[] = $field;
+        }
+
+        $config['fields'] = $fields;
+
+        return $config;
+    }
+
+    public static function resolveOptions(mysqli $db, array $config, array $navigationItems = []): array
+    {
+        $config = self::normalize($config);
+
+        $selectedContext = null;
+        $selectedPageUuid = null;
+
+        foreach ($config['fields'] as $candidateField) {
+            $fieldName = $candidateField['name'] ?? null;
+            $value = $candidateField['value'] ?? null;
+
+            if (
+                $fieldName === 'context'
+                && is_string($value)
+                && trim($value) !== ''
+            ) {
+                $selectedContext = trim($value);
+            }
+
+            if (
+                $fieldName === 'page'
+                && is_string($value)
+                && trim($value) !== ''
+            ) {
+                $selectedPageUuid = trim($value);
+            }
+        }
+
+        // Keine separate Abfrage der aktuellen Navigation erforderlich.
+
+        foreach ($config['fields'] as &$field) {
+            if (($field['ui']['type'] ?? null) !== 'select') {
+                continue;
+            }
+            $source = $field['ui']['options_source'] ?? null;
+
+            if (!is_array($source)) {
+                continue;
+            }
+
+            $type = $source['type'] ?? null;
+            $options = null;
+
+            if ($type === 'tables') {
+                $options = self::loadTableNames($db);
+            } elseif ($type === 'permissions') {
+                $options = self::queryOptions(
+                    $db,
+                    'SELECT id AS value, name AS label
+                     FROM permissions
+                     ORDER BY name'
+                );
+            } elseif ($type === 'pages') {
+                $options = self::queryOptions(
+                    $db,
+                    'SELECT page_uuid AS value, name AS label
+                     FROM page
+                     ORDER BY slug'
+                );
+            } elseif ($type === 'slugs') {
+                $options = self::queryOptions(
+                    $db,
+                    "SELECT slug AS value, slug AS label
+                     FROM page
+                     WHERE slug IS NOT NULL
+                       AND slug <> ''
+                     ORDER BY slug"
+                );
+            } elseif ($type === 'slug_placeholders') {
+                $options = self::queryOptions(
+                    $db,
+                    'SELECT id AS value, id AS label
+                     FROM slug_placeholder
+                     ORDER BY id'
+                );
+            } else {
+                $table = $source['table'] ?? null;
+                $valueField = $source['value_field'] ?? 'id';
+                $labelField = $source['label_field'] ?? 'label';
+
+                if (
+                    !self::validIdentifier($table)
+                    || !self::validIdentifier($valueField)
+                    || !self::validIdentifier($labelField)
+                ) {
+                    continue;
+                }
+
+                if (isset($source['access']) && is_array($source['access'])) {
+                    $options = self::loadScopedTableOptions(
+                        $db,
+                        $table,
+                        $valueField,
+                        $labelField,
+                        $source['access']
+                    );
+
+                } elseif (isset($source['label_table'])) {
+                    $labelTable = $source['label_table'];
+                    $lookupField = $source['label_lookup_field'] ?? null;
+                    $labelValueField = $source['label_value_field'] ?? 'label';
+                    $languageField = $source['label_language_field'] ?? null;
+                    $languageValue = $source['label_language_value'] ?? null;
+
+                    if (
+                        !self::validIdentifier($labelTable)
+                        || !self::validIdentifier($lookupField)
+                        || !self::validIdentifier($labelValueField)
+                        || !self::validIdentifier($languageField)
+                        || !is_string($languageValue)
+                    ) {
+                        continue;
+                    }
+
+                    /*
+                     * Spezieller Fall:
+                     * Verschachtelte Navigationscontainer laden.
+                     */
+                    $filter = $source['filter'] ?? [];
+
+                    if (
+                        $table === 'navigation'
+                        && $valueField === 'nav_uuid'
+                        && $labelField === 'translation_key'
+                        && $labelTable === 'translation'
+                        && is_array($filter)
+                        && array_key_exists('seo_slug', $filter)
+                        && $filter['seo_slug'] === null
+                    ) {
+                        $options = self::loadNavigationContainers($navigationItems);
+                    } else {
+                        /*
+                         * Allgemeine Übersetzungsauflösung
+                         */
+                        $sql = sprintf(
+                            'SELECT n.`%s` AS value, t.`%s` AS label
+                             FROM `%s` n
+                             INNER JOIN `%s` t
+                                 ON t.`%s` = n.`%s`',
+                            $valueField,
+                            $labelValueField,
+                            $table,
+                            $labelTable,
+                            $lookupField,
+                            $labelField
+                        );
+
+                        $where = [];
+
+                        foreach ($filter as $column => $filterValue) {
+                            if (!self::validIdentifier($column)) {
+                                continue;
+                            }
+
+                            if ($filterValue === null) {
+                                $where[] = "n.`{$column}` IS NULL";
+                            }
+                        }
+
+                        $where[] = sprintf(
+                            't.`%s` = ?',
+                            $languageField
+                        );
+
+                        $sql .= ' WHERE ' . implode(' AND ', $where);
+                        $sql .= ' ORDER BY label';
+
+                        $stmt = $db->prepare($sql);
+
+                        if (!$stmt) {
+                            error_log(
+                                'FORM CONFIG OPTIONS PREPARE ERROR: ' . $db->error
+                            );
+                            continue;
+                        }
+
+                        $stmt->bind_param('s', $languageValue);
+
+                        if (!$stmt->execute()) {
+                            error_log(
+                                'FORM CONFIG OPTIONS EXECUTE ERROR: ' . $stmt->error
+                            );
+                            $stmt->close();
+                            continue;
+                        }
+
+                        $result = $stmt->get_result();
+                        $options = [];
+
+                        while ($row = $result->fetch_assoc()) {
+                            $options[] = [
+                                'value' => $row['value'] ?? '',
+                                'label' => $row['label'] ?? '',
+                            ];
+                        }
+
+                        $result->free();
+                        $stmt->close();
+                    }
+                } else {
+                    $sql = sprintf(
+                        'SELECT `%s` AS value, `%s` AS label FROM `%s`',
+                        $valueField,
+                        $labelField,
+                        $table
+                    );
+
+                    $options = self::queryOptions($db, $sql);
+                }
+            }
+
+
+            if ($options !== null) {
+                $field['ui']['options'] = $options;
+                $field['options'] = $options;
+            }
+        }
+
+        unset($field);
+
+        return $config;
+    }
+
+    private static function loadScopedTableOptions(
+        mysqli $db,
+        string $table,
+        string $valueField,
+        string $labelField,
+        array $access
+    ): array {
+        foreach ([$table, $valueField, $labelField] as $identifier) {
+            if (!self::validIdentifier($identifier)) {
+                return [];
+            }
+        }
+
+        $scope = $access['scope'] ?? '';
+
+        if ($scope === 'all') {
+            $sql = sprintf(
+                'SELECT `%s` AS value, `%s` AS label
+                 FROM `%s`
+                 ORDER BY `%s`',
+                $valueField,
+                $labelField,
+                $table,
+                $labelField
+            );
+
+            return self::queryOptions($db, $sql);
+        }
+
+        if ($scope !== 'owner') {
+            return [];
+        }
+
+        $assignmentTable = $access['assignment_table'] ?? '';
+        $assignmentValueField = $access['assignment_value_field'] ?? '';
+        $ownerTypeField = $access['owner_type_field'] ?? '';
+        $ownerType = $access['owner_type'] ?? '';
+        $ownerIdField = $access['owner_id_field'] ?? '';
+        $ownerIdSource = $access['owner_id_source'] ?? '';
+
+        foreach (
+            [
+                $assignmentTable,
+                $assignmentValueField,
+                $ownerTypeField,
+                $ownerIdField,
+            ] as $identifier
+        ) {
+            if (!self::validIdentifier($identifier)) {
+                return [];
+            }
+        }
+
+        if (
+            $ownerIdSource !== 'session.user_id'
+            || !is_string($ownerType)
+            || $ownerType === ''
+        ) {
+            return [];
+        }
+
+        $ownerId = $_SESSION['user_id'] ?? null;
+
+        if (!is_scalar($ownerId) || (string) $ownerId === '') {
+            return [];
+        }
+
+        $sql = sprintf(
+            'SELECT DISTINCT t.`%s` AS value, t.`%s` AS label
+             FROM `%s` t
+             INNER JOIN `%s` a
+                ON a.`%s` = t.`%s`
+             WHERE a.`%s` = ?
+               AND a.`%s` = ?
+             ORDER BY t.`%s`',
+            $valueField,
+            $labelField,
+            $table,
+            $assignmentTable,
+            $assignmentValueField,
+            $valueField,
+            $ownerTypeField,
+            $ownerIdField,
+            $labelField
+        );
+
+        $stmt = $db->prepare($sql);
+
+        if (!$stmt) {
+            error_log('FORM OPTIONS PREPARE ERROR: ' . $db->error);
+            return [];
+        }
+
+        $ownerId = (string) $ownerId;
+        $stmt->bind_param('ss', $ownerType, $ownerId);
+
+        if (!$stmt->execute()) {
+            error_log('FORM OPTIONS EXECUTE ERROR: ' . $stmt->error);
+            $stmt->close();
+            return [];
+        }
+
+        $result = $stmt->get_result();
+        $options = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $options[] = [
+                'value' => $row['value'] ?? '',
+                'label' => $row['label'] ?? '',
+            ];
+        }
+
+        $result->free();
+        $stmt->close();
+
+        return $options;
+    }
+
+    public static function loadNavigationContainers(
+        array $navigationItems
+    ): array {
+        $options = [];
+
+        $walk = function (
+            array $items,
+            int $depth = 0
+        ) use (&$walk, &$options): void {
+
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                if (
+                    !empty($item['is_container'])
+                    && ($item['position'] ?? null) === 'main'
+                ) {
+                    $options[] = [
+                        'value' => $item['nav_uuid'] ?? '',
+                        'label' =>
+                            str_repeat('      ', $depth)
+                            . ($depth > 0 ? '└─ ' : '')
+                            . ($item['title'] ?? ''),
+                    ];
+                }
+
+                if (
+                    isset($item['children'])
+                    && is_array($item['children'])
+                ) {
+                    $walk($item['children'], $depth + 1);
+                }
+            }
+        };
+
+        $walk($navigationItems);
+
+        return $options;
+    }
+
+    private static function loadTableNames(mysqli $db): array
+    {
+        $options = [];
+        $result = $db->query('SHOW TABLES');
+
+        if (!$result) {
+            error_log('FORM CONFIG SHOW TABLES ERROR: ' . $db->error);
+            return $options;
+        }
+
+        while ($row = $result->fetch_array(MYSQLI_NUM)) {
+            $name = (string)($row[0] ?? '');
+
+            if ($name !== '') {
+                $options[] = [
+                    'value' => $name,
+                    'label' => $name,
+                ];
+            }
+        }
+
+        $result->free();
+
+        return $options;
+    }
+
+
+    private static function loadAddressOptions(mysqli $db): array
+    {
+        $options = [];
+
+        $roleService = new RoleService($db);
+        $roleId = $roleService->getCurrentRoleId();
+
+        // Ohne angemeldeten Benutzer keine gespeicherten Adressen.
+        if (
+            empty($_SESSION['user_id'])
+            || !is_string($roleId)
+        ) {
+            return $options;
+        }
+
+        // Audience entsprechend der bestehenden AuthService-Logik.
+        $audience = explode('-', $roleId, 2)[0];
+
+        /*
+         * ADMIN:
+         * Alle Adressen nur mit vorhandener Admin-Berechtigung.
+         */
+        if (
+            $audience === 'admin'
+            && $roleService->roleHasPermission(
+                $roleId,
+                'perm-view-admin'
+            )
+        ) {
+            $sql = "
+                SELECT
+                    id AS value,
+                    CONCAT(
+                        street,
+                        ', ',
+                        postal_code,
+                        ' ',
+                        city
+                    ) AS label
+                FROM address
+                ORDER BY city, street
+            ";
+
+            return self::queryOptions($db, $sql);
+        }
+
+        /*
+         * MEMBER:
+         * Nur Adressen, die dem angemeldeten Benutzer
+         * über address_assignments zugeordnet sind.
+         */
+        if ($audience === 'member') {
+            $userId = (string) $_SESSION['user_id'];
+
+            $sql = "
+                SELECT DISTINCT
+                    a.id AS value,
+                    CONCAT(
+                        a.street,
+                        ', ',
+                        a.postal_code,
+                        ' ',
+                        a.city
+                    ) AS label
+                FROM address a
+                INNER JOIN address_assignments aa
+                    ON aa.address_id = a.id
+                WHERE aa.owner_type = 'user'
+                  AND aa.owner_id = ?
+                ORDER BY a.city, a.street
+            ";
+
+            $stmt = $db->prepare($sql);
+
+            if (!$stmt) {
+                error_log(
+                    'ADDRESS OPTIONS PREPARE ERROR: ' . $db->error
+                );
+
+                return $options;
+            }
+
+            $stmt->bind_param('s', $userId);
+
+            if (!$stmt->execute()) {
+                error_log(
+                    'ADDRESS OPTIONS EXECUTE ERROR: ' . $stmt->error
+                );
+
+                $stmt->close();
+                return $options;
+            }
+
+            $result = $stmt->get_result();
+
+            while ($row = $result->fetch_assoc()) {
+                $options[] = [
+                    'value' => $row['value'],
+                    'label' => $row['label'],
+                ];
+            }
+
+            $result->free();
+            $stmt->close();
+
+            return $options;
+        }
+
+        /*
+         * GAST, SHOP-GAST UND SONSTIGE ROLLEN:
+         * Keine gespeicherten Adressen.
+         */
+        return $options;
+    }
+
+    private static function queryOptions(mysqli $db, string $sql): array
+    {
+        $options = [];
+        $result = $db->query($sql);
+
+        if (!$result) {
+            error_log('FORM CONFIG OPTIONS QUERY ERROR: ' . $db->error);
+            return $options;
+        }
+
+        while ($row = $result->fetch_assoc()) {
+            $options[] = [
+                'value' => $row['value'] ?? '',
+                'label' => $row['label'] ?? '',
+            ];
+        }
+
+        $result->free();
+
+        return $options;
+    }
+
+    private static function validIdentifier(mixed $value): bool
+    {
+        return is_string($value)
+            && preg_match('/^[a-zA-Z0-9_]+$/', $value) === 1;
+    }
+}

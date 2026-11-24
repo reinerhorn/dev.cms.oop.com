@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace CMS\Routing;
 use CMS\Core\CMSApp;
 use CMS\Core\Controller\Admin\NavigationOrderController;
+use CMS\Core\Controller\Admin\NavigationContainerOptionsController;
 use CMS\Application\Handler\Auth\LogoutHandler;
 use CMS\Application\Handler\Auth\ActivityHandler;
 /**
@@ -154,6 +155,7 @@ final class Router
 
         match ($uri) {
             '/ajax/navigation/order' => (new NavigationOrderController())->moveToPosition(),
+            '/ajax/navigation/container-options' => (new NavigationContainerOptionsController())->load(),
             default                  => self::jsonNotFound(),
         };
     }

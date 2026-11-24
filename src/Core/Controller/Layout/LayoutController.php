@@ -57,10 +57,16 @@ class LayoutController
         // ---------------------------------
         // Navigation (Rolle + Context + Permission)
         // ---------------------------------
+        $navigationContext = Navigation::resolveContext(
+            $db,
+            $this->context,
+            $this->navId
+        );
+
         $navigationRepo = new Navigation(
             $db,
             $this->language,
-            $this->resolveNavContext(),
+            $navigationContext,
             $roleService,
             $this->roleId
         );
@@ -68,9 +74,13 @@ class LayoutController
         // ---------------------------------
         // NAV CSS CLASS (STRICT: CONTEXT ONLY)
         // ---------------------------------
-        $navCssClass = ($this->context === 'backend')
-            ? 'main-nav nav-backend'
-            : 'main-nav nav-frontend';
+        $navCssContext = preg_replace(
+            '/[^a-zA-Z0-9_-]/',
+            '',
+            $this->context
+        );
+
+        $navCssClass = 'main-nav nav-' . $navCssContext;
 
         return [
             // HEADER
@@ -111,12 +121,4 @@ class LayoutController
         return explode('-', $this->roleId, 2)[0];
     }
 
-    private function resolveNavContext(): string
-    {
-        if ($this->context === 'backend') {
-            return explode('-', $this->roleId, 2)[0];
-        }
-
-        return $this->context;
-    }
 }

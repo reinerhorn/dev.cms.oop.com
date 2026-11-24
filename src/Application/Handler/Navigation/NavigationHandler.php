@@ -79,11 +79,54 @@ final class NavigationHandler implements CrudHandlerInterface
 
     public function save(array $data): string
     {
+        $fk_page_uuid = (string) ($data['fk_page_uuid'] ?? '');
+
+        if ($fk_page_uuid !== '') {
+            $checkStmt = $this->db->prepare(
+                'SELECT nav_uuid
+                 FROM navigation
+                 WHERE fk_page_uuid = ?
+                 LIMIT 1'
+            );
+
+            if (!$checkStmt) {
+                throw new \RuntimeException(
+                    'NavigationHandler: Prepare der Page-Prüfung fehlgeschlagen: '
+                    . $this->db->error
+                );
+            }
+
+            $checkStmt->bind_param('s', $fk_page_uuid);
+
+            if (!$checkStmt->execute()) {
+                $error = $checkStmt->error;
+                $checkStmt->close();
+
+                throw new \RuntimeException(
+                    'NavigationHandler: Page-Prüfung fehlgeschlagen: '
+                    . $error
+                );
+            }
+
+            $checkResult = $checkStmt->get_result();
+            $existingNavigation = $checkResult
+                ? $checkResult->fetch_assoc()
+                : null;
+
+            $checkStmt->close();
+
+            if ($existingNavigation !== null) {
+                throw new \RuntimeException(
+                    'Für diese Page existiert bereits ein Navigationseintrag '
+                    . '(nav_uuid: ' . $existingNavigation['nav_uuid'] . ').'
+                );
+            }
+        }
+
         $id = $this->uuid();
 
 $parent_id = $data['parent_id'] ?? '';
 $position = $data['position'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
 $seo_slug = $data['seo_slug'] ?? '';
 $translation_key = $data['translation_key'] ?? '';
 $sort_order = $data['sort_order'] ?? '';

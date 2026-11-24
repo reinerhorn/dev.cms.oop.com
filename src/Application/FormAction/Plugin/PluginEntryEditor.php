@@ -842,6 +842,9 @@ $sql = sprintf(
             'method' =>
             $config['method'] ?? 'POST',
 
+            'config' =>
+            $config,
+
             /*
              * Nested structure
              */

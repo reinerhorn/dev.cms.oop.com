@@ -555,6 +555,7 @@ final class JsonFormGenerator
          * ---------------------------------------------------------
          */
         $uiType = $this->determineUiType(
+            $name,
             $dataType,
             $columnType
         );
@@ -689,9 +690,14 @@ final class JsonFormGenerator
      * Determine the frontend UI type from the SQL type.
      */
     private function determineUiType(
+        string $name,
         string $dataType,
         string $columnType
     ): string {
+        if (strtolower($name) === 'idx') {
+            return 'number';
+        }
+
         /*
          * Boolean-like columns.
          */
@@ -1206,12 +1212,11 @@ final class JsonFormGenerator
             (
                 id,
                 headline,
-                text,
                 config_json,
                 fk_language_id
             )
             VALUES
-            ( ?, ?, ?, ?, ? )
+            ( ?, ?, ?, ? )
         ";
 
         $stmt = $this->db->prepare(
@@ -1225,20 +1230,12 @@ final class JsonFormGenerator
             );
         }
 
-        /*
-         * Keep /text empty for now.
-         *
-         * The actual form definition lives in config_json.
-         */
-        $formStyle = 'default';
-        $text = '';
         $languageId = null;
 
         $stmt->bind_param(
-            'sssss',
-            $contentUuid, 
+            'ssss',
+            $contentUuid,
             $headline,
-            $text,
             $configJson,
             $languageId
         );

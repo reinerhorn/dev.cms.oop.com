@@ -105,7 +105,27 @@ if (
             CMSApp::getAccessResolver()
         );
 error_log('RESOLVED DATA: ' . print_r($resolved, true));
-        $dispatcher->dispatch($_POST, $resolved);
+        $result = $dispatcher->dispatch($_POST, $resolved);
+
+        // AJAX / JSON-Antwort ausgeben
+        $isAjax =
+            strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''))
+                === 'xmlhttprequest'
+            || str_contains(
+                (string) ($_SERVER['HTTP_ACCEPT'] ?? ''),
+                'application/json'
+            );
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+
+            echo json_encode(
+                $result,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+
+            exit;
+        }
 
         exit;
 

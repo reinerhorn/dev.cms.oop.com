@@ -28,7 +28,7 @@ class FooterController
                 t.label AS translated_company
             FROM footer f
             LEFT JOIN translation t
-              ON t.fk_translation_holder = f.fk_translation_placeholder
+              ON t.fk_translation_holder = f.translation_key
              AND t.fk_language_id = ?
             WHERE f.context_id = ?
             LIMIT 1
@@ -55,7 +55,7 @@ class FooterController
                     t.label AS translated_company
                 FROM footer f
                 LEFT JOIN translation t
-                  ON t.fk_translation_holder = f.fk_translation_placeholder
+                  ON t.fk_translation_holder = f.translation_key
                  AND t.fk_language_id = ?
                 WHERE f.context_id = 'frontend'
                 LIMIT 1

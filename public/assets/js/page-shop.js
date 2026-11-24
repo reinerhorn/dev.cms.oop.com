@@ -1,4 +1,19 @@
 // Produktsuche
+import('./forms/field-filler.js')
+
+    .catch(error => {
+
+        console.error(
+
+            'Field-Filler konnte nicht geladen werden:',
+
+            error
+
+        );
+
+    });
+
+
 document.querySelectorAll('.shop-search-form').forEach((form) => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

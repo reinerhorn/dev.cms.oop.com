@@ -5,7 +5,19 @@ import('./auth/logout.js')
         console.error('Logout.js konnte nicht geladen werden:', error);
 
     });
+import('./forms/field-filler.js')
 
+    .catch(error => {
+
+        console.error(
+
+            'Field-Filler konnte nicht geladen werden:',
+
+            error
+
+        );
+
+    });
 
 document.addEventListener('DOMContentLoaded', function () {                            
                                                                                        
@@ -817,17 +829,6 @@ document.addEventListener('change', function (e) {
         return;
     }
 
-    // Ausgewählten Wert in das zugeordnete Feld übernehmen
-    const fillTarget = select.dataset.fillTarget;
-
-    if (fillTarget) {
-        const targetField = document.getElementById(fillTarget);
-
-        if (targetField) {
-            targetField.value = select.value || '';
-        }
-    }
-
     // Seite bei entsprechender Konfiguration neu aufrufen
     if (select.dataset.redirectOnChange === '1') {
         const value = select.value;
@@ -845,6 +846,232 @@ document.addEventListener('change', function (e) {
 
 
 // =====================================
+
+// =====================================
+// GENERATOR AJAX CONFIRMATION
+// =====================================
+
+document.addEventListener('submit', function (event) {
+
+    const form = event.target;
+
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    // Ausschließlich das Generatorformular erkennen.
+    const isGeneratorForm = form.querySelector(
+        '#multi_table, [name="generate_all"]'
+    );
+
+    if (!isGeneratorForm) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (form.dataset.generatorAjaxBusy === 'true') {
+        return;
+    }
+
+    const submitter = event.submitter;
+
+    // Ursprünglichen Submit-Button für den erneuten POST merken.
+    form.__generatorSubmitter = submitter
+        ? {
+            name: submitter.name || '',
+            value: submitter.value || ''
+        }
+        : null;
+
+    sendGeneratorRequest(form, '');
+
+});
+
+
+// -------------------------------------
+// GENERATOR AJAX REQUEST
+// -------------------------------------
+
+async function sendGeneratorRequest(form, decision) {
+
+    if (form.dataset.generatorAjaxBusy === 'true') {
+        return;
+    }
+
+    form.dataset.generatorAjaxBusy = 'true';
+
+    const buttons = form.querySelectorAll(
+        'button, input[type="submit"]'
+    );
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    try {
+
+        const formData = new FormData(form);
+
+        // Ursprünglichen Submit-Button wieder in die POST-Daten aufnehmen.
+        const submitter = form.__generatorSubmitter;
+
+        if (submitter && submitter.name) {
+            formData.set(submitter.name, submitter.value);
+        }
+
+        formData.delete('generator_decision');
+
+        if (decision !== '') {
+            formData.set('generator_decision', decision);
+        }
+
+        const response = await fetch(
+            form.action || window.location.href,
+            {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || 'Generator-Anfrage fehlgeschlagen.'
+            );
+        }
+
+        renderGeneratorResult(form, result);
+
+    } catch (error) {
+
+        renderGeneratorMessage(
+            form,
+            error.message || 'Unbekannter Generatorfehler.',
+            'form-error'
+        );
+
+    } finally {
+
+        form.dataset.generatorAjaxBusy = 'false';
+
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
+
+    }
+}
+
+
+// -------------------------------------
+// GENERATOR RESULT DARSTELLEN
+// -------------------------------------
+
+function renderGeneratorResult(form, result) {
+
+    removeGeneratorResult(form);
+
+    if (result.confirmation === true) {
+
+        const container = document.createElement('div');
+        container.className = 'generator-confirmation generator-ajax-result';
+
+        const message = document.createElement('div');
+        message.className = 'form-message form-error';
+        message.textContent = result.message || '';
+
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = 'generator-confirmation-buttons';
+
+        const yesButton = document.createElement('button');
+        yesButton.type = 'button';
+        yesButton.className = 'btn btn-primary';
+        yesButton.textContent = 'Ja';
+
+        const noButton = document.createElement('button');
+        noButton.type = 'button';
+        noButton.className = 'btn btn-secondary';
+        noButton.textContent = 'Nein';
+
+        yesButton.addEventListener('click', function () {
+            sendGeneratorRequest(form, 'yes');
+        });
+
+        noButton.addEventListener('click', function () {
+            sendGeneratorRequest(form, 'no');
+        });
+
+        buttonContainer.append(yesButton, noButton);
+        container.append(message, buttonContainer);
+
+        form.prepend(container);
+
+        return;
+    }
+
+    if (result.success === true) {
+
+        renderGeneratorMessage(
+            form,
+            result.message || 'Generator erfolgreich ausgeführt.',
+            'form-success'
+        );
+
+        return;
+    }
+
+    renderGeneratorMessage(
+        form,
+        result.message || 'Generator-Vorgang wurde beendet.',
+        result.status === 'cancelled'
+            ? 'form-message'
+            : 'form-error'
+    );
+
+}
+
+
+// -------------------------------------
+// GENERATOR MELDUNG
+// -------------------------------------
+
+function renderGeneratorMessage(form, messageText, messageClass) {
+
+    removeGeneratorResult(form);
+
+    const container = document.createElement('div');
+    container.className = 'generator-ajax-result';
+
+    const message = document.createElement('div');
+    message.className = 'form-message ' + messageClass;
+    message.textContent = messageText;
+
+    container.append(message);
+    form.prepend(container);
+
+}
+
+
+// -------------------------------------
+// ALTE GENERATOR MELDUNG ENTFERNEN
+// -------------------------------------
+
+function removeGeneratorResult(form) {
+
+    form.querySelectorAll('.generator-ajax-result').forEach(element => {
+        element.remove();
+    });
+
+}
+
+
+
 // FORM RESET AFTER SUCCESSFUL SAVE
 // =====================================
 

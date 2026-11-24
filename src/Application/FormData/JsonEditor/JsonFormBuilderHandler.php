@@ -651,6 +651,10 @@ private function detectPrimaryKey(string $table): array
         string $name,
         string $type
     ): string {
+        if (strtolower($name) === 'idx') {
+            return 'number';
+        }
+
         if (
             isset(self::FIELD_REGISTRY[$name]['ui'])
         ) {

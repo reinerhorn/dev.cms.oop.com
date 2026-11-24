@@ -1,0 +1,117 @@
+/* =========================================
+
+   HEADER FORMULAR
+
+   ========================================= */
+
+.header-editor {
+
+    color: #d4af37;
+
+}
+
+/* Labels */
+
+.header-editor label {
+
+    color: #d4af37;
+
+}
+
+/* Text- und Zahlenfelder */
+
+.header-editor input[type="text"],
+
+.header-editor input[type="number"],
+
+.header-editor input[type="email"],
+
+.header-editor input[type="url"],
+
+.header-editor textarea {
+
+    background: transparent;
+
+    color: #d4af37;
+
+    border: 1px solid #d4af37;
+
+    border-radius: 0;
+
+    outline: none;
+
+    box-shadow: none;
+
+}
+
+/* Platzhalter */
+
+.header-editor input::placeholder,
+
+.header-editor textarea::placeholder {
+
+    color: rgba(212, 175, 55, 0.6);
+
+}
+
+/* SELECT-Felder */
+
+.header-editor select {
+
+    background-color: #000;
+
+    color: #d4af37;
+
+    border: 1px solid #d4af37;
+
+    border-radius: 0;
+
+    box-shadow: none;
+
+    outline: none;
+
+    appearance: none;
+
+    padding: 10px;
+
+}
+
+/* SELECT-Optionen */
+
+.header-editor select option {
+
+    background-color: #000;
+
+    color: #d4af37;
+
+}
+
+/* Fokus */
+
+.header-editor input:focus,
+
+.header-editor select:focus,
+
+.header-editor textarea:focus {
+
+    border-color: #ffd700;
+
+    box-shadow: 0 0 5px rgba(212, 175, 55, 0.4);
+
+}
+
+/* Checkbox */
+
+.header-editor input[type="checkbox"] {
+
+    accent-color: #d4af37;
+
+}
+
+/* Formularabstände */
+
+.header-editor .form-group {
+
+    margin-bottom: 20px;
+
+}

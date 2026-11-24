@@ -30,6 +30,42 @@ class Navigation
         $this->roleId      = $roleId;
     }
 
+
+    /**
+     * Ermittelt den Navigationskontext anhand von Seitenkontext und nav_id.
+     */
+    public static function resolveContext(
+        mysqli $db,
+        string $pageContext,
+        string $navId
+    ): string {
+        $stmt = $db->prepare("
+            SELECT navigation_context_id
+            FROM navigation_context_mapping
+            WHERE page_context = ?
+              AND nav_id = ?
+              AND is_active = 1
+            LIMIT 1
+        ");
+
+        $stmt->bind_param('ss', $pageContext, $navId);
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc();
+
+        $stmt->close();
+
+        if (!$row) {
+            throw new \RuntimeException(
+                'Keine aktive Navigationszuordnung gefunden: '
+                . $pageContext . ' / ' . $navId
+            );
+        }
+
+        return (string) $row['navigation_context_id'];
+    }
+
     /**
      * Liefert komplette Navigation (inkl. Subnavigation)
      */
@@ -44,6 +80,7 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
+                n.is_container,
                 n.translation_key,          
                 n.fk_page_uuid,
                 n.parent_id,
@@ -115,6 +152,7 @@ class Navigation
         $stmt = $this->db->prepare("
             SELECT
                 n.nav_uuid,
+                n.is_container,
                 n.translation_key,             
                 n.fk_page_uuid,
                 n.parent_id,
@@ -184,6 +222,7 @@ class Navigation
 
         return [
             'nav_uuid' => $row['nav_uuid'],
+            'is_container' => (bool) ($row['is_container'] ?? false),
 
             // Twig-kompatibel
             'title' => $row['label'] ?? '',

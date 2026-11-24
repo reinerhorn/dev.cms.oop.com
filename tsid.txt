@@ -16,3 +16,9 @@ git push origin develop
 
 lösche vom inhalt von php-error.log
 : > logs/php-error.log
+
+
+<pre>                                        
+{{ dump(config.ui ?? 'UI NICHT VORHANDEN') }}
+{{ dump(config.form_id ?? 'FORM_ID FEHLT') }}
+</pre>                                       

@@ -288,7 +288,25 @@ final class GenerateAllGenerator
      */
     private function buildConfig(array $postData): array
     {
-        $data = $this->flattenPostData($postData);
+
+            $data = $this->flattenPostData($postData);
+
+    error_log(
+        'GENERATOR VISIBILITY DATA: '
+        . json_encode([
+            'auth_visibility' =>
+                $data['auth_visibility'] ?? '(fehlt)',
+            'navigation_auth_visibility' =>
+                $data['navigation_auth_visibility'] ?? '(fehlt)',
+        ], JSON_UNESCAPED_UNICODE)
+    );
+
+    error_log(
+        'GENERATOR FLATTENED POST DATA: '
+        . print_r($data, true)
+    );
+
+
 
         /*
          * ---------------------------------------------------------
@@ -357,9 +375,8 @@ final class GenerateAllGenerator
         /*
          * Page-Kontext
          *
-         * frontend
-         * frontend-auth
-         * backend
+         * Frei definierbarer fachlicher Context.
+         * Standardwert für bestehende Formulare: frontend.
          */
 
         $context =
@@ -407,11 +424,6 @@ final class GenerateAllGenerator
          * logged_in
          */
 
-        $authVisibility =
-            $this->stringValue(
-                $data['auth_visibility']
-                    ?? 'public'
-            );
 
         /*
          * CSS-Kontext der Page.
@@ -539,8 +551,8 @@ final class GenerateAllGenerator
 
         $navigationAuthVisibility =
             $this->stringValue(
-                $data['navigation_auth_visibility']
-                    ?? 'public'
+                $data['auth_visibility']
+                    ??''
             );
 
         /*
@@ -680,9 +692,6 @@ final class GenerateAllGenerator
             'page_css_id' =>
             $pageCssId,
 
-            'auth_visibility' =>
-            $authVisibility,
-
             'meta_title' =>
             $metaTitle,
 
@@ -775,6 +784,46 @@ final class GenerateAllGenerator
         ];
     }
 
+
+    /**
+     * Lädt alle erlaubten Sichtbarkeitswerte aus der Datenbank.
+     *
+     * @return array<int,string>
+     */
+    private function loadAllowedVisibility(): array
+    {
+        $sql = '
+            SELECT id
+            FROM auth_visibility
+            ORDER BY id
+        ';
+
+        $result = $this->db->query($sql);
+
+        if ($result === false) {
+            throw new RuntimeException(
+                'Sichtbarkeitswerte konnten nicht geladen werden: '
+                . $this->db->error
+            );
+        }
+
+        $allowedVisibility = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $allowedVisibility[] = (string) $row['id'];
+        }
+
+        $result->free();
+
+        if ($allowedVisibility === []) {
+            throw new RuntimeException(
+                'Die Tabelle auth_visibility enthält keine Einträge.'
+            );
+        }
+
+        return $allowedVisibility;
+    }
+
     /**
      * Validiert die Generator-Konfiguration.
      *
@@ -812,40 +861,49 @@ final class GenerateAllGenerator
          * ---------------------------------------------------------
          */
 
-        $context =
-            (string) $config['context'];
+        $context = (string) $config['context'];
 
-        $allowedContexts = [
-            'frontend',
-            'frontend-auth',
-            'backend',
-        ];
-
-        if (!in_array($context, $allowedContexts, true)) {
+        if ($context === '') {
             throw new RuntimeException(
-                'Ungültiger Page-Kontext: ' . $context
+                'Es wurde kein Page-Kontext angegeben.'
             );
         }
 
-        $authVisibility =
-            (string) $config['auth_visibility'];
+        $stmt = $this->db->prepare(
+            'SELECT id
+             FROM context_placeholder
+             WHERE id = ?
+             LIMIT 1'
+        );
 
-        $allowedVisibility = [
-            'public',
-            'guest',
-            'logged_in',
-        ];
-
-        if (
-            !in_array(
-                $authVisibility,
-                $allowedVisibility,
-                true
-            )
-        ) {
+        if (!$stmt) {
             throw new RuntimeException(
-                'Ungültige Page-Sichtbarkeit: '
-                    . $authVisibility
+                'Page-Kontext konnte nicht geprüft werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param('s', $context);
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'Page-Kontext konnte nicht geprüft werden: '
+                . $error
+            );
+        }
+
+        $result = $stmt->get_result();
+        $contextExists = $result->fetch_assoc() !== null;
+
+        $result->free();
+        $stmt->close();
+
+        if (!$contextExists) {
+            throw new RuntimeException(
+                'Ungültiger Page-Kontext: ' . $context
             );
         }
 
@@ -925,8 +983,12 @@ final class GenerateAllGenerator
                 );
             }
 
+
             $navigationVisibility =
                 (string) $config['navigation_auth_visibility'];
+
+            $allowedVisibility =
+                $this->loadAllowedVisibility();
 
             if (
                 !in_array(

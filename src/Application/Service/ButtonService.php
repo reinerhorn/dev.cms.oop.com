@@ -64,7 +64,89 @@ class ButtonService
         mysqli $db,
         string $formId
     ): array {
-        return self::fetchButtons($db, $formId, null);
+
+        $roleService = new RoleService($db);
+        $roleId = $roleService->getCurrentRoleId();
+
+        $sql = "
+            SELECT
+                b.button_id,
+                b.label_key,
+                b.translation_key,
+                b.button_action,
+                b.button_type,
+                b.variant,
+                b.confirm_required,
+                bp.permission_id,
+                bp.role_id AS permission_role_id,
+                fb.sort_order
+            FROM form_button fb
+            INNER JOIN ui_button b
+                ON b.button_id = fb.button_id
+            LEFT JOIN button_permission bp
+                ON bp.button_id = b.button_id
+               AND bp.role_id = ?
+            WHERE fb.form_id = ?
+              AND b.enabled = 1
+            ORDER BY fb.sort_order ASC
+        ";
+
+        $stmt = $db->prepare($sql);
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Button-Abfrage konnte nicht vorbereitet werden: '
+                . $db->error
+            );
+        }
+
+        $stmt->bind_param('ss', $roleId, $formId);
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'Button-Abfrage fehlgeschlagen: ' . $error
+            );
+        }
+
+        $result = $stmt->get_result();
+
+        $buttons = [];
+        $seen = [];
+
+        while ($row = $result->fetch_assoc()) {
+
+            $buttonId = (string) $row['button_id'];
+            $permissionId = $row['permission_id'];
+
+            /*
+             * Ohne explizite Rollenberechtigung
+             * ist der Formular-Button sichtbar.
+             */
+            if (
+                $row['permission_role_id'] !== null
+                && $permissionId !== null
+                && !$roleService->roleHasPermission(
+                    $roleId,
+                    $permissionId
+                )
+            ) {
+                continue;
+            }
+
+            if (isset($seen[$buttonId])) {
+                continue;
+            }
+
+            $seen[$buttonId] = true;
+            $buttons[] = self::mapButton($row);
+        }
+
+        $stmt->close();
+
+        return $buttons;
     }
 
     /**
