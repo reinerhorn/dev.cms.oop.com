@@ -87,20 +87,22 @@ final class TemplateRenderer
          * Generator-Templates gleichzeitig
          * verwendet werden.
          */
-        $replacements = [];
-
         foreach ($variables as $key => $value) {
-            $replacements['{{' . $key . '}}'] = (string) $value;
-            $replacements['{{' . strtoupper($key) . '}}'] = (string) $value;
-        }
+            $value = (string) $value;
 
-        $content = preg_replace_callback(
-            '/{{[A-Za-z0-9_]+}}/',
-            static function (array $matches) use ($replacements): string {
-                return $replacements[$matches[0]] ?? $matches[0];
-            },
-            $content
-        );
+
+            $placeholders = [
+                '{{' . $key . '}}',
+                '{{' . strtoupper($key) . '}}',
+            ];
+
+
+            $content = str_replace(
+                $placeholders,
+                $value,
+                $content
+            );
+        }
 
 
         /*

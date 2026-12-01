@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace CMS\Core\Controller\Admin;
 
 use CMS\Core\Service\NavigationOrderService;
-use CMS\Config\DatabaseConnection;
+use CMS\Core\CMSApp;
 use CMS\Application\Login\Auth\AuthService;
 
 class NavigationOrderController
@@ -13,7 +13,7 @@ class NavigationOrderController
 
     public function __construct()
     {
-        $db = DatabaseConnection::getConnection();
+        $db = CMSApp::getDb();
         $this->service = new NavigationOrderService($db);
     }
 
@@ -83,7 +83,7 @@ class NavigationOrderController
                 return;
             }
 
-            $db = DatabaseConnection::getConnection();
+            $db = CMSApp::getDb();
 
             $stmt = $db->prepare("
                 SELECT context_id, parent_id

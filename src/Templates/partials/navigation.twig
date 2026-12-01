@@ -4,7 +4,12 @@
         {% set is_folder = has_children and (item.url is not defined or not item.url) %}
 
         <li class="nav-item level-{{ level }}{% if has_children %} has-dropdown{% endif %}{% if is_folder %} nav-folder{% endif %}{% if item.active %} active{% endif %}"{% if item.nav_uuid is defined and item.nav_uuid %} data-nav-uuid="{{ item.nav_uuid }}"{% endif %}>
-            <span class="nav-drag-handle" title="Verschieben">≡</span>
+            {% if item.drag_handle is defined and item.drag_handle %}
+            <span class="nav-drag-handle"
+                  title="{{ item.drag_handle_title|default('') }}">
+                {{ item.drag_handle_symbol|default('') }}
+            </span>
+        {% endif %}
 
             {% if item.url is defined and item.url %}
                 <a href="{{ item.url }}">{{ item.title }}</a>
@@ -13,10 +18,14 @@
             {% endif %}
 
             {% if has_children %}
-                <button type="button"
-                        class="nav-dropdown-toggle"
-                        title="Untermenü öffnen/schließen">▾</button>
 
+            <button
+                type="button"
+                class="nav-dropdown-toggle"
+                title="Untermenü öffnen/schließen"
+                data-symbol-open="{{ item.dropdown_symbol_open|default('▾') }}"
+                data-symbol-closed="{{ item.dropdown_symbol_closed|default('▸') }}"
+            ></button>
                 <ul class="dropdown-menu level-{{ level + 1 }}">
                     {{ _self.render_items(item.children, level + 1) }}
                 </ul>

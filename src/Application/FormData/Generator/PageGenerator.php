@@ -11,10 +11,14 @@ use Throwable;
 final class PageGenerator
 {
     private mysqli $db;
+    private array $validPageContexts;
 
-    public function __construct(mysqli $db)
-    {
+    public function __construct(
+        mysqli $db,
+        array $validPageContexts = []
+    ) {
         $this->db = $db;
+        $this->validPageContexts = $validPageContexts;
     }
 
     /**
@@ -27,10 +31,6 @@ final class PageGenerator
      *
      * Navigation wird hier bewusst NICHT erzeugt.
      *
-     * @param string $placeholder
-     * @param string $text
-     *
-     * @return void
      */
     public function createNavigationTranslation(
         string $placeholder,
@@ -52,6 +52,10 @@ final class PageGenerator
         }
     }
 
+    /**
+     * @param array<string,mixed> $config
+     * @return array<string,mixed>
+     */
     public function generate(array $config): array
     {
         error_log(
@@ -169,9 +173,16 @@ final class PageGenerator
          * ---------------------------------------------------------
          */
 
-        if ($context === '') {
+        if (
+            !in_array(
+                $context,
+                $this->validPageContexts,
+                true
+            )
+        ) {
             throw new RuntimeException(
-                'PageGenerator: Context darf nicht leer sein.'
+                'PageGenerator: Ungültiger Context: '
+                . $context
             );
         }
 
@@ -304,10 +315,7 @@ final class PageGenerator
             $pageUuid =
                 $existingPage['page_uuid'];
 
-            $translationPlaceholder =
-                $existingPage[
-                    'fk_translation_placeholder'
-                ];
+            $translationPlaceholder = null;
         } else {
             /*
              * -----------------------------------------------------
@@ -572,15 +580,14 @@ final class PageGenerator
     /**
      * Lädt eine vorhandene Page anhand des Slugs.
      *
-     * @return array{page_uuid:string,fk_translation_placeholder:?string}|null
+     * @return array{page_uuid:string}|null
      */
     private function findPageBySlug(
         string $slug
     ): ?array {
         $sql = '
             SELECT
-                page_uuid,
-                translation_key
+                page_uuid
             FROM page
             WHERE slug = ?
             LIMIT 1
@@ -618,11 +625,6 @@ final class PageGenerator
         return [
             'page_uuid' =>
                 (string) $row['page_uuid'],
-
-            'translation_key' =>
-                $row['translation_key'] !== null
-                    ? (string) $row['translation_key']
-                    : null,
         ];
     }
 
@@ -657,8 +659,7 @@ final class PageGenerator
         $sortOrderValue =
             $sortOrder ?? 0;
 
-        /*
-         */
+        /* instert into page  */
         $sql = '
             INSERT INTO page (
                 page_uuid,
@@ -666,7 +667,6 @@ final class PageGenerator
                 name,
                 required_permission_id,
                 page_css_id,
-                translation_key,
                 meta_title,
                 meta_description,
                 enabled,
@@ -674,10 +674,7 @@ final class PageGenerator
                 context,
                 nav_id,
                 auth_visibility
-            ) VALUES (
-              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-            )
-        ';
+            ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ';
 
         $stmt =
             $this->db->prepare($sql);
@@ -690,13 +687,12 @@ final class PageGenerator
         }
 
         $stmt->bind_param(
-            'ssssssssiisss',
+            'sssssssiisss',
             $pageUuid,
             $pageSlug,
             $name,
             $requiredPermissionId,
             $pageCssId,
-            $translationPlaceholder,
             $metaTitle,
             $metaDescription,
             $enabledValue,

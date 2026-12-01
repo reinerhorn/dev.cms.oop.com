@@ -24,12 +24,12 @@ final class AddressHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'name' => $postData['address__name'] ?? '',
-            'street' => $postData['address__street'] ?? '',
-            'postal_code' => $postData['address__postal_code'] ?? '',
-            'city' => $postData['address__city'] ?? '',
-            'country' => $postData['address__country'] ?? '',
-            'phone' => $postData['address__phone'] ?? '',
+'name' => $postData['address__name'] ?? '' ,
+            'street' => $postData['address__street'] ?? '' ,
+            'postal_code' => $postData['address__postal_code'] ?? '' ,
+            'city' => $postData['address__city'] ?? '' ,
+            'country' => $postData['address__country'] ?? '' ,
+            'phone' => $postData['address__phone'] ?? '' ,
         ];
 
         if (str_contains($action, 'delete')) {
@@ -41,14 +41,15 @@ final class AddressHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'Address aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'Address aktualisiert',
+                'id' => $id
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -61,18 +62,25 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM address WHERE id = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM `address` WHERE `id` = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if ($stmt === false) {
+            throw new \RuntimeException(
+                'Load-Abfrage konnte nicht vorbereitet werden.'
+            );
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        $result = $stmt->get_result();
+        $data = $result->fetch_assoc() ?? [];
+
+        $stmt->close();
+
+        return $data;
     }
 
     public function save(array $data): string
@@ -174,17 +182,13 @@ return true;
 
     public function delete(string $id, array $data = []): bool
     {
-
-
 $stmt = $this->db->prepare("
     DELETE FROM address
     WHERE id = ?
 ");
 
 if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
+    throw new \RuntimeException($this->db->error);
 }
 
 $stmt->bind_param(
@@ -193,9 +197,7 @@ $stmt->bind_param(
 );
 
 if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
+    throw new \RuntimeException($stmt->error);
 }
 
 return true;

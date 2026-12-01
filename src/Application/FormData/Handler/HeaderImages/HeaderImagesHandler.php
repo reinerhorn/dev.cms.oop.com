@@ -24,11 +24,11 @@ final class HeaderImagesHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'header_id' => $postData['header_images__header_id'] ?? '',
-            'image_url' => $postData['header_images__image_url'] ?? '',
-            'link_url' => $postData['header_images__link_url'] ?? '',
-            'alt_text' => $postData['header_images__alt_text'] ?? '',
-            'sort_order' => $postData['header_images__sort_order'] ?? '',
+'header_id' => $postData['header_images__header_id'] ?? '' ,
+            'image_url' => $postData['header_images__image_url'] ?? '' ,
+            'link_url' => $postData['header_images__link_url'] ?? '' ,
+            'alt_text' => $postData['header_images__alt_text'] ?? '' ,
+            'sort_order' => $postData['header_images__sort_order'] ?? '' ,
         ];
 
         if (str_contains($action, 'delete')) {
@@ -40,14 +40,15 @@ final class HeaderImagesHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'HeaderImages aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'HeaderImages aktualisiert',
+                'id' => $id
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -60,18 +61,25 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM header_images WHERE id = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM `header_images` WHERE `id` = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if ($stmt === false) {
+            throw new \RuntimeException(
+                'Load-Abfrage konnte nicht vorbereitet werden.'
+            );
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        $result = $stmt->get_result();
+        $data = $result->fetch_assoc() ?? [];
+
+        $stmt->close();
+
+        return $data;
     }
 
     public function save(array $data): string
@@ -167,17 +175,13 @@ return true;
 
     public function delete(string $id, array $data = []): bool
     {
-
-
 $stmt = $this->db->prepare("
     DELETE FROM header_images
     WHERE id = ?
 ");
 
 if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
+    throw new \RuntimeException($this->db->error);
 }
 
 $stmt->bind_param(
@@ -186,9 +190,7 @@ $stmt->bind_param(
 );
 
 if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
+    throw new \RuntimeException($stmt->error);
 }
 
 return true;

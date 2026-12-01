@@ -17,7 +17,8 @@
 * {
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
+  /* box-sizing raus genommen weil dann breiter wird */
+ /* box-sizing: border-box;*/
 }
 :root {
   --red: hsl(0, 78%, 62%);
@@ -26,16 +27,17 @@
   --yellow: rgba(248, 212, 5, 0.992);
   --varyDarkBlue: hsl(234, 98%, 48%);
   --varyDarkgreen: hsl(121, 86%, 48%);
-  --grayishBlue: hsl(48, 4%, 25%);
-  --veryLightGray: hsl(0, 4%, 59%);
+  --grayishBlue: hsla(48, 12%, 33%);
+  --veryLightGray: hsla(193, 78%, 79%);
   --grey: #6c757d;
-  --gold: rgba(241, 188, 28, 0.554);
+  --gold: #f1bc1c8d;
   --green: #28a745;
   --darkred: #a94442;
   --normalcolorwhite: white;
   --normalcolorblack: black;
   --background-color: rgba(228, 147, 34, 0.481); 
   --background-transparent: transparent;
+  --body-yellow: hsla(56, 81%, 63%, 0.231);
 }
 html, body {
   height: 100%;
@@ -45,6 +47,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background-color: var(--body-yellow);
 }
  
 .header {
@@ -110,7 +113,8 @@ body {
 
 main.content {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));  
+  /* raus Gemacht weil Ich die verwendung später dezenral machen möchte */
+  /* grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));  */
     gap: 40px;
     padding: 3rem 5%;
     max-width: 1200px;
@@ -121,8 +125,7 @@ main.content {
 
 /* Einzelner Content-Block */
 article.content-block {
-    width: 100%;
-    background-color: #f5f4ed;
+    width: 100%; 
     padding: 2rem;
     border-radius: 8px;
     box-sizing: border-box;

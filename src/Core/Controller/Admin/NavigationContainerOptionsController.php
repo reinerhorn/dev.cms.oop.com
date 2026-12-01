@@ -6,7 +6,7 @@ namespace CMS\Core\Controller\Admin;
 
 use CMS\Application\FormAction\FormConfigProcessor;
 use CMS\Application\Login\Auth\AuthService;
-use CMS\Config\DatabaseConnection;
+use CMS\Core\CMSApp;
 
 final class NavigationContainerOptionsController
 {
@@ -46,7 +46,7 @@ final class NavigationContainerOptionsController
 
             $context = trim($context);
 
-            $db = DatabaseConnection::getConnection();
+            $db = CMSApp::getDb();
 
             // Nur tatsächlich vorhandene Context-Einträge zulassen.
             $stmt = $db->prepare(

@@ -36,7 +36,15 @@ final class {{className}} implements CrudHandlerInterface
             ];
         }
 
-{{updateCheck}}
+        if ($id !== '') {
+            $this->update($id, $data);
+
+            return [
+                'success' => true,
+                'message' => '{{entity}} aktualisiert',
+                'id' => $id
+            ];
+        }
 
         $newId = $this->save($data);
 

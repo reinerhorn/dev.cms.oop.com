@@ -160,29 +160,26 @@ final class CrudHandlerGenerator
                 $directory
             );
 
-            $created = mkdir($directory, 0775, true);
-
-            if (!$created && !is_dir($directory)) {
-                $lastError = error_get_last();
-
+            if (
+                !mkdir(
+                    $directory,
+                    0775,
+                    true
+                )
+                && !is_dir($directory)
+            ) {
                 throw new RuntimeException(
                     'Handler-Verzeichnis konnte nicht erstellt werden: ' .
-                    $directory .
-                    ' | PHP-Fehler: ' .
-                    ($lastError['message'] ?? 'Unbekannter Fehler') .
-                    ' | Basisverzeichnis beschreibbar: ' .
-                    (is_writable($handlerBaseDirectory) ? 'ja' : 'nein')
+                    $directory
                 );
             }
 
             error_log(
-                'CRUD HANDLER DIRECTORY CREATED: ' .
-                $directory
+                'CRUD HANDLER DIRECTORY CREATED'
             );
         } else {
             error_log(
-                'CRUD HANDLER DIRECTORY ALREADY EXISTS: ' .
-                $directory
+                'CRUD HANDLER DIRECTORY ALREADY EXISTS'
             );
         }
 
@@ -267,6 +264,34 @@ final class CrudHandlerGenerator
         ];
     }
 
+    private function generateLoadCode(
+        string $table,
+        string $primaryKey
+    ): string {
+        return <<<PHP
+        \$stmt = \$this->db->prepare(
+            "SELECT * FROM `{$table}` WHERE `{$primaryKey}` = ?"
+        );
+
+        if (\$stmt === false) {
+            throw new \RuntimeException(
+                'Load-Abfrage konnte nicht vorbereitet werden.'
+            );
+        }
+
+        \$stmt->bind_param("s", \$id);
+        \$stmt->execute();
+
+        \$result = \$stmt->get_result();
+        \$data = \$result->fetch_assoc() ?? [];
+
+        \$stmt->close();
+
+        return \$data;
+PHP;
+    }
+
+
     private function buildClassName(
         string $table
     ): string {
@@ -310,103 +335,78 @@ final class CrudHandlerGenerator
         string $className,
         string $table
     ): string {
-        $fieldGenerator = new FieldGenerator($this->db);
-        $insertGenerator = new InsertGenerator($this->db);
-        $updateGenerator = new UpdateGenerator($this->db);
-        $deleteGenerator = new DeleteGenerator($this->db);
+        /*
+         * FieldGenerator, InsertGenerator und UpdateGenerator
+         * befinden sich alle im selben Namespace:
+         *
+         * CMS\Application\FormData\Generator
+         */
+        $fieldGenerator =
+            new FieldGenerator($this->db);
 
-        $primaryKeys = $fieldGenerator->getPrimaryKeys($table);
-        $isComposite = count($primaryKeys) > 1;
+        $insertGenerator =
+            new InsertGenerator($this->db);
 
-        $loadCode = $isComposite
-            ? 'return [];'
-            : <<<'PHP'
-$stmt = $this->db->prepare(
-    "SELECT * FROM {{table}} WHERE {{primaryKey}} = ?"
-);
+        $updateGenerator =
+            new UpdateGenerator($this->db);
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        $deleteGenerator =
+            new DeleteGenerator($this->db);
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $renderer =
+            new TemplateRenderer();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
-PHP;
-
-        $loadCode = str_replace(
-            ['{{table}}', '{{primaryKey}}'],
-            [$table, $fieldGenerator->getPrimaryKey($table)],
-            $loadCode
-        );
-
-        $deleteCall = $isComposite
-            ? '$this->delete(\'\', $data);'
-            : '$this->delete($id);';
-
-        $updateCheck = $isComposite
-            ? <<<'PHP'
-if (str_contains($action, 'update')) {
-    $this->update('', $data);
-
-    return [
-        'success' => true,
-        'message' => '{{entity}} aktualisiert'
-    ];
-}
-PHP
-            : <<<'PHP'
-if ($id !== '') {
-    $this->update($id, $data);
-
-    return [
-        'success' => true,
-        'message' => '{{entity}} aktualisiert'
-    ];
-}
-PHP;
-
-        $updateCheck = str_replace(
-            '{{entity}}',
-            $className,
-            $updateCheck
-        );
-
-        return (new TemplateRenderer())->render(
+        return $renderer->render(
             'CrudHandler.stub',
             [
                 'namespace' => $namespace,
-                'className' => $className . 'Handler',
+
+                'className' =>
+                    $className . 'Handler',
+
                 'table' => $table,
+
                 'entity' => $className,
 
                 'primaryKey' =>
-                    $fieldGenerator->getPrimaryKey($table),
+                    $fieldGenerator->getPrimaryKey(
+                        $table
+                    ),
 
                 'fieldAssignments' =>
-                    $fieldGenerator->generateAssignments($table),
+                    $fieldGenerator->generateAssignments(
+                        $table
+                    ),
 
                 'insertCode' =>
-                    $insertGenerator->generate($table),
+                    $insertGenerator->generate(
+                        $table
+                    ),
 
                 'updateCode' =>
-                    $updateGenerator->generate($table),
+                    $updateGenerator->generate(
+                        $table
+                    ),
+
+                'deleteCall' =>
+                    '$this->delete($id);',
 
                 'deleteCode' =>
-                    $deleteGenerator->generate($table),
+                    $deleteGenerator->generate(
+                        $table
+                    ),
 
-                'loadCode' => $loadCode,
-                'deleteCall' => $deleteCall,
-                'updateCheck' => $updateCheck,
+                'loadCode' =>
+                    $this->generateLoadCode(
+                        $table,
+                        $fieldGenerator->getPrimaryKey($table)
+                    ),
 
-                'saveIdSetup' => $isComposite
-                    ? '$id = \'\';'
-                    : '$id = $this->uuid();',
+                'saveIdSetup' =>
+                    '$id = $this->uuid();',
 
-                'saveReturn' => $isComposite
-                    ? "return '';"
-                    : 'return $id;',
+                'saveReturn' =>
+                    'return $id;',
             ]
         );
     }

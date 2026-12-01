@@ -10,10 +10,14 @@ use RuntimeException;
 final class GeneratorManager
 {
     private mysqli $db;
+    private array $validPageContexts;
 
-    public function __construct(mysqli $db)
-    {
+    public function __construct(
+        mysqli $db,
+        array $validPageContexts = []
+    ) {
         $this->db = $db;
+        $this->validPageContexts = $validPageContexts;
     }
 
     /**
@@ -43,7 +47,10 @@ final class GeneratorManager
          */
 
         if ($config['generate_page'] === true) {
-            $pageGenerator = new PageGenerator($this->db);
+            $pageGenerator = new PageGenerator(
+                $this->db,
+                $this->validPageContexts
+            );
 
             $pageResult = $pageGenerator->generate($config);
 
@@ -68,6 +75,16 @@ final class GeneratorManager
             }
 
             $results['page'] = $pageResult;
+
+            $config['navigation_translation_placeholder'] =
+                (string) ($pageResult['translation_placeholder'] ?? '');
+
+            if ($config['navigation_translation_placeholder'] === '') {
+                throw new RuntimeException(
+                    'GeneratorManager: PageGenerator hat keinen Translation-Placeholder zurückgegeben.'
+                );
+            }
+
         } else {
             /*
              * -----------------------------------------------------
@@ -128,6 +145,22 @@ final class GeneratorManager
             $results['page'] = $this->loadExistingPage(
                 $config['page_uuid']
             );
+
+            $navigationLookup = new NavigationGenerator($this->db);
+
+            $existingNavigation = $navigationLookup->loadNavigationForPage(
+                $config['page_uuid'],
+                (string) $config['context']
+            );
+
+            $config['navigation_translation_placeholder'] =
+                (string) ($existingNavigation['translation_key'] ?? '');
+
+            if ($config['navigation_translation_placeholder'] === '') {
+                throw new RuntimeException(
+                    'GeneratorManager: Bestehende Navigation hat keinen Translation-Key.'
+                );
+            }
         }
 
         /*
@@ -871,7 +904,6 @@ $formResult = $jsonFormGenerator->generate([
                 name,
                 required_permission_id,
                 page_css_id,
-                translation_key,
                 meta_title,
                 meta_description,
                 enabled,
@@ -937,11 +969,6 @@ $formResult = $jsonFormGenerator->generate([
             'page_css_id' =>
                 $row['page_css_id'] !== null
                     ? (string) $row['page_css_id']
-                    : null,
-
-            'translation_key' =>
-                $row['translation_key'] !== null
-                    ? (string) $row['translation_key']
                     : null,
 
             'meta_title' =>

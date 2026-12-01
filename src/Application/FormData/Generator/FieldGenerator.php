@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace CMS\Application\FormData\Generator;
@@ -8,30 +9,21 @@ use RuntimeException;
 
 final class FieldGenerator
 {
-    public function __construct(private mysqli $db) {}
-
-    public function getPrimaryKeys(string $table): array
-    {
-        $result = $this->db->query(
-            "SHOW KEYS FROM `{$table}` WHERE Key_name = 'PRIMARY'"
-        );
-
-        if (!$result) {
-            throw new RuntimeException($this->db->error);
-        }
-
-        $primaryKeys = [];
-
-        while ($row = $result->fetch_assoc()) {
-            $primaryKeys[] = $row['Column_name'];
-        }
-
-        return $primaryKeys;
-    }
+    public function __construct(
+        private mysqli $db
+    ) {}
 
     public function getPrimaryKey(string $table): string
     {
-        return $this->getPrimaryKeys($table)[0] ?? 'id';
+        $sql = "SHOW KEYS FROM `{$table}` WHERE Key_name = 'PRIMARY'";
+        $result = $this->db->query($sql);
+
+        if (!$result || $result->num_rows === 0) {
+            return 'id';
+        }
+
+        $row = $result->fetch_assoc();
+        return $row['Column_name'] ?? 'id';
     }
 
     public function getColumns(string $table): array
@@ -43,7 +35,6 @@ final class FieldGenerator
         }
 
         $columns = [];
-
         while ($column = $result->fetch_assoc()) {
             $columns[] = $column['Field'];
         }
@@ -54,22 +45,16 @@ final class FieldGenerator
     public function generateAssignments(string $table): string
     {
         $columns = $this->getColumns($table);
-        $primaryKeys = $this->getPrimaryKeys($table);
+        $primaryKey = $this->getPrimaryKey($table);
 
         $lines = [];
 
         foreach ($columns as $field) {
-            if (
-                (
-                    count($primaryKeys) === 1
-                    && in_array($field, $primaryKeys, true)
-                )
-                || in_array($field, ['created_at', 'updated_at'], true)
-            ) {
+            if (in_array($field, [$primaryKey, 'created_at', 'updated_at'], true)) {
                 continue;
             }
 
-            $lines[] = "'{$field}' => \$postData['{$table}__{$field}'] ?? '',";
+            $lines[] = "'{$field}' => \$postData['{$table}__{$field}'] ?? '' ,";
         }
 
         return implode(PHP_EOL . '            ', $lines);

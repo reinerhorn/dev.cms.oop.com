@@ -9,7 +9,7 @@ use CMS\Repository\Navigation\Navigation;
 use CMS\Core\Controller\Layout\HeaderController;
 use CMS\Core\Controller\Layout\FooterController;
 use CMS\Core\Controller\Layout\LanguageSelectorController;
- 
+
 
 /**
  * LayoutController
@@ -53,15 +53,15 @@ class LayoutController
         // ---------------------------------
         // RoleService (ZENTRAL)
         // ---------------------------------
-         $roleService = CMSApp::getRoleService();
+        $roleService = CMSApp::getRoleService();
         // ---------------------------------
         // Navigation (Rolle + Context + Permission)
         // ---------------------------------
-        $navigationContext = Navigation::resolveContext(
-            $db,
-            $this->context,
-            $this->navId
-        );
+    
+        $navigationContext = $this->context === 'backend'
+            ? $audience
+            : $this->context;
+
 
         $navigationRepo = new Navigation(
             $db,
@@ -120,5 +120,4 @@ class LayoutController
         // Prefix vor dem ersten "-"
         return explode('-', $this->roleId, 2)[0];
     }
-
 }

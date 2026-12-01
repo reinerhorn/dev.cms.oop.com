@@ -57,22 +57,23 @@ final class JsonFormGenerator
          * FORM TYPE
          * ---------------------------------------------------------
          */
-        $formHandler = trim(
+        $formType = trim(
             (string) (
-                $config['form_handler'] ?? 'formular'
+                $config['form_type']
+                ?? 'entry'
             )
         );
 
         if (
             !in_array(
-                $formHandler,
-                ['entry', 'formular'],
+                $formType,
+                ['entry', 'simple'],
                 true
             )
         ) {
             throw new InvalidArgumentException(
-                'JsonFormGenerator: Ungültiger Form-Handler: ' .
-                $formHandler
+                'JsonFormGenerator: Ungültiger Formulartyp: ' .
+                $formType
             );
         }
 
@@ -139,10 +140,7 @@ final class JsonFormGenerator
          */
         $fields = [];
 
-        if (
-            $formHandler === 'entry'
-            && count($this->detectPrimaryKey($table)) === 1
-        ) {
+        if ($formType === 'entry') {
             $fields[] = [
                 'name' => $table . '_load_id',
                 'db' => [
@@ -152,7 +150,7 @@ final class JsonFormGenerator
                     'type' => 'select',
                     'options_source' => [
                         'table' => $table,
-                        'value_field' => $this->detectPrimaryKey($table)[0] ?? 'id',
+                        'value_field' => $this->detectPrimaryKey($table),
                         'label_field' => $this->detectLabelField($table)
                     ]
                 ],
@@ -163,7 +161,10 @@ final class JsonFormGenerator
         }
 
         foreach ($columns as $column) {
-            $field = $this->buildField($column, $table);
+            $field = $this->buildField(
+                $column,
+                $formType
+            );
 
             if ($field === null) {
                 continue;
@@ -188,26 +189,16 @@ final class JsonFormGenerator
          * There is intentionally NO button here.
          */
         $formConfig = [
-            'form_id'      => $formId,
-            'form_handler' => $formHandler,
-            'method'       => 'POST',
-            'fields'       => $fields,
+            'form_id' => $formId,
+            'method' => 'POST',
+            'fields' => $fields,
         ];
 
-        if ($formHandler === 'entry') {
-            $primaryKeys = $this->detectPrimaryKey($table);
-
-            $primaryKey = count($primaryKeys) === 1
-                ? $primaryKeys[0]
-                : $primaryKeys;
-
+        if ($formType === 'entry') {
             $formConfig['entity'] = [
-                'table'       => $table,
-                'primary_key' => $primaryKey,
-                'handler'     => $config['handler'],
+                'table' => $table,
+                'primary_key' => $this->detectPrimaryKey($table),
             ];
-        } else {
-            $formConfig['handler'] = $config['handler'];
         }
 
         /*
@@ -266,6 +257,7 @@ final class JsonFormGenerator
          * duplicate p_content_formular rows.
          */
         $contentUuid = $this->storeForm(
+            $formType,
             $headline,
             $configJson
         );
@@ -274,7 +266,10 @@ final class JsonFormGenerator
          * Store the external default buttons for normal forms.
          * Login and register are handled separately.
          */
-        $this->storeFormButtons($formId);
+        $this->storeFormButtons(
+            $formId,
+            $formType
+        );
 
         error_log(
             'JSON FORM GENERATOR CONTENT UUID: ' .
@@ -297,15 +292,20 @@ final class JsonFormGenerator
              * Logical form ID.
              */
             'form_id' => $formId,
+
             'table' => $table,
+            'form_type' => $formType,
             'save_key' => $saveKey,
 
             /*
              * Useful for page_config generation later.
              */
             'plugin_content_uuid' => $contentUuid,
+
             'field_count' => count($fields),
+
             'config_json' => $configJson,
+
             'fields' => $fields,
         ];
     }
@@ -408,7 +408,9 @@ final class JsonFormGenerator
 
         if (!$stmt->execute()) {
             $error = $stmt->error;
+
             $stmt->close();
+
             throw new RuntimeException(
                 'JsonFormGenerator: Spaltenabfrage fehlgeschlagen: ' .
                 $error
@@ -419,7 +421,9 @@ final class JsonFormGenerator
 
         if (!$result) {
             $error = $stmt->error;
+
             $stmt->close();
+
             throw new RuntimeException(
                 'JsonFormGenerator: Result der Spaltenabfrage konnte nicht gelesen werden: ' .
                 $error
@@ -443,7 +447,7 @@ final class JsonFormGenerator
      */
     private function buildField(
         array $column,
-        string $table
+        string $formType
     ): ?array {
         $name = trim(
             (string) (
@@ -555,7 +559,6 @@ final class JsonFormGenerator
          * ---------------------------------------------------------
          */
         $uiType = $this->determineUiType(
-            $name,
             $dataType,
             $columnType
         );
@@ -602,11 +605,6 @@ final class JsonFormGenerator
         $uiDefinition = [
             'type' => $uiType,
         ];
-
-        $relation = $this->detectForeignKeyRelation(
-            $table,
-            $name
-        );
 
         /*
          * ENUM values become select options.
@@ -662,26 +660,20 @@ final class JsonFormGenerator
 
         /*
          * ---------------------------------------------------------
-         * FOREIGN-KEY COLUMNS USE ONE SELECT FIELD
+         * FIELD
          * ---------------------------------------------------------
          */
-        if ($relation !== null) {
-            $uiDefinition['type'] = 'select';
-            $uiDefinition['options_source'] = [
-                'table' => $relation['table'],
-                'value_field' => $relation['value_field'],
-                'label_field' => $this->detectLabelField(
-                    $relation['table']
-                ),
-            ];
-        }
-
         return [
             'name' => $name,
+
             'db' => $dbDefinition,
+
             'ui' => $uiDefinition,
+
             'label' => [
-                'text' => $this->columnToLabel($name),
+                'text' => $this->columnToLabel(
+                    $name
+                ),
             ],
         ];
     }
@@ -690,14 +682,9 @@ final class JsonFormGenerator
      * Determine the frontend UI type from the SQL type.
      */
     private function determineUiType(
-        string $name,
         string $dataType,
         string $columnType
     ): string {
-        if (strtolower($name) === 'idx') {
-            return 'number';
-        }
-
         /*
          * Boolean-like columns.
          */
@@ -807,86 +794,24 @@ final class JsonFormGenerator
         return 'text';
     }
 
-    private function detectForeignKeyRelation(
-        string $table,
-        string $column
-    ): ?array {
-        $sql = "
-            SELECT REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
-            FROM information_schema.KEY_COLUMN_USAGE
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = ?
-              AND COLUMN_NAME = ?
-              AND REFERENCED_TABLE_NAME IS NOT NULL
-            LIMIT 1
-        ";
-
-        $stmt = $this->db->prepare($sql);
-
-        if (!$stmt) {
-            throw new RuntimeException(
-                'FOREIGN KEY DETECTOR PREPARE ERROR: ' . $this->db->error
-            );
-        }
-
-        $stmt->bind_param('ss', $table, $column);
-
-        if (!$stmt->execute()) {
-            $error = $stmt->error;
-            $stmt->close();
-            throw new RuntimeException(
-                'FOREIGN KEY DETECTOR EXECUTE ERROR: ' . $error
-            );
-        }
-
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc() ?: null;
-        $result->free();
-        $stmt->close();
-
-        if ($row === null) {
-            return null;
-        }
-
-        return [
-            'table' => $row['REFERENCED_TABLE_NAME'],
-            'value_field' => $row['REFERENCED_COLUMN_NAME'],
-        ];
-    }
-
-    private function detectPrimaryKey(string $table): array
+    private function detectPrimaryKey(string $table): string
     {
-        $sql = "
-            SELECT COLUMN_NAME
-            FROM information_schema.KEY_COLUMN_USAGE
-            WHERE TABLE_SCHEMA = DATABASE()
-              AND TABLE_NAME = ?
-              AND CONSTRAINT_NAME = 'PRIMARY'
-            ORDER BY ORDINAL_POSITION
-        ";
+        $sql = "SHOW COLUMNS FROM `{$table}`";
+        $result = $this->db->query($sql);
 
-        $stmt = $this->db->prepare($sql);
-
-        if (!$stmt) {
-            throw new RuntimeException(
-                'PRIMARY KEY DETECTOR PREPARE ERROR: ' . $this->db->error
+        if (!$result) {
+            throw new \RuntimeException(
+                'PRIMARY KEY DETECTOR SQL ERROR: ' . $this->db->error
             );
         }
-
-        $stmt->bind_param('s', $table);
-        $stmt->execute();
-
-        $result = $stmt->get_result();
-        $keys = [];
 
         while ($row = $result->fetch_assoc()) {
-            $keys[] = $row['COLUMN_NAME'];
+            if (($row['Key'] ?? '') === 'PRI') {
+                return $row['Field'];
+            }
         }
 
-        $result->free();
-        $stmt->close();
-
-        return $keys;
+        return 'id';
     }
 
     private function detectLabelField(string $table): string
@@ -895,7 +820,7 @@ final class JsonFormGenerator
         $result = $this->db->query($sql);
 
         if (!$result) {
-            throw new RuntimeException(
+            throw new \RuntimeException(
                 'LABEL DETECTOR SQL ERROR: ' . $this->db->error
             );
         }
@@ -920,7 +845,7 @@ final class JsonFormGenerator
             }
         }
 
-        return $this->detectPrimaryKey($table)[0] ?? 'id';
+        return $this->detectPrimaryKey($table);
     }
 
     /**
@@ -1090,6 +1015,7 @@ final class JsonFormGenerator
      * Store generated form in p_content_formular.
      */
     private function storeForm(
+        string $formType,
         string $headline,
         string $configJson
     ): string {
@@ -1099,7 +1025,8 @@ final class JsonFormGenerator
          * ---------------------------------------------------------
          *
          * A generated form is identified by:
-         * 
+         *
+         *   form_type
          *   form_id
          *   complete config_json
          *
@@ -1120,12 +1047,14 @@ final class JsonFormGenerator
         }
 
         $sqlExisting = "
-        SELECT id
+            SELECT id
             FROM p_content_formular
-        WHERE JSON_UNQUOTE(
-        JSON_EXTRACT(config_json, '$.form_id')
-        ) = ?
-        LIMIT 1 ";
+            WHERE JSON_UNQUOTE(
+                JSON_EXTRACT(config_json, '$.form_id')
+            ) = ?
+              AND config_json = ?
+            LIMIT 1
+        ";
 
         $stmtExisting = $this->db->prepare(
             $sqlExisting
@@ -1139,8 +1068,9 @@ final class JsonFormGenerator
         }
 
         $stmtExisting->bind_param(
-            's',
-            $formId
+            'ss',
+            $formId,
+            $configJson
         );
 
         if (!$stmtExisting->execute()) {
@@ -1160,35 +1090,6 @@ final class JsonFormGenerator
             $existingUuid = (string) $row['id'];
 
             $stmtExisting->close();
-
-            $update = $this->db->prepare("
-                UPDATE p_content_formular
-                SET headline = ?, config_json = ?
-                WHERE id = ?
-            ");
-
-            if (!$update) {
-                throw new RuntimeException(
-                    'UPDATE konnte nicht vorbereitet werden: '
-                    . $this->db->error
-                );
-            }
-
-            $update->bind_param(
-                'sss',
-                $headline,
-                $configJson,
-                $existingUuid
-            );
-
-            if (!$update->execute()) {
-                throw new RuntimeException(
-                    'Formular konnte nicht aktualisiert werden: '
-                    . $update->error
-                );
-            }
-
-            $update->close();
 
             return $existingUuid;
         }
@@ -1216,7 +1117,12 @@ final class JsonFormGenerator
                 fk_language_id
             )
             VALUES
-            ( ?, ?, ?, ? )
+            (
+                ?,
+                ?,
+                ?,
+                ?
+            )
         ";
 
         $stmt = $this->db->prepare(
@@ -1230,6 +1136,9 @@ final class JsonFormGenerator
             );
         }
 
+        /*
+         * The actual form definition lives in config_json.
+         */
         $languageId = null;
 
         $stmt->bind_param(
@@ -1263,8 +1172,26 @@ final class JsonFormGenerator
      * therefore do not receive the normal form buttons.
      */
     private function storeFormButtons(
-        string $formId
+        string $formId,
+        string $formType
     ): void {
+        /*
+         * Login and register use their own external buttons.
+         */
+        if (
+            in_array(
+                strtolower($formType),
+                [
+                    'login',
+                    'register',
+                    'auth_login',
+                    'auth_register',
+                ],
+                true
+            )
+        ) {
+            return;
+        }
 
         $buttons = [
             [
@@ -1335,7 +1262,12 @@ final class JsonFormGenerator
                     sort_order
                 )
                 VALUES
-                ( ?, ?, ?, ?)
+                (
+                    ?,
+                    ?,
+                    ?,
+                    ?
+                )
             ";
 
             $stmtInsert = $this->db->prepare($sqlInsert);

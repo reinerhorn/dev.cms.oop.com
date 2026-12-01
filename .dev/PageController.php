@@ -75,8 +75,8 @@ class PageController
         }
 
         $pageId = $row['page_uuid'];
-        $area   = ($row['context'] === 'backend') ? 'backend' : 'frontend';
-        $navId  = $row['nav_id'] ?: 'generalNav';
+      /* $area   = ($row['context'] === 'backend') ? 'backend' : 'frontend';
+        $navId  = $row['nav_id'] ?: 'generalNav'; */
 
         // 2) Delegation – ALLE Guards passieren dort
         error_log('PAGE CONTROLLER: ' . $pageId);

@@ -39,14 +39,11 @@
 #generalNav .nav-title {
     display: inline-flex;
     align-items: center;
-
     padding: 8px 14px;
     line-height: 30px;
     font-size: 15px;
-
     color: var(--normalcolorwhite);
     text-decoration: none;
-
     background-color: rgb(6, 6, 6);
     transition: all 0.25s ease;
     cursor: pointer;
@@ -67,18 +64,19 @@
 #generalNav .dropdown-toggle {
     display: inline-flex;
     align-items: center;
-}
+} 
 
 /* Pfeil anzeigen */
+
 #generalNav .dropdown-toggle::after {
-    content: "▼";
+    /*content: "▼"; */
     margin-left: 6px;
     font-size: 10px;
     transition: transform 0.2s ease;
 }
 
 /* Pfeil dreht sich beim Hover */
-#generalNav .nav-item:hover > .dropdown-toggle::after {
+ #generalNav .nav-item:hover > .dropdown-toggle::after {
     transform: rotate(180deg);
 }
 
@@ -116,3 +114,39 @@
     color: var(--normalcolorblack);
 }
 
+/* =====================================================
+   DROPDOWN TITEL UND BUTTON – GENERAL NAV
+   ===================================================== */
+
+#generalNav .nav-item.has-dropdown {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0px;
+}
+
+#generalNav .nav-item.has-dropdown > .nav-title {
+    flex: 0 0 auto;
+}
+
+#generalNav .nav-item.has-dropdown > .nav-dropdown-toggle {
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    line-height: normal;
+    border: none;
+    background: rgb(6, 6, 6);
+    color: var(--normalcolorwhite);
+    cursor: pointer;
+}
+
+#generalNav .nav-item.has-dropdown > .nav-dropdown-toggle:hover {
+    background-color: var(--gold);
+    color: var(--normalcolorblack);
+}
