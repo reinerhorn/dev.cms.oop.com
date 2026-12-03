@@ -146,21 +146,8 @@ final class GeneratorManager
                 $config['page_uuid']
             );
 
-            $navigationLookup = new NavigationGenerator($this->db);
-
-            $existingNavigation = $navigationLookup->loadNavigationForPage(
-                $config['page_uuid'],
-                (string) $config['context']
-            );
-
-            $config['navigation_translation_placeholder'] =
-                (string) ($existingNavigation['translation_key'] ?? '');
-
-            if ($config['navigation_translation_placeholder'] === '') {
-                throw new RuntimeException(
-                    'GeneratorManager: Bestehende Navigation hat keinen Translation-Key.'
-                );
-            }
+            // Navigation wird anschließend durch NavigationGenerator geprüft.
+            // Falls sie fehlt, wird sie dort neu angelegt.
         }
 
         /*

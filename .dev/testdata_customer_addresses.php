@@ -7,7 +7,7 @@ require_once $_SERVER['DOCUMENT_ROOT']."/class/shop/CustomerManager.php";
 #require_once __DIR__ . '/../../shop/CustomerManager.php';
 
 // DB-Verbindung holen
-$mysqli = getDbConnection();
+$mysqli = \getDbConnection();
 
 // CustomerManager-Instanz erstellen
 $customerManager = new CustomerManager($mysqli);

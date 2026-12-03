@@ -928,6 +928,7 @@ final class NavigationGenerator
         }
 
         $stmt->close();
+        
     }
 
     /**
@@ -973,7 +974,6 @@ final class NavigationGenerator
             );
         }
 
-        $helpText = '';
 
         $stmt->bind_param(
             'ssssssiissss',
@@ -1002,6 +1002,15 @@ final class NavigationGenerator
         }
 
         $stmt->close();
+
+        error_log(
+            'NAVIGATION INSERT RESULT: '
+            .json_encode([
+                'pageUuid' => $pageUuid,
+                'contextId' => $contextId,
+                'affectedRows' => $this->db->affected_rows,
+            ])
+        );
     }
 
     /**
