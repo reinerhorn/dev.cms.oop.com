@@ -4,7 +4,7 @@ declare(strict_types=1);
 use CMS\Core\Service\NavigationOrderService;
 use CMS\Config\DatabaseConnection;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__.'/../../vendor/autoload.php';
 
 header('Content-Type: application/json');
 
@@ -16,15 +16,15 @@ header('Content-Type: application/json');
  * position      = (optional) Zielposition bei move_to_position
  */
 
-$action    = $_POST['action']    ?? null;
-$navUuid   = $_POST['nav_uuid']  ?? null;
-$parentId  = $_POST['parent_id'] ?? null;
-$position  = isset($_POST['position']) ? (int)$_POST['position'] : null;
+$action = $_POST['action'] ?? null;
+$navUuid = $_POST['nav_uuid'] ?? null;
+$parentId = $_POST['parent_id'] ?? null;
+$position = isset($_POST['position']) ? (int) $_POST['position'] : null;
 
-if (!$action || !$navUuid) {
+if (! $action || ! $navUuid) {
     http_response_code(400);
     echo json_encode([
-        'status'  => 'error',
+        'status' => 'error',
         'message' => 'action oder nav_uuid fehlt'
     ]);
     exit;
@@ -53,7 +53,7 @@ try {
             break;
 
         default:
-            throw new RuntimeException('Unbekannte Aktion: ' . $action);
+            throw new RuntimeException('Unbekannte Aktion: '.$action);
     }
 
     echo json_encode([
@@ -63,7 +63,7 @@ try {
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode([
-        'status'  => 'error',
+        'status' => 'error',
         'message' => $e->getMessage()
     ]);
 }

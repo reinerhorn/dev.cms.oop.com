@@ -31,11 +31,11 @@ final class UpdateGenerator
             "SHOW COLUMNS FROM `{$table}`"
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException(
-                'Spalten von Tabelle "' .
-                $table .
-                '" konnten nicht gelesen werden: ' .
+                'Spalten von Tabelle "'.
+                $table.
+                '" konnten nicht gelesen werden: '.
                 $this->db->error
             );
         }
@@ -93,7 +93,7 @@ final class UpdateGenerator
                 $this->fieldToVariable($field);
 
             $variable =
-                '$' . $variableName;
+                '$'.$variableName;
 
             /*
              * SQL SET-Klausel.
@@ -109,7 +109,7 @@ final class UpdateGenerator
              * $user_id = $data['user_id'] ?? '';
              */
             $variables[] =
-                $variable .
+                $variable.
                 " = \$data['{$field}'] ?? '';";
 
             /*
@@ -123,8 +123,8 @@ final class UpdateGenerator
 
         if ($assignments === []) {
             throw new RuntimeException(
-                'Keine aktualisierbaren Felder für Tabelle "' .
-                $table .
+                'Keine aktualisierbaren Felder für Tabelle "'.
+                $table.
                 '" gefunden.'
             );
         }
@@ -223,7 +223,7 @@ PHP;
 
         if ($variable === '') {
             throw new RuntimeException(
-                'Ungültiger Feldname für PHP-Variable: ' .
+                'Ungültiger Feldname für PHP-Variable: '.
                 $field
             );
         }
@@ -237,7 +237,7 @@ PHP;
             && ctype_digit($variable[0])
         ) {
             $variable =
-                'field_' .
+                'field_'.
                 $variable;
         }
 

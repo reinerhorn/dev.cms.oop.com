@@ -17,11 +17,11 @@ final class FormConfigProcessor
         $config = json_decode($json, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
-            error_log('FORM CONFIG JSON ERROR: ' . json_last_error_msg());
+            error_log('FORM CONFIG JSON ERROR: '.json_last_error_msg());
             return [];
         }
 
-        if (!is_array($config)) {
+        if (! is_array($config)) {
             return [];
         }
 
@@ -30,20 +30,20 @@ final class FormConfigProcessor
 
     public static function normalize(array $config): array
     {
-        if (!isset($config['fields']) || !is_array($config['fields'])) {
+        if (! isset($config['fields']) || ! is_array($config['fields'])) {
             $config['fields'] = [];
         }
 
         $fields = [];
 
         foreach ($config['fields'] as $field) {
-            if (!is_array($field)) {
+            if (! is_array($field)) {
                 continue;
             }
 
             if (
-                !isset($field['name'])
-                || !is_string($field['name'])
+                ! isset($field['name'])
+                || ! is_string($field['name'])
                 || trim($field['name']) === ''
             ) {
                 continue;
@@ -118,9 +118,9 @@ final class FormConfigProcessor
                  LIMIT 1'
             );
 
-            if (!$stmt) {
+            if (! $stmt) {
                 error_log(
-                    'CURRENT NAVIGATION PREPARE ERROR: ' . $db->error
+                    'CURRENT NAVIGATION PREPARE ERROR: '.$db->error
                 );
             } else {
                 $stmt->bind_param(
@@ -140,7 +140,7 @@ final class FormConfigProcessor
                     $result->free();
                 } else {
                     error_log(
-                        'CURRENT NAVIGATION EXECUTE ERROR: ' . $stmt->error
+                        'CURRENT NAVIGATION EXECUTE ERROR: '.$stmt->error
                     );
                 }
 
@@ -154,7 +154,7 @@ final class FormConfigProcessor
             }
             $source = $field['ui']['options_source'] ?? null;
 
-            if (!is_array($source)) {
+            if (! is_array($source)) {
                 continue;
             }
 
@@ -199,9 +199,9 @@ final class FormConfigProcessor
                 $labelField = $source['label_field'] ?? 'label';
 
                 if (
-                    !self::validIdentifier($table)
-                    || !self::validIdentifier($valueField)
-                    || !self::validIdentifier($labelField)
+                    ! self::validIdentifier($table)
+                    || ! self::validIdentifier($valueField)
+                    || ! self::validIdentifier($labelField)
                 ) {
                     continue;
                 }
@@ -214,11 +214,11 @@ final class FormConfigProcessor
                     $languageValue = $source['label_language_value'] ?? null;
 
                     if (
-                        !self::validIdentifier($labelTable)
-                        || !self::validIdentifier($lookupField)
-                        || !self::validIdentifier($labelValueField)
-                        || !self::validIdentifier($languageField)
-                        || !is_string($languageValue)
+                        ! self::validIdentifier($labelTable)
+                        || ! self::validIdentifier($lookupField)
+                        || ! self::validIdentifier($labelValueField)
+                        || ! self::validIdentifier($languageField)
+                        || ! is_string($languageValue)
                     ) {
                         continue;
                     }
@@ -264,7 +264,7 @@ final class FormConfigProcessor
                         $where = [];
 
                         foreach ($filter as $column => $filterValue) {
-                            if (!self::validIdentifier($column)) {
+                            if (! self::validIdentifier($column)) {
                                 continue;
                             }
 
@@ -278,23 +278,23 @@ final class FormConfigProcessor
                             $languageField
                         );
 
-                        $sql .= ' WHERE ' . implode(' AND ', $where);
+                        $sql .= ' WHERE '.implode(' AND ', $where);
                         $sql .= ' ORDER BY label';
 
                         $stmt = $db->prepare($sql);
 
-                        if (!$stmt) {
+                        if (! $stmt) {
                             error_log(
-                                'FORM CONFIG OPTIONS PREPARE ERROR: ' . $db->error
+                                'FORM CONFIG OPTIONS PREPARE ERROR: '.$db->error
                             );
                             continue;
                         }
 
                         $stmt->bind_param('s', $languageValue);
 
-                        if (!$stmt->execute()) {
+                        if (! $stmt->execute()) {
                             error_log(
-                                'FORM CONFIG OPTIONS EXECUTE ERROR: ' . $stmt->error
+                                'FORM CONFIG OPTIONS EXECUTE ERROR: '.$stmt->error
                             );
                             $stmt->close();
                             continue;
@@ -405,9 +405,9 @@ final class FormConfigProcessor
 
         $stmt = $db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             error_log(
-                'NAVIGATION CONTAINER PREPARE ERROR: ' . $db->error
+                'NAVIGATION CONTAINER PREPARE ERROR: '.$db->error
             );
             return [];
         }
@@ -417,9 +417,9 @@ final class FormConfigProcessor
             $language
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             error_log(
-                'NAVIGATION CONTAINER EXECUTE ERROR: ' . $stmt->error
+                'NAVIGATION CONTAINER EXECUTE ERROR: '.$stmt->error
             );
             $stmt->close();
             return [];
@@ -446,13 +446,13 @@ final class FormConfigProcessor
         $options = [];
         $result = $db->query('SHOW TABLES');
 
-        if (!$result) {
-            error_log('FORM CONFIG SHOW TABLES ERROR: ' . $db->error);
+        if (! $result) {
+            error_log('FORM CONFIG SHOW TABLES ERROR: '.$db->error);
             return $options;
         }
 
         while ($row = $result->fetch_array(MYSQLI_NUM)) {
-            $name = (string)($row[0] ?? '');
+            $name = (string) ($row[0] ?? '');
 
             if ($name !== '') {
                 $options[] = [
@@ -472,8 +472,8 @@ final class FormConfigProcessor
         $options = [];
         $result = $db->query($sql);
 
-        if (!$result) {
-            error_log('FORM CONFIG OPTIONS QUERY ERROR: ' . $db->error);
+        if (! $result) {
+            error_log('FORM CONFIG OPTIONS QUERY ERROR: '.$db->error);
             return $options;
         }
 

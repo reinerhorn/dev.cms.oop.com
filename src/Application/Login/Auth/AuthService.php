@@ -48,7 +48,7 @@ class AuthService
 
         error_log('SESSION DATA WRITTEN');
 
-        if (!headers_sent()) {
+        if (! headers_sent()) {
             session_regenerate_id(true);
             error_log('SESSION REGENERATED');
         } else {
@@ -91,7 +91,7 @@ class AuthService
 
     public function requireLogin(): void
     {
-        if (!$this->isLoggedIn()) {
+        if (! $this->isLoggedIn()) {
             throw new RuntimeException('Login erforderlich');
         }
     }
@@ -100,7 +100,7 @@ class AuthService
     {
         $this->requireLogin();
 
-        if (!$this->hasPermission($permissionId)) {
+        if (! $this->hasPermission($permissionId)) {
             throw new RuntimeException('Keine Berechtigung');
         }
     }
@@ -158,7 +158,7 @@ class AuthService
     {
         $roleId = $this->getRoleId();
 
-        if (!$roleId || $roleId === 'guest-role-000') {
+        if (! $roleId || $roleId === 'guest-role-000') {
             return 'public';
         }
 

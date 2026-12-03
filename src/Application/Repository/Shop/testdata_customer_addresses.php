@@ -1,8 +1,8 @@
 <?php
 namespace CMS\Application\Repository\Shop;
 
-require_once $_SERVER['DOCUMENT_ROOT'] . "/config/config.inc.php";
-require_once $_SERVER['DOCUMENT_ROOT'] . "/class/shop/CustomerManager.php";
+require_once $_SERVER['DOCUMENT_ROOT']."/config/config.inc.php";
+require_once $_SERVER['DOCUMENT_ROOT']."/class/shop/CustomerManager.php";
 #require_once __DIR__ . '/../../config/config.inc.php'; // Pfad zur zentralen Config
 #require_once __DIR__ . '/../../shop/CustomerManager.php';
 
@@ -51,7 +51,7 @@ try {
         echo "Keine Adressen gefunden.\n";
     } else {
         foreach ($addresses as $address) {
-            echo strtoupper($address['type']) . ":\n";
+            echo strtoupper($address['type']).":\n";
             echo "  Straße: {$address['street']}\n";
             echo "  Stadt: {$address['city']}\n";
             echo "  PLZ: {$address['postal_code']}\n";
@@ -62,5 +62,5 @@ try {
     echo "\n=== Test abgeschlossen ===\n";
 
 } catch (Exception $e) {
-    echo "Fehler: " . $e->getMessage() . "\n";
+    echo "Fehler: ".$e->getMessage()."\n";
 }

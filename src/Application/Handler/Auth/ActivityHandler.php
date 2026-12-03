@@ -26,10 +26,10 @@ final class ActivityHandler
         $csrfSession = $_SESSION['_csrf'] ?? '';
 
         if (
-            !is_string($csrfPost)
-            || !is_string($csrfSession)
+            ! is_string($csrfPost)
+            || ! is_string($csrfSession)
             || $csrfPost === ''
-            || !hash_equals($csrfSession, $csrfPost)
+            || ! hash_equals($csrfSession, $csrfPost)
         ) {
             http_response_code(403);
 

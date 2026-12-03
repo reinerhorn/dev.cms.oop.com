@@ -1,8 +1,8 @@
 <?php
 namespace CMS\Application\Repository\Shop;
 
-require_once $_SERVER['DOCUMENT_ROOT'] . "/config/config.inc.php";
-require_once __DIR__ . '/CheckoutService.php';
+require_once $_SERVER['DOCUMENT_ROOT']."/config/config.inc.php";
+require_once __DIR__.'/CheckoutService.php';
 
 // DB Verbindung
 $db = CMSApp::getDb();
@@ -30,7 +30,7 @@ $cartItems = [
     ]
 ];
 // Bestand vor Checkout sicherstellen
-require_once __DIR__ . '/StockManager.php';
+require_once __DIR__.'/StockManager.php';
 $stockManager = new StockManager($db);
 
 foreach ($cartItems as $item) {
@@ -45,8 +45,8 @@ foreach ($cartItems as $item) {
     }
 }
 
-$productIds = array_map(function($item) use ($db) {
-    return "'" . $db->real_escape_string($item['product_id']) . "'";
+$productIds = array_map(function ($item) use ($db) {
+    return "'".$db->real_escape_string($item['product_id'])."'";
 }, $cartItems);
 $productIdsList = implode(",", $productIds);
 
@@ -66,7 +66,7 @@ $query = "
 ";
 
 $stmt = $db->prepare($query);
-$types = str_repeat('s', count($productIds)) . 's';
+$types = str_repeat('s', count($productIds)).'s';
 $params = array_merge($productIds, [$timeLimit]);
 $stmt->bind_param($types, ...$params);
 $stmt->execute();
@@ -107,7 +107,7 @@ try {
         $cartItems,
         $billingAddress,
         $shippingAddress,
-        (float)$paymentAmount,
+        (float) $paymentAmount,
         $paymentMethod
     );
 
@@ -125,7 +125,7 @@ try {
     $stmt->execute();
     $orderData = $stmt->get_result()->fetch_assoc();
     $stmt->close();
-    echo "Bestelldaten: " . print_r($orderData, true) . "\n";
+    echo "Bestelldaten: ".print_r($orderData, true)."\n";
 
     // Order-Items
     $stmt = $db->prepare("SELECT * FROM order_items WHERE order_id = ?");
@@ -173,8 +173,8 @@ try {
     }
 
 } catch (Exception $e) {
-    echo "Fehler beim Checkout: " . $e->getMessage() . "\n";
-    echo $e->getTraceAsString() . "\n";
+    echo "Fehler beim Checkout: ".$e->getMessage()."\n";
+    echo $e->getTraceAsString()."\n";
 }
 
 echo "=== Test abgeschlossen ===\n";
@@ -189,5 +189,5 @@ $summary = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 echo "--- Bestellübersicht ---\n";
-echo "Anzahl Bestellungen: {$summary['total_orders']} | Gesamtumsatz: " . number_format((float)$summary['total_amount'], 2) . " EUR\n";
+echo "Anzahl Bestellungen: {$summary['total_orders']} | Gesamtumsatz: ".number_format((float) $summary['total_amount'], 2)." EUR\n";
 echo "---\n";

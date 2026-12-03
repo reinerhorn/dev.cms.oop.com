@@ -125,7 +125,7 @@ final class PageConfigGenerator
 
             foreach ($expected as $field => $expectedValue) {
                 $currentValue =
-                    (string)
+                    (string) 
                     ($existingPageConfig[$field] ?? '');
 
                 if ($currentValue !== (string) $expectedValue) {
@@ -148,10 +148,10 @@ final class PageConfigGenerator
                         $stmt =
                             $this->db->prepare($sql);
 
-                        if (!$stmt) {
+                        if (! $stmt) {
                             throw new RuntimeException(
                                 'PageConfigGenerator: Prepare UPDATE fehlgeschlagen: '
-                                . $this->db->error
+                                .$this->db->error
                             );
                         }
 
@@ -161,15 +161,15 @@ final class PageConfigGenerator
                             $existingPageConfig['page_config_uuid']
                         );
 
-                        if (!$stmt->execute()) {
+                        if (! $stmt->execute()) {
                             $error = $stmt->error;
                             $stmt->close();
 
                             throw new RuntimeException(
                                 'PageConfigGenerator: UPDATE für '
-                                . $field
-                                . ' fehlgeschlagen: '
-                                . $error
+                                .$field
+                                .' fehlgeschlagen: '
+                                .$error
                             );
                         }
 
@@ -193,8 +193,8 @@ final class PageConfigGenerator
 
                 'message' =>
                     $updates === []
-                        ? 'Page-Config ist bereits synchron.'
-                        : 'Page-Config wurde synchronisiert.',
+                    ? 'Page-Config ist bereits synchron.'
+                    : 'Page-Config wurde synchronisiert.',
 
                 'page_config_uuid' =>
                     $existingPageConfig['page_config_uuid'],
@@ -290,10 +290,10 @@ final class PageConfigGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageConfigGenerator: Prepare Page-Abfrage fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -302,13 +302,13 @@ final class PageConfigGenerator
             $pageUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'PageConfigGenerator: Page-Abfrage fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -368,10 +368,10 @@ final class PageConfigGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageConfigGenerator: Prepare Page-Config-Abfrage fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -381,13 +381,13 @@ final class PageConfigGenerator
             $pluginContentUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'PageConfigGenerator: Page-Config-Abfrage fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -448,10 +448,10 @@ final class PageConfigGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageConfigGenerator: Prepare Index-Abfrage fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -460,13 +460,13 @@ final class PageConfigGenerator
             $pageUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'PageConfigGenerator: Index-Abfrage fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -515,10 +515,10 @@ final class PageConfigGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageConfigGenerator: Prepare Insert fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -533,13 +533,13 @@ final class PageConfigGenerator
             $contentLabel
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'PageConfigGenerator: page_config konnte nicht angelegt werden: '
-                . $error
+                .$error
             );
         }
 

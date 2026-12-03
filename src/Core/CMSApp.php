@@ -29,17 +29,17 @@ class CMSApp
         $__cmsapp_start = microtime(true);
         error_log('>>> CMSAPP [0.000] START');
 
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] BEFORE ENVLOADER');
-        EnvLoader::load(dirname(__DIR__, 2) . '/.env');
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] AFTER ENVLOADER');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] BEFORE ENVLOADER');
+        EnvLoader::load(dirname(__DIR__, 2).'/.env');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] AFTER ENVLOADER');
 
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] BEFORE SESSION_START');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] BEFORE SESSION_START');
 
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
 
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] AFTER SESSION_START');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] AFTER SESSION_START');
 
         // =========================================
         // SESSION TIMEOUT: 15 Minuten Inaktivität
@@ -47,7 +47,7 @@ class CMSApp
 
         $idleTimeout = 900;
 
-        if (!empty($_SESSION['user_id'])) {
+        if (! empty($_SESSION['user_id'])) {
 
             $lastActivity = (int) (
                 $_SESSION['last_activity'] ?? time()
@@ -79,7 +79,7 @@ class CMSApp
                 session_destroy();
 
                 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-                header('Location: /' . $language . '/login');
+                header('Location: /'.$language.'/login');
                 exit;
             }
 
@@ -94,16 +94,16 @@ class CMSApp
         }
 
         self::$language = $_SESSION['language'] ?? 'de';
-        error_log('CMSApp LANGUAGE: ' . self::$language);
+        error_log('CMSApp LANGUAGE: '.self::$language);
 
         self::$roleId = $_SESSION['role_id'] ?? 'guest-role-000';
-        error_log('CMSApp ROLE: ' . self::$roleId);
+        error_log('CMSApp ROLE: '.self::$roleId);
 
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] BEFORE DB');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] BEFORE DB');
         self::getDb();
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] AFTER DB');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] AFTER DB');
 
-        error_log('>>> CMSAPP [' . number_format(microtime(true) - $__cmsapp_start, 6) . '] END');
+        error_log('>>> CMSAPP ['.number_format(microtime(true) - $__cmsapp_start, 6).'] END');
     }
 
     // =========================
@@ -173,5 +173,5 @@ class CMSApp
     /**
      * Liefert die zentrale Frontend-Renderer-Klasse
      */
-   
-} 
+
+}

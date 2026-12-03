@@ -40,7 +40,7 @@ class HeaderController
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             return self::fallbackHeader();
         }
 
@@ -56,7 +56,7 @@ class HeaderController
         // 2) Fallback auf frontend
         // -------------------------------------------------
 
-        if (!$header && $context !== 'frontend') {
+        if (! $header && $context !== 'frontend') {
 
             $stmt = $db->prepare("
                 SELECT
@@ -74,7 +74,7 @@ class HeaderController
                 LIMIT 1
             ");
 
-            if (!$stmt) {
+            if (! $stmt) {
                 return self::fallbackHeader();
             }
 
@@ -91,7 +91,7 @@ class HeaderController
         // 3) Kein Header gefunden
         // -------------------------------------------------
 
-        if (!$header) {
+        if (! $header) {
             return self::fallbackHeader();
         }
 
@@ -135,8 +135,8 @@ class HeaderController
 
             $images[] = [
                 'image_url' => '/assets/images/hd-logo.webp',
-                'link_url'  => '/',
-                'alt_text'  => 'Logo',
+                'link_url' => '/',
+                'alt_text' => 'Logo',
             ];
         }
 
@@ -146,10 +146,10 @@ class HeaderController
         // -------------------------------------------------
 
         return [
-            'id'       => $header['id'],
-            'css'      => $header['css'] ?: 'header',
+            'id' => $header['id'],
+            'css' => $header['css'] ?: 'header',
             'headline' => $header['headline'] ?? null,
-            'images'   => $images,
+            'images' => $images,
         ];
     }
 
@@ -160,14 +160,14 @@ class HeaderController
     private static function fallbackHeader(): array
     {
         return [
-            'id'       => null,
-            'css'      => 'header',
+            'id' => null,
+            'css' => 'header',
             'headline' => null,
-            'images'   => [
+            'images' => [
                 [
                     'image_url' => '/assets/images/hd-logo.webp',
-                    'link_url'  => '/',
-                    'alt_text'  => 'Logo',
+                    'link_url' => '/',
+                    'alt_text' => 'Logo',
                 ],
             ],
         ];

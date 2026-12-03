@@ -52,7 +52,7 @@ final class ShopHandler
         if ($action === 'search_products') {
             $config = $pageMeta['config'] ?? [];
 
-            if (!is_array($config)) {
+            if (! is_array($config)) {
                 return [
                     'success' => false,
                     'message' => 'Ungültige Shop-Konfiguration.',
@@ -90,22 +90,22 @@ final class ShopHandler
              LIMIT 1'
         );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'ShopHandler: Prepare fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
         $stmt->bind_param('s', $productId);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'ShopHandler: Abfrage fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -113,7 +113,7 @@ final class ShopHandler
         $product = $result->fetch_assoc();
         $stmt->close();
 
-        if (!$product) {
+        if (! $product) {
             return [
                 'success' => false,
                 'message' => 'Produkt nicht gefunden.',
@@ -131,8 +131,8 @@ final class ShopHandler
 
         // Warenkorb initialisieren.
         if (
-            !isset($_SESSION['cart'])
-            || !is_array($_SESSION['cart'])
+            ! isset($_SESSION['cart'])
+            || ! is_array($_SESSION['cart'])
         ) {
             $_SESSION['cart'] = [];
         }

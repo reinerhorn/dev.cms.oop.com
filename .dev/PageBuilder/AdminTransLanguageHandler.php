@@ -17,8 +17,8 @@ final class AdminTransLanguageHandler implements FormActionHandlerInterface
         $db = CMSApp::getDb();
         $action = trim($postData['action'] ?? '');
 
-        $id       = trim($postData['id'] ?? '');
-        $label    = trim($postData['label'] ?? '');
+        $id = trim($postData['id'] ?? '');
+        $label = trim($postData['label'] ?? '');
         $flagPath = trim($postData['flag_path'] ?? '');
 
         switch ($action) {
@@ -60,8 +60,8 @@ final class AdminTransLanguageHandler implements FormActionHandlerInterface
                 $stmt->close();
 
                 return [
-                    'success'  => true,
-                    'redirect' => $_SERVER['REQUEST_URI'] . '?id=' . urlencode($id)
+                    'success' => true,
+                    'redirect' => $_SERVER['REQUEST_URI'].'?id='.urlencode($id)
                 ];
 
 
@@ -82,7 +82,7 @@ final class AdminTransLanguageHandler implements FormActionHandlerInterface
                 $stmt->close();
 
                 return [
-                    'success'  => true,
+                    'success' => true,
                     'redirect' => strtok($_SERVER['REQUEST_URI'], '?')
                 ];
 
@@ -90,7 +90,7 @@ final class AdminTransLanguageHandler implements FormActionHandlerInterface
             case 'cancel':
 
                 return [
-                    'success'  => true,
+                    'success' => true,
                     'redirect' => strtok($_SERVER['REQUEST_URI'], '?')
                 ];
         }

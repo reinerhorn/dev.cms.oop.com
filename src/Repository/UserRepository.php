@@ -21,8 +21,8 @@ class UserRepository
     public function userExists(string $email): bool
     {
         $stmt = $this->db->prepare("SELECT 1 FROM users WHERE email = ? LIMIT 1");
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler: ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler: '.$this->db->error);
         }
         $stmt->bind_param('s', $email);
         $stmt->execute();
@@ -51,12 +51,12 @@ class UserRepository
             INSERT INTO users (id, email, password_hash, username, created_at, enabled)
             VALUES (?, ?, ?, ?, ?, 1)
         ");
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler: ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler: '.$this->db->error);
         }
         $stmt->bind_param('sssss', $id, $email, $hash, $username, $now);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $stmt->close();
             // Falls unique constraint verletzt wurde, handle caller-seitig
             return false;
@@ -84,8 +84,8 @@ class UserRepository
             WHERE email = ?
             LIMIT 1
         ");
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler: ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler: '.$this->db->error);
         }
 
         $stmt->bind_param('s', $email);
@@ -94,16 +94,16 @@ class UserRepository
         $row = $res->fetch_assoc();
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return false;
         }
 
-        if ((int)$row['enabled'] !== 1) {
+        if ((int) $row['enabled'] !== 1) {
             return false;
         }
 
         // Passwort prüfen
-        if (!password_verify($password, $row['password_hash'])) {
+        if (! password_verify($password, $row['password_hash'])) {
             return false;
         }
 
@@ -124,8 +124,8 @@ class UserRepository
     public function getById(string $id): ?array
     {
         $stmt = $this->db->prepare("SELECT id, email, username, created_at, enabled FROM users WHERE id = ? LIMIT 1");
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler: ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler: '.$this->db->error);
         }
         $stmt->bind_param('s', $id);
         $stmt->execute();
@@ -145,7 +145,7 @@ class UserRepository
             return;
         }
         $stmt = $this->db->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
-        if (!$stmt) {
+        if (! $stmt) {
             return;
         }
         $stmt->bind_param('ss', $newHash, $id);

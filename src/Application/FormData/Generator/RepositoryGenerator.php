@@ -48,11 +48,11 @@ final class RepositoryGenerator
          * CMS\Application\FormData\Repository\Address
          */
         $namespace =
-            'CMS\\Application\\FormData\\Repository\\' .
+            'CMS\\Application\\FormData\\Repository\\'.
             $entity;
 
         $className =
-            $entity . 'Repository';
+            $entity.'Repository';
 
         /*
          * Generator:
@@ -66,32 +66,32 @@ final class RepositoryGenerator
         $basePath = dirname(__DIR__);
 
         $repositoryDirectory =
-            $basePath .
-            '/Repository/' .
+            $basePath.
+            '/Repository/'.
             $entity;
 
         /*
          * Repository-Verzeichnis erstellen.
          */
-        if (!is_dir($repositoryDirectory)) {
+        if (! is_dir($repositoryDirectory)) {
             if (
-                !mkdir(
+                ! mkdir(
                     $repositoryDirectory,
                     0775,
                     true
                 )
-                && !is_dir($repositoryDirectory)
+                && ! is_dir($repositoryDirectory)
             ) {
                 throw new RuntimeException(
-                    'Repository-Verzeichnis konnte nicht erstellt werden: ' .
+                    'Repository-Verzeichnis konnte nicht erstellt werden: '.
                     $repositoryDirectory
                 );
             }
         }
 
-        if (!is_writable($repositoryDirectory)) {
+        if (! is_writable($repositoryDirectory)) {
             throw new RuntimeException(
-                'Repository-Verzeichnis ist nicht beschreibbar: ' .
+                'Repository-Verzeichnis ist nicht beschreibbar: '.
                 $repositoryDirectory
             );
         }
@@ -107,8 +107,8 @@ final class RepositoryGenerator
 
         if ($primaryKey === '') {
             throw new RuntimeException(
-                'Primary Key konnte für Tabelle "' .
-                $table .
+                'Primary Key konnte für Tabelle "'.
+                $table.
                 '" nicht ermittelt werden.'
             );
         }
@@ -198,9 +198,9 @@ final class RepositoryGenerator
          * Zieldatei.
          */
         $target =
-            $repositoryDirectory .
-            '/' .
-            $className .
+            $repositoryDirectory.
+            '/'.
+            $className.
             '.php';
 
         $bytes =
@@ -211,7 +211,7 @@ final class RepositoryGenerator
 
         if ($bytes === false) {
             throw new RuntimeException(
-                'Repository-Datei konnte nicht geschrieben werden: ' .
+                'Repository-Datei konnte nicht geschrieben werden: '.
                 $target
             );
         }
@@ -295,11 +295,11 @@ PHP;
             "SHOW COLUMNS FROM `{$table}`"
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException(
-                'Spalten von Tabelle "' .
-                $table .
-                '" konnten nicht gelesen werden: ' .
+                'Spalten von Tabelle "'.
+                $table.
+                '" konnten nicht gelesen werden: '.
                 $this->db->error
             );
         }
@@ -357,7 +357,7 @@ PHP;
              * Sicheren PHP-Variablennamen erzeugen.
              */
             $variable =
-                '$' .
+                '$'.
                 $this->fieldToVariable(
                     $field
                 );
@@ -371,14 +371,14 @@ PHP;
              * Lokale Variable für bind_param().
              */
             $assignments[] =
-                $variable .
+                $variable.
                 " = \$data['{$field}'] ?? '';";
         }
 
         if ($columns === []) {
             throw new RuntimeException(
-                'Keine INSERT-Felder für Tabelle "' .
-                $table .
+                'Keine INSERT-Felder für Tabelle "'.
+                $table.
                 '" gefunden.'
             );
         }
@@ -468,7 +468,7 @@ PHP;
 
         if ($variable === '') {
             throw new RuntimeException(
-                'Ungültiger Feldname für PHP-Variable: ' .
+                'Ungültiger Feldname für PHP-Variable: '.
                 $field
             );
         }
@@ -482,7 +482,7 @@ PHP;
             && ctype_digit($variable[0])
         ) {
             $variable =
-                'field_' .
+                'field_'.
                 $variable;
         }
 

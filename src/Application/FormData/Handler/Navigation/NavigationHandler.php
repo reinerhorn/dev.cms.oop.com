@@ -10,13 +10,14 @@ final class NavigationHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['navigation__id']
             ?? $postData['navigation_load_id']
@@ -24,7 +25,7 @@ final class NavigationHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'parent_id' => $postData['navigation__parent_id'] ?? '',
+            'parent_id' => $postData['navigation__parent_id'] ?? '',
             'is_container' => $postData['navigation__is_container'] ?? '',
             'position' => $postData['navigation__position'] ?? '',
             'fk_page_uuid' => $postData['navigation__fk_page_uuid'] ?? '',
@@ -47,14 +48,14 @@ final class NavigationHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'Navigation aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'Navigation aktualisiert'
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -67,38 +68,38 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM navigation WHERE nav_uuid = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM navigation WHERE nav_uuid = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        return $stmt->get_result()->fetch_assoc() ?? [];
     }
 
     public function save(array $data): string
     {
-$id = $this->uuid();
+        $id = $this->uuid();
 
-$parent_id = $data['parent_id'] ?? '';
-$is_container = $data['is_container'] ?? '';
-$position = $data['position'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$seo_slug = $data['seo_slug'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
-$enabled = $data['enabled'] ?? '';
-$nav_align = $data['nav_align'] ?? '';
-$context_id = $data['context_id'] ?? '';
-$required_permission_id = $data['required_permission_id'] ?? '';
-$auth_visibility = $data['auth_visibility'] ?? '';
+        $parent_id = $data['parent_id'] ?? '';
+        $is_container = $data['is_container'] ?? '';
+        $position = $data['position'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $seo_slug = $data['seo_slug'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
+        $enabled = $data['enabled'] ?? '';
+        $nav_align = $data['nav_align'] ?? '';
+        $context_id = $data['context_id'] ?? '';
+        $required_permission_id = $data['required_permission_id'] ?? '';
+        $auth_visibility = $data['auth_visibility'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO navigation (
         nav_uuid,
         parent_id,
@@ -117,54 +118,54 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssssssssss",
-    $id,
-    $parent_id,
-    $is_container,
-    $position,
-    $fk_page_uuid,
-    $seo_slug,
-    $translation_key,
-    $sort_order,
-    $enabled,
-    $nav_align,
-    $context_id,
-    $required_permission_id,
-    $auth_visibility
-);
+        $stmt->bind_param(
+            "sssssssssssss",
+            $id,
+            $parent_id,
+            $is_container,
+            $position,
+            $fk_page_uuid,
+            $seo_slug,
+            $translation_key,
+            $sort_order,
+            $enabled,
+            $nav_align,
+            $context_id,
+            $required_permission_id,
+            $auth_visibility
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$parent_id = $data['parent_id'] ?? '';
-$is_container = $data['is_container'] ?? '';
-$position = $data['position'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$seo_slug = $data['seo_slug'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
-$enabled = $data['enabled'] ?? '';
-$nav_align = $data['nav_align'] ?? '';
-$context_id = $data['context_id'] ?? '';
-$required_permission_id = $data['required_permission_id'] ?? '';
-$auth_visibility = $data['auth_visibility'] ?? '';
+        $parent_id = $data['parent_id'] ?? '';
+        $is_container = $data['is_container'] ?? '';
+        $position = $data['position'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $seo_slug = $data['seo_slug'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
+        $enabled = $data['enabled'] ?? '';
+        $nav_align = $data['nav_align'] ?? '';
+        $context_id = $data['context_id'] ?? '';
+        $required_permission_id = $data['required_permission_id'] ?? '';
+        $auth_visibility = $data['auth_visibility'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE navigation
     SET
         parent_id = ?,
@@ -182,65 +183,65 @@ $stmt = $this->db->prepare("
     WHERE nav_uuid = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssssssssss",
-    $parent_id,
-    $is_container,
-    $position,
-    $fk_page_uuid,
-    $seo_slug,
-    $translation_key,
-    $sort_order,
-    $enabled,
-    $nav_align,
-    $context_id,
-    $required_permission_id,
-    $auth_visibility,
-    $id
-);
+        $stmt->bind_param(
+            "sssssssssssss",
+            $parent_id,
+            $is_container,
+            $position,
+            $fk_page_uuid,
+            $seo_slug,
+            $translation_key,
+            $sort_order,
+            $enabled,
+            $nav_align,
+            $context_id,
+            $required_permission_id,
+            $auth_visibility,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id, array $data = []): bool
     {
 
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM navigation
     WHERE nav_uuid = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

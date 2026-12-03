@@ -11,14 +11,15 @@ final class FieldGenerator
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function getPrimaryKey(string $table): string
     {
         $sql = "SHOW KEYS FROM `{$table}` WHERE Key_name = 'PRIMARY'";
         $result = $this->db->query($sql);
 
-        if (!$result || $result->num_rows === 0) {
+        if (! $result || $result->num_rows === 0) {
             return 'id';
         }
 
@@ -30,7 +31,7 @@ final class FieldGenerator
     {
         $result = $this->db->query("SHOW COLUMNS FROM `{$table}`");
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException($this->db->error);
         }
 
@@ -57,6 +58,6 @@ final class FieldGenerator
             $lines[] = "'{$field}' => \$postData['{$table}__{$field}'] ?? '' ,";
         }
 
-        return implode(PHP_EOL . '            ', $lines);
+        return implode(PHP_EOL.'            ', $lines);
     }
 }

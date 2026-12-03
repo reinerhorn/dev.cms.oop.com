@@ -21,8 +21,8 @@ final class AdminTransLanguageHandler
             // =========================================
             case 'save':
 
-                $id       = trim($postData['id'] ?? '');
-                $label    = trim($postData['label'] ?? '');
+                $id = trim($postData['id'] ?? '');
+                $label = trim($postData['label'] ?? '');
                 $flagPath = trim($postData['flag_path'] ?? '');
 
                 if ($id === '' || $label === '') {
@@ -63,8 +63,8 @@ final class AdminTransLanguageHandler
                 }
 
                 return [
-                    'success'  => true,
-                    'redirect' => $baseUrl . '?id=' . urlencode($id)
+                    'success' => true,
+                    'redirect' => $baseUrl.'?id='.urlencode($id)
                 ];
 
 
@@ -90,7 +90,7 @@ final class AdminTransLanguageHandler
                 $stmt->close();
 
                 return [
-                    'success'  => true,
+                    'success' => true,
                     'redirect' => $baseUrl
                 ];
 
@@ -101,7 +101,7 @@ final class AdminTransLanguageHandler
             case 'cancel':
 
                 return [
-                    'success'  => true,
+                    'success' => true,
                     'redirect' => $baseUrl
                 ];
         }

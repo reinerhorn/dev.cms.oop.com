@@ -11,15 +11,16 @@ final class PageHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
-        error_log('PAGE POST: ' . print_r($postData, true));
-        error_log('PAGE META: ' . print_r($pageMeta, true));
-        $action = (string)($postData['action'] ?? '');
+        error_log('PAGE POST: '.print_r($postData, true));
+        error_log('PAGE META: '.print_r($pageMeta, true));
+        $action = (string) ($postData['action'] ?? '');
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['page_load_id'] ?? $postData['id'] ?? $postData['page_uuid'] ?? ''
         ));
 
@@ -27,12 +28,12 @@ final class PageHandler implements CrudHandlerInterface
             'slug' => $postData['page__slug'] ?? '',
             'name' => $postData['page__name'] ?? '',
             'required_permission_id' => $postData['page__required_permission_id'] ?? null,
-            'page_css_id' => $postData['page__page_css_id'] ?? null,            
+            'page_css_id' => $postData['page__page_css_id'] ?? null,
             'translation_key' => $postData['page__translation_key'] ?? null,
             'meta_title' => $postData['page__meta_title'] ?? '',
             'meta_description' => $postData['page__meta_description'] ?? '',
-            'enabled' => !empty($postData['page__enabled']) ? 1 : 0,
-            'sort_order' => (int)($postData['page__sort_order'] ?? 0),
+            'enabled' => ! empty($postData['page__enabled']) ? 1 : 0,
+            'sort_order' => (int) ($postData['page__sort_order'] ?? 0),
             'context' => $postData['page__context'] ?? 'frontend',
             'nav_id' => $postData['page__nav_id'] ?? 'generalNav',
             'auth_visibility' => $postData['page__auth_visibility'] ?? 'public',
@@ -95,9 +96,9 @@ final class PageHandler implements CrudHandlerInterface
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'Page load prepare fehlgeschlagen: ' . $this->db->error
+                'Page load prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -128,13 +129,13 @@ final class PageHandler implements CrudHandlerInterface
         $metaTitle = $this->nullableString($data['meta_title'] ?? null);
         $metaDescription = $this->nullableString($data['meta_description'] ?? null);
 
-        $enabled = !empty($data['enabled']) ? 1 : 0;
-        $sortOrder = (int)($data['sort_order'] ?? 0);
+        $enabled = ! empty($data['enabled']) ? 1 : 0;
+        $sortOrder = (int) ($data['sort_order'] ?? 0);
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
         $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
 
-     error_log('PAGE CONTEXT VALUE: ' . var_export($context, true)); 
+        error_log('PAGE CONTEXT VALUE: '.var_export($context, true));
         $authVisibility = $this->authVisibility(
             $data['auth_visibility'] ?? 'public'
         );
@@ -161,9 +162,9 @@ final class PageHandler implements CrudHandlerInterface
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'Page save prepare fehlgeschlagen: ' . $this->db->error
+                'Page save prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -184,9 +185,9 @@ final class PageHandler implements CrudHandlerInterface
             $authVisibility
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new RuntimeException(
-                'Seite konnte nicht gespeichert werden: ' . $stmt->error
+                'Seite konnte nicht gespeichert werden: '.$stmt->error
             );
         }
 
@@ -209,12 +210,12 @@ final class PageHandler implements CrudHandlerInterface
         $metaTitle = $this->nullableString($data['meta_title'] ?? null);
         $metaDescription = $this->nullableString($data['meta_description'] ?? null);
 
-        $enabled = !empty($data['enabled']) ? 1 : 0;
-        $sortOrder = (int)($data['sort_order'] ?? 0);
+        $enabled = ! empty($data['enabled']) ? 1 : 0;
+        $sortOrder = (int) ($data['sort_order'] ?? 0);
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
         $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
-       
+
         $authVisibility = $this->authVisibility(
             $data['auth_visibility'] ?? 'public'
         );
@@ -239,9 +240,9 @@ final class PageHandler implements CrudHandlerInterface
             WHERE page_uuid = ?
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'Page update prepare fehlgeschlagen: ' . $this->db->error
+                'Page update prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -275,9 +276,9 @@ final class PageHandler implements CrudHandlerInterface
             WHERE page_uuid = ?
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'Page delete prepare fehlgeschlagen: ' . $this->db->error
+                'Page delete prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -291,11 +292,11 @@ final class PageHandler implements CrudHandlerInterface
 
     private function requiredString(array $data, string $key): string
     {
-        $value = trim((string)($data[$key] ?? ''));
+        $value = trim((string) ($data[$key] ?? ''));
 
         if ($value === '') {
             throw new RuntimeException(
-                'Pflichtfeld fehlt: ' . $key
+                'Pflichtfeld fehlt: '.$key
             );
         }
 
@@ -304,14 +305,14 @@ final class PageHandler implements CrudHandlerInterface
 
     private function nullableString(mixed $value): ?string
     {
-        $value = trim((string)$value);
+        $value = trim((string) $value);
 
         return $value === '' ? null : $value;
     }
 
     private function authVisibility(mixed $value): string
     {
-        $value = trim((string)$value);
+        $value = trim((string) $value);
 
         $allowed = [
             'public',
@@ -319,9 +320,9 @@ final class PageHandler implements CrudHandlerInterface
             'logged_in',
         ];
 
-        if (!in_array($value, $allowed, true)) {
+        if (! in_array($value, $allowed, true)) {
             throw new RuntimeException(
-                'Ungültiger Wert für auth_visibility: ' . $value
+                'Ungültiger Wert für auth_visibility: '.$value
             );
         }
 
@@ -338,9 +339,9 @@ final class PageHandler implements CrudHandlerInterface
                 LIMIT 1
             ");
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
-                    'Slug-Prüfung prepare fehlgeschlagen: ' . $this->db->error
+                    'Slug-Prüfung prepare fehlgeschlagen: '.$this->db->error
                 );
             }
 
@@ -354,9 +355,9 @@ final class PageHandler implements CrudHandlerInterface
                 LIMIT 1
             ");
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
-                    'Slug-Prüfung prepare fehlgeschlagen: ' . $this->db->error
+                    'Slug-Prüfung prepare fehlgeschlagen: '.$this->db->error
                 );
             }
 
@@ -372,7 +373,7 @@ final class PageHandler implements CrudHandlerInterface
 
         if ($exists) {
             throw new RuntimeException(
-                'Der Slug "' . $slug . '" wird bereits von einer anderen Seite verwendet.'
+                'Der Slug "'.$slug.'" wird bereits von einer anderen Seite verwendet.'
             );
         }
     }

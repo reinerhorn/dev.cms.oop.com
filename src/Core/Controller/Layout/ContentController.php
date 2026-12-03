@@ -44,7 +44,7 @@ class ContentController
         foreach ($plugins as $row) {
             $pluginKey = strtolower(trim($row['plugin_key'] ?? ''));
             $uuid = $row['plugin_content_uuid'] ?? null;
-            $idx = (int)($row['idx'] ?? 0);
+            $idx = (int) ($row['idx'] ?? 0);
 
             if ($pluginKey === '') {
                 error_log('ContentController: Plugin-Key fehlt.');
@@ -76,7 +76,7 @@ class ContentController
 
             $className = "\\CMS\\Application\\{$ordnerType}\\{$module}\\{$class}";
 
-            if (!class_exists($className)) {
+            if (! class_exists($className)) {
                 error_log(
                     "ContentController: Plugin-Klasse nicht gefunden: {$className}"
                 );
@@ -102,7 +102,7 @@ class ContentController
                 );
             }
 
-            if (!is_array($block) || $block === []) {
+            if (! is_array($block) || $block === []) {
                 error_log(
                     "ContentController: Keine Daten für Plugin {$pluginKey}."
                 );
@@ -122,7 +122,7 @@ class ContentController
             }
 
             $block['plugin_key'] = $pluginKey;
-            $block['template'] = $pathTwig . '/' . $pluginKey . '.twig';
+            $block['template'] = $pathTwig.'/'.$pluginKey.'.twig';
             $block['idx'] = $block['idx'] ?? $idx;
 
 
@@ -136,21 +136,21 @@ class ContentController
                 || (isset($block['config']) && is_array($block['config']))
             ) {
                 if (
-                    !isset($block['config'])
-                    || !is_array($block['config'])
+                    ! isset($block['config'])
+                    || ! is_array($block['config'])
                 ) {
                     $block['config'] = [];
                 }
 
-                if (!isset($block['config']['fields'])) {
+                if (! isset($block['config']['fields'])) {
                     $block['config']['fields'] = $block['fields'] ?? [];
                 }
 
-                if (!isset($block['config']['form_id'])) {
+                if (! isset($block['config']['form_id'])) {
                     $block['config']['form_id'] = $block['form_id'] ?? null;
                 }
 
-                if (!isset($block['config']['method'])) {
+                if (! isset($block['config']['method'])) {
                     $block['config']['method'] = $block['method'] ?? 'POST';
                 }
             }
@@ -176,9 +176,9 @@ class ContentController
          */
         usort(
             $blocks,
-            static fn(array $a, array $b): int => ((int)($a['idx'] ?? 0))
+            static fn (array $a, array $b): int => ((int) ($a['idx'] ?? 0))
                 <=>
-                ((int)($b['idx'] ?? 0))
+                ((int) ($b['idx'] ?? 0))
         );
 
         return $blocks;

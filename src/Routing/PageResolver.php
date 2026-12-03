@@ -16,7 +16,7 @@ final class PageResolver
 
         $language = $parts[0] ?? null;
 
-        if (!$language) {
+        if (! $language) {
             throw new RuntimeException('Keine Sprache in URL');
         }
 

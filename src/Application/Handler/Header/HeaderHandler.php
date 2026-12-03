@@ -9,13 +9,14 @@ final class HeaderHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['header__id']
             ?? $postData['header_load_id']
@@ -23,14 +24,14 @@ final class HeaderHandler implements CrudHandlerInterface
         ));
 
         $data = [
-            'headline' => trim((string)($postData['header__headline'] ?? '')),
-            'link'     => trim((string)($postData['header__link'] ?? '')),
-            'label'    => trim((string)($postData['header__label'] ?? '')),
-            'version'  => trim((string)($postData['header__version'] ?? '')),
-            'css'      => trim((string)($postData['header__css'] ?? '')),
-            'context_id' => trim((string)($postData['header__context_id'] ?? '')),
+            'headline' => trim((string) ($postData['header__headline'] ?? '')),
+            'link' => trim((string) ($postData['header__link'] ?? '')),
+            'label' => trim((string) ($postData['header__label'] ?? '')),
+            'version' => trim((string) ($postData['header__version'] ?? '')),
+            'css' => trim((string) ($postData['header__css'] ?? '')),
+            'context_id' => trim((string) ($postData['header__context_id'] ?? '')),
             'fk_translation_placeholder' =>
-                trim((string)($postData['header__fk_translation_placeholder'] ?? '')),
+                trim((string) ($postData['header__fk_translation_placeholder'] ?? '')),
         ];
 
         if (str_contains($action, 'delete')) {

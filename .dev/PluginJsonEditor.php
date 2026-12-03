@@ -30,7 +30,7 @@ final class PluginJsonEditor
 
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return [];
         }
 
@@ -39,7 +39,7 @@ final class PluginJsonEditor
             true
         );
 
-        if (!is_array($config)) {
+        if (! is_array($config)) {
             $config = [];
         }
 
@@ -85,7 +85,7 @@ final class PluginJsonEditor
                                 true
                             );
 
-                            if (!is_array($json)) {
+                            if (! is_array($json)) {
                                 continue;
                             }
 
@@ -94,14 +94,14 @@ final class PluginJsonEditor
                                 ?? $json['table']
                                 ?? null;
 
-                            if (!$table) {
+                            if (! $table) {
                                 continue;
                             }
 
                             $formId = $json['form_id']
-                                ?? ($json['entity']['table'] . '_form');
+                                ?? ($json['entity']['table'].'_form');
 
-                            if (!isset($existingForms[$table])) {
+                            if (! isset($existingForms[$table])) {
                                 $existingForms[$table] = [
                                     'count' => 0,
                                     'form_ids' => []
@@ -126,7 +126,7 @@ final class PluginJsonEditor
                             $tables[] = [
                                 'value' => $tableName,
                                 'label' => $count > 0
-                                    ? $tableName . ' (' . $count . ' Formulare)'
+                                    ? $tableName.' ('.$count.' Formulare)'
                                     : $tableName,
                                 'exists' => $count > 0,
                                 'count' => $count,

@@ -10,13 +10,14 @@ final class PageConfigWithLabelsHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['page_config_with_labels__id']
             ?? $postData['page_config_with_labels_load_id']
@@ -24,7 +25,7 @@ final class PageConfigWithLabelsHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'page_config_uuid' => $postData['page_config_with_labels__page_config_uuid'] ?? '',
+            'page_config_uuid' => $postData['page_config_with_labels__page_config_uuid'] ?? '',
             'fk_page_uuid' => $postData['page_config_with_labels__fk_page_uuid'] ?? '',
             'page_label' => $postData['page_config_with_labels__page_label'] ?? '',
             'plugin_content_uuid' => $postData['page_config_with_labels__plugin_content_uuid'] ?? '',
@@ -41,14 +42,14 @@ final class PageConfigWithLabelsHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'PageConfigWithLabels aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'PageConfigWithLabels aktualisiert'
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -61,32 +62,32 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM page_config_with_labels WHERE id = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM page_config_with_labels WHERE id = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        return $stmt->get_result()->fetch_assoc() ?? [];
     }
 
     public function save(array $data): string
     {
-$id = $this->uuid();
+        $id = $this->uuid();
 
-$page_config_uuid = $data['page_config_uuid'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$page_label = $data['page_label'] ?? '';
-$plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
-$plugin_content_display = $data['plugin_content_display'] ?? '';
-$content_label = $data['content_label'] ?? '';
+        $page_config_uuid = $data['page_config_uuid'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $page_label = $data['page_label'] ?? '';
+        $plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
+        $plugin_content_display = $data['plugin_content_display'] ?? '';
+        $content_label = $data['content_label'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO page_config_with_labels (
         page_config_uuid,
         fk_page_uuid,
@@ -98,41 +99,41 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssssss",
-    $page_config_uuid,
-    $fk_page_uuid,
-    $page_label,
-    $plugin_content_uuid,
-    $plugin_content_display,
-    $content_label
-);
+        $stmt->bind_param(
+            "ssssss",
+            $page_config_uuid,
+            $fk_page_uuid,
+            $page_label,
+            $plugin_content_uuid,
+            $plugin_content_display,
+            $content_label
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$page_config_uuid = $data['page_config_uuid'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$page_label = $data['page_label'] ?? '';
-$plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
-$plugin_content_display = $data['plugin_content_display'] ?? '';
-$content_label = $data['content_label'] ?? '';
+        $page_config_uuid = $data['page_config_uuid'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $page_label = $data['page_label'] ?? '';
+        $plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
+        $plugin_content_display = $data['plugin_content_display'] ?? '';
+        $content_label = $data['content_label'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE page_config_with_labels
     SET
         page_config_uuid = ?,
@@ -144,59 +145,59 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssss",
-    $page_config_uuid,
-    $fk_page_uuid,
-    $page_label,
-    $plugin_content_uuid,
-    $plugin_content_display,
-    $content_label,
-    $id
-);
+        $stmt->bind_param(
+            "sssssss",
+            $page_config_uuid,
+            $fk_page_uuid,
+            $page_label,
+            $plugin_content_uuid,
+            $plugin_content_display,
+            $content_label,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id, array $data = []): bool
     {
 
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM page_config_with_labels
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

@@ -9,7 +9,8 @@ final class PageRepository
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function getSlugByPageId(string $pageId): ?string
     {

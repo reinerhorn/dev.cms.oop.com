@@ -33,9 +33,9 @@ class LayoutController
         string $context
     ) {
         $this->language = $language;
-        $this->roleId   = $roleId !== '' ? $roleId : 'guest-role-000';
-        $this->navId    = $navId;
-        $this->context  = $context;
+        $this->roleId = $roleId !== '' ? $roleId : 'guest-role-000';
+        $this->navId = $navId;
+        $this->context = $context;
     }
 
     /**
@@ -57,7 +57,7 @@ class LayoutController
         // ---------------------------------
         // Navigation (Rolle + Context + Permission)
         // ---------------------------------
-    
+
         $navigationContext = $this->context === 'backend'
             ? $audience
             : $this->context;
@@ -80,7 +80,7 @@ class LayoutController
             $this->context
         );
 
-        $navCssClass = 'main-nav nav-' . $navCssContext;
+        $navCssClass = 'main-nav nav-'.$navCssContext;
 
         return [
             // HEADER

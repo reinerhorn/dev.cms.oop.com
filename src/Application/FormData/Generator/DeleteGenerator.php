@@ -11,13 +11,14 @@ final class DeleteGenerator
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function generate(string $table): string
     {
         $result = $this->db->query("SHOW COLUMNS FROM `{$table}`");
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException($this->db->error);
         }
 

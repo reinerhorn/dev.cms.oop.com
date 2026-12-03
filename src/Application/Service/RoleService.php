@@ -62,7 +62,7 @@ class RoleService
         $permissions = $this->getPermissionsForRole($roleId);
 
         foreach ($permissionIds as $permissionId) {
-            if (!in_array($permissionId, $permissions, true)) {
+            if (! in_array($permissionId, $permissions, true)) {
                 return false;
             }
         }

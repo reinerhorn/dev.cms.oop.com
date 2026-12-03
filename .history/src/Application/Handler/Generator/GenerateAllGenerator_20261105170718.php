@@ -504,7 +504,7 @@ final class GenerateAllGenerator
 
         $navigationNewContainer =
             $this->stringValue(
-                $data['navigation_new_container']
+                $data['new_navigation_container']
                     ?? ''
             );
 
@@ -718,7 +718,7 @@ final class GenerateAllGenerator
             'navigation_parent_id' =>
             $navigationParentId,
 
-            'navigation_new_container' =>
+            'new_navigation_container' =>
             $navigationNewContainer,
 
             'navigation_slug' =>

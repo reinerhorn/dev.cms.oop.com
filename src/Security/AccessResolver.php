@@ -15,14 +15,15 @@ final class AccessResolver
     public function __construct(
         private RoleService $roleService,
         private PageRepository $pageRepository
-    ) {}
+    ) {
+    }
 
     /* =========================
        PAGE ACCESS
        ========================= */
     public function assertPageAccess(array $pageMeta, string $roleId): void
     {
-    error_log('ASSERT ACCESS HIT: ' . $pageMeta['page_uuid']); 
+        error_log('ASSERT ACCESS HIT: '.$pageMeta['page_uuid']);
         if (($pageMeta['enabled'] ?? 0) !== 1) {
             throw new RuntimeException('Seite deaktiviert');
         }
@@ -35,8 +36,8 @@ final class AccessResolver
             throw new ForbiddenException('Login erforderlich');
         }
 
-        if (!empty($pageMeta['required_permission_id'])) {
-            if (!$this->roleService->roleHasPermission(
+        if (! empty($pageMeta['required_permission_id'])) {
+            if (! $this->roleService->roleHasPermission(
                 $roleId,
                 $pageMeta['required_permission_id']
             )) {
@@ -64,7 +65,7 @@ final class AccessResolver
             throw new ForbiddenException('Login erforderlich');
         }
 
-        if (!$this->roleService->roleHasPermission(
+        if (! $this->roleService->roleHasPermission(
             $roleId,
             $actionMeta['permission_id']
         )) {
@@ -76,7 +77,7 @@ final class AccessResolver
     {
         $pageId = $this->roleService->getDefaultPageId($roleId);
 
-        if (!$pageId) {
+        if (! $pageId) {
             return $this->buildUrl($language, 'startseite');
         }
 
@@ -90,6 +91,6 @@ final class AccessResolver
 
     private function buildUrl(string $language, string $slug): string
     {
-        return '/' . $language . '/' . ltrim($slug, '/');
+        return '/'.$language.'/'.ltrim($slug, '/');
     }
 }

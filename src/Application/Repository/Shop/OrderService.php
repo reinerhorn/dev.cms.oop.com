@@ -19,8 +19,8 @@ class OrderService
         $total = 0.0;
 
         $stmt = $this->mysqli->prepare("SELECT price FROM products WHERE id = ?");
-        if (!$stmt) {
-            throw new \Exception("Prepare failed: " . $this->mysqli->error);
+        if (! $stmt) {
+            throw new \Exception("Prepare failed: ".$this->mysqli->error);
         }
 
         try {
@@ -29,15 +29,15 @@ class OrderService
                 $quantity = $item['quantity'];
 
                 $stmt->bind_param("s", $productId);
-                if (!$stmt->execute()) {
-                    throw new \Exception("Execute failed: " . $stmt->error);
+                if (! $stmt->execute()) {
+                    throw new \Exception("Execute failed: ".$stmt->error);
                 }
                 $result = $stmt->get_result();
                 if ($row = $result->fetch_assoc()) {
-                    $price = (float)$row['price'];
+                    $price = (float) $row['price'];
                     $total += $price * $quantity;
                 } else {
-                    throw new \Exception("Product not found: " . $productId);
+                    throw new \Exception("Product not found: ".$productId);
                 }
                 $result->free();
             }
@@ -63,7 +63,7 @@ class OrderService
                 $quantity = $item['quantity'];
                 $currentStock = $this->stockManager->getStock($productId);
                 if ($quantity > $currentStock) {
-                    throw new \Exception("Not enough stock for product: " . $productId);
+                    throw new \Exception("Not enough stock for product: ".$productId);
                 }
             }
 
@@ -71,18 +71,18 @@ class OrderService
 
             // Insert order with total
             $orderStmt = $this->mysqli->prepare("INSERT INTO orders (id, user_id, status, total) VALUES (?, ?, 'pending', ?)");
-            if (!$orderStmt) {
-                throw new \Exception("Prepare failed: " . $this->mysqli->error);
+            if (! $orderStmt) {
+                throw new \Exception("Prepare failed: ".$this->mysqli->error);
             }
             $orderStmt->bind_param("ssd", $orderId, $userId, $total);
-            if (!$orderStmt->execute()) {
-                throw new \Exception("Execute failed: " . $orderStmt->error);
+            if (! $orderStmt->execute()) {
+                throw new \Exception("Execute failed: ".$orderStmt->error);
             }
 
             // Insert order items and update stock
             $itemStmt = $this->mysqli->prepare("INSERT INTO order_items (order_id, product_id, quantity) VALUES (?, ?, ?)");
-            if (!$itemStmt) {
-                throw new \Exception("Prepare failed: " . $this->mysqli->error);
+            if (! $itemStmt) {
+                throw new \Exception("Prepare failed: ".$this->mysqli->error);
             }
 
             foreach ($items as $item) {
@@ -90,8 +90,8 @@ class OrderService
                 $quantity = $item['quantity'];
 
                 $itemStmt->bind_param("ssi", $orderId, $productId, $quantity);
-                if (!$itemStmt->execute()) {
-                    throw new \Exception("Execute failed: " . $itemStmt->error);
+                if (! $itemStmt->execute()) {
+                    throw new \Exception("Execute failed: ".$itemStmt->error);
                 }
 
                 $this->stockManager->decreaseStock($productId, $quantity);
@@ -116,14 +116,14 @@ class OrderService
     public function updateOrderStatus($orderId, $status)
     {
         $stmt = $this->mysqli->prepare("UPDATE orders SET status = ? WHERE id = ?");
-        if (!$stmt) {
-            throw new \Exception("Prepare failed: " . $this->mysqli->error);
+        if (! $stmt) {
+            throw new \Exception("Prepare failed: ".$this->mysqli->error);
         }
 
         try {
             $stmt->bind_param("ss", $status, $orderId);
-            if (!$stmt->execute()) {
-                throw new \Exception("Execute failed: " . $stmt->error);
+            if (! $stmt->execute()) {
+                throw new \Exception("Execute failed: ".$stmt->error);
             }
         } finally {
             $stmt->close();

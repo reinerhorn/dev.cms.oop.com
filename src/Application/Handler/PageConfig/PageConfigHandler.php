@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
- 
+
 
 namespace CMS\Application\Handler\PageConfig;
 
@@ -11,13 +11,14 @@ final class PageConfigHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['page_config__id']
             ?? $postData['page_config_load_id']
@@ -25,12 +26,12 @@ final class PageConfigHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'idx' => $postData['page_config__idx'] ?? '' ,
-            'fk_page_uuid' => $postData['page_config__fk_page_uuid'] ?? '' ,
-            'fk_page_slug' => $postData['page_config__fk_page_slug'] ?? '' ,
-            'fk_plugin_uuid' => $postData['page_config__fk_plugin_uuid'] ?? '' ,
-            'plugin_content_uuid' => $postData['page_config__plugin_content_uuid'] ?? '' ,
-            'content_label' => $postData['page_config__content_label'] ?? '' ,
+            'idx' => $postData['page_config__idx'] ?? '',
+            'fk_page_uuid' => $postData['page_config__fk_page_uuid'] ?? '',
+            'fk_page_slug' => $postData['page_config__fk_page_slug'] ?? '',
+            'fk_plugin_uuid' => $postData['page_config__fk_plugin_uuid'] ?? '',
+            'plugin_content_uuid' => $postData['page_config__plugin_content_uuid'] ?? '',
+            'content_label' => $postData['page_config__content_label'] ?? '',
         ];
 
         if (str_contains($action, 'delete')) {
@@ -76,14 +77,14 @@ final class PageConfigHandler implements CrudHandlerInterface
     {
         $id = $this->uuid();
 
-$idx = $data['idx'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$fk_page_slug = $data['fk_page_slug'] ?? '';
-$fk_plugin_uuid = $data['fk_plugin_uuid'] ?? '';
-$plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
-$content_label = $data['content_label'] ?? '';
+        $idx = $data['idx'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $fk_page_slug = $data['fk_page_slug'] ?? '';
+        $fk_plugin_uuid = $data['fk_plugin_uuid'] ?? '';
+        $plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
+        $content_label = $data['content_label'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO page_config (
         page_config_uuid,
         idx,
@@ -96,42 +97,42 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssss",
-    $id,
-    $idx,
-    $fk_page_uuid,
-    $fk_page_slug,
-    $fk_plugin_uuid,
-    $plugin_content_uuid,
-    $content_label
-);
+        $stmt->bind_param(
+            "sssssss",
+            $id,
+            $idx,
+            $fk_page_uuid,
+            $fk_page_slug,
+            $fk_plugin_uuid,
+            $plugin_content_uuid,
+            $content_label
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$idx = $data['idx'] ?? '';
-$fk_page_uuid = $data['fk_page_uuid'] ?? '';
-$fk_page_slug = $data['fk_page_slug'] ?? '';
-$fk_plugin_uuid = $data['fk_plugin_uuid'] ?? '';
-$plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
-$content_label = $data['content_label'] ?? '';
+        $idx = $data['idx'] ?? '';
+        $fk_page_uuid = $data['fk_page_uuid'] ?? '';
+        $fk_page_slug = $data['fk_page_slug'] ?? '';
+        $fk_plugin_uuid = $data['fk_plugin_uuid'] ?? '';
+        $plugin_content_uuid = $data['plugin_content_uuid'] ?? '';
+        $content_label = $data['content_label'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE page_config
     SET
         idx = ?,
@@ -143,30 +144,30 @@ $stmt = $this->db->prepare("
     WHERE page_config_uuid = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssss",
-    $idx,
-    $fk_page_uuid,
-    $fk_page_slug,
-    $fk_plugin_uuid,
-    $plugin_content_uuid,
-    $content_label,
-    $id
-);
+        $stmt->bind_param(
+            "sssssss",
+            $idx,
+            $fk_page_uuid,
+            $fk_page_slug,
+            $fk_plugin_uuid,
+            $plugin_content_uuid,
+            $content_label,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id): bool

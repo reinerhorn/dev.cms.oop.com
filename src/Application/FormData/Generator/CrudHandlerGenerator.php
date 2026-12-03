@@ -32,7 +32,7 @@ final class CrudHandlerGenerator
     {
         error_log('========== CRUD HANDLER GENERATOR START ==========');
         error_log(
-            'CRUD HANDLER CONFIG: ' .
+            'CRUD HANDLER CONFIG: '.
             print_r($config, true)
         );
 
@@ -74,8 +74,8 @@ final class CrudHandlerGenerator
         }
 
         error_log(
-            'CRUD HANDLER TABLE: [' .
-            $table .
+            'CRUD HANDLER TABLE: ['.
+            $table.
             ']'
         );
 
@@ -94,7 +94,7 @@ final class CrudHandlerGenerator
          * Namespace für den generierten Handler.
          */
         $namespace =
-            'CMS\\Application\\FormData\\Handler\\' .
+            'CMS\\Application\\FormData\\Handler\\'.
             $className;
 
         /*
@@ -105,43 +105,43 @@ final class CrudHandlerGenerator
          * /Projekt/src/Application/FormData/Handler/Address
          */
         $handlerBaseDirectory =
-            $this->projectRoot .
+            $this->projectRoot.
             '/src/Application/FormData/Handler';
 
         $directory =
-            $handlerBaseDirectory .
-            '/' .
+            $handlerBaseDirectory.
+            '/'.
             $className;
 
         error_log(
-            'CRUD HANDLER PROJECT ROOT: ' .
+            'CRUD HANDLER PROJECT ROOT: '.
             $this->projectRoot
         );
 
         error_log(
-            'CRUD HANDLER BASE DIRECTORY: ' .
+            'CRUD HANDLER BASE DIRECTORY: '.
             $handlerBaseDirectory
         );
 
         error_log(
-            'CRUD HANDLER TARGET DIRECTORY: ' .
+            'CRUD HANDLER TARGET DIRECTORY: '.
             $directory
         );
 
         /*
          * Prüfen, ob das Basisverzeichnis existiert.
          */
-        if (!is_dir($handlerBaseDirectory)) {
+        if (! is_dir($handlerBaseDirectory)) {
             if (
-                !mkdir(
+                ! mkdir(
                     $handlerBaseDirectory,
                     0775,
                     true
                 )
-                && !is_dir($handlerBaseDirectory)
+                && ! is_dir($handlerBaseDirectory)
             ) {
                 throw new RuntimeException(
-                    'Handler-Basisverzeichnis konnte nicht erstellt werden: ' .
+                    'Handler-Basisverzeichnis konnte nicht erstellt werden: '.
                     $handlerBaseDirectory
                 );
             }
@@ -154,22 +154,22 @@ final class CrudHandlerGenerator
          *
          * src/Application/FormData/Handler/Address
          */
-        if (!is_dir($directory)) {
+        if (! is_dir($directory)) {
             error_log(
-                'CRUD HANDLER CREATE DIRECTORY: ' .
+                'CRUD HANDLER CREATE DIRECTORY: '.
                 $directory
             );
 
             if (
-                !mkdir(
+                ! mkdir(
                     $directory,
                     0775,
                     true
                 )
-                && !is_dir($directory)
+                && ! is_dir($directory)
             ) {
                 throw new RuntimeException(
-                    'Handler-Verzeichnis konnte nicht erstellt werden: ' .
+                    'Handler-Verzeichnis konnte nicht erstellt werden: '.
                     $directory
                 );
             }
@@ -186,9 +186,9 @@ final class CrudHandlerGenerator
         /*
          * Prüfen, ob der Zielordner jetzt wirklich existiert.
          */
-        if (!is_dir($directory)) {
+        if (! is_dir($directory)) {
             throw new RuntimeException(
-                'Handler-Verzeichnis existiert nach mkdir() nicht: ' .
+                'Handler-Verzeichnis existiert nach mkdir() nicht: '.
                 $directory
             );
         }
@@ -196,9 +196,9 @@ final class CrudHandlerGenerator
         /*
          * Schreibrechte prüfen.
          */
-        if (!is_writable($directory)) {
+        if (! is_writable($directory)) {
             throw new RuntimeException(
-                'Handler-Verzeichnis ist nicht beschreibbar: ' .
+                'Handler-Verzeichnis ist nicht beschreibbar: '.
                 $directory
             );
         }
@@ -211,13 +211,13 @@ final class CrudHandlerGenerator
          * AddressHandler.php
          */
         $file =
-            $directory .
-            '/' .
-            $className .
+            $directory.
+            '/'.
+            $className.
             'Handler.php';
 
         error_log(
-            'CRUD HANDLER FILE: ' .
+            'CRUD HANDLER FILE: '.
             $file
         );
 
@@ -240,13 +240,13 @@ final class CrudHandlerGenerator
 
         if ($bytes === false) {
             throw new RuntimeException(
-                'Handler-Datei konnte nicht geschrieben werden: ' .
+                'Handler-Datei konnte nicht geschrieben werden: '.
                 $file
             );
         }
 
         error_log(
-            'CRUD HANDLER FILE WRITTEN: ' .
+            'CRUD HANDLER FILE WRITTEN: '.
             $file
         );
 
@@ -256,7 +256,7 @@ final class CrudHandlerGenerator
 
         return [
             'success' => true,
-            'class' => $className . 'Handler',
+            'class' => $className.'Handler',
             'namespace' => $namespace,
             'file' => $file,
             'directory' => $directory,
@@ -362,7 +362,7 @@ PHP;
                 'namespace' => $namespace,
 
                 'className' =>
-                    $className . 'Handler',
+                    $className.'Handler',
 
                 'table' => $table,
 

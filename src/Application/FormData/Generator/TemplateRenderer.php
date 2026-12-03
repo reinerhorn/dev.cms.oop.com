@@ -29,7 +29,7 @@ final class TemplateRenderer
          */
         $this->templatePath =
             $templatePath
-            ?? dirname(__DIR__, 3) .
+            ?? dirname(__DIR__, 3).
             '/Templates/Generator';
     }
 
@@ -42,17 +42,17 @@ final class TemplateRenderer
          * Vollständiger Dateipfad
          */
         $file =
-            $this->templatePath .
-            '/' .
+            $this->templatePath.
+            '/'.
             $templateFile;
 
 
         /*
          * Prüfen, ob das Template existiert
          */
-        if (!is_file($file)) {
+        if (! is_file($file)) {
             throw new RuntimeException(
-                'Template nicht gefunden: ' .
+                'Template nicht gefunden: '.
                 $file
             );
         }
@@ -66,7 +66,7 @@ final class TemplateRenderer
 
         if ($content === false) {
             throw new RuntimeException(
-                'Template konnte nicht gelesen werden: ' .
+                'Template konnte nicht gelesen werden: '.
                 $file
             );
         }
@@ -92,8 +92,8 @@ final class TemplateRenderer
 
 
             $placeholders = [
-                '{{' . $key . '}}',
-                '{{' . strtoupper($key) . '}}',
+                '{{'.$key.'}}',
+                '{{'.strtoupper($key).'}}',
             ];
 
 
@@ -117,9 +117,9 @@ final class TemplateRenderer
             )
         ) {
             throw new RuntimeException(
-                'Nicht ersetzter Template-Platzhalter: ' .
-                $matches[0] .
-                ' in Template: ' .
+                'Nicht ersetzter Template-Platzhalter: '.
+                $matches[0].
+                ' in Template: '.
                 $templateFile
             );
         }

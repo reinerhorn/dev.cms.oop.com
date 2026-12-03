@@ -10,13 +10,14 @@ final class RolePermissionsHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['role_permissions__id']
             ?? $postData['role_permissions_load_id']
@@ -24,7 +25,7 @@ final class RolePermissionsHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'role_id' => $postData['role_permissions__role_id'] ?? '',
+            'role_id' => $postData['role_permissions__role_id'] ?? '',
             'permission_id' => $postData['role_permissions__permission_id'] ?? '',
         ];
 
@@ -37,14 +38,14 @@ final class RolePermissionsHandler implements CrudHandlerInterface
             ];
         }
 
-if (str_contains($action, 'update')) {
-    $this->update('', $data);
+        if (str_contains($action, 'update')) {
+            $this->update('', $data);
 
-    return [
-        'success' => true,
-        'message' => 'RolePermissions aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'RolePermissions aktualisiert'
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -57,17 +58,17 @@ if (str_contains($action, 'update')) {
 
     public function load(string $id): array
     {
-return [];
+        return [];
     }
 
     public function save(array $data): string
     {
-$id = '';
+        $id = '';
 
-$role_id = $data['role_id'] ?? '';
-$permission_id = $data['permission_id'] ?? '';
+        $role_id = $data['role_id'] ?? '';
+        $permission_id = $data['permission_id'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO role_permissions (
         role_id,
         permission_id
@@ -76,61 +77,61 @@ $stmt = $this->db->prepare("
 ON DUPLICATE KEY UPDATE role_id = role_id
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ss",
-    $role_id,
-    $permission_id
-);
+        $stmt->bind_param(
+            "ss",
+            $role_id,
+            $permission_id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return '';
     }
 
     public function update(string $id, array $data): bool
     {
-return false;
+        return false;
     }
 
     public function delete(string $id, array $data = []): bool
     {
-$role_id = $data['role_id'] ?? '';
-$permission_id = $data['permission_id'] ?? '';
+        $role_id = $data['role_id'] ?? '';
+        $permission_id = $data['permission_id'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM role_permissions
     WHERE role_id = ? AND permission_id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ss",
-    $role_id,
-    $permission_id
-);
+        $stmt->bind_param(
+            "ss",
+            $role_id,
+            $permission_id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

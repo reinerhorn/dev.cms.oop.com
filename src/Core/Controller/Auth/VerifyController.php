@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
- 
+
 namespace CMS\Core\Controller\Auth;
 
 use mysqli;
@@ -28,7 +28,7 @@ final class VerifyController
              LIMIT 1"
         );
 
-        if (!$stmt) {
+        if (! $stmt) {
             http_response_code(500);
             echo 'DB-Fehler';
             exit;
@@ -39,13 +39,13 @@ final class VerifyController
         $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$user) {
+        if (! $user) {
             http_response_code(400);
             echo 'Ungültiger oder abgelaufener Verifizierungslink.';
             exit;
         }
 
-        if ((int)$user['is_verified'] === 1) {
+        if ((int) $user['is_verified'] === 1) {
             header('Location: /de/login');
             exit;
         }

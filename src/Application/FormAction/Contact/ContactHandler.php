@@ -9,7 +9,7 @@ final class ContactHandler
     {
         // TODO: Implementierung folgt
         return [
-            'status'  => 'not_implemented',
+            'status' => 'not_implemented',
             'message' => 'Kontaktformular ist noch nicht implementiert'
         ];
     }

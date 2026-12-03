@@ -7,7 +7,7 @@ final class RegisterHandler
 {
     public function handle(array $postData, array $pageMeta): array
     {
-//var_dump($postData);
+        //var_dump($postData);
 //exit;
         $db = \CMS\Core\CMSApp::getDb();
 
@@ -46,7 +46,7 @@ final class RegisterHandler
         }
 
         // E-Mail validieren
-        if (!filter_var($postData['email'], FILTER_VALIDATE_EMAIL)) {
+        if (! filter_var($postData['email'], FILTER_VALIDATE_EMAIL)) {
             return [
                 'success' => false,
                 'errors' => [
@@ -85,9 +85,9 @@ final class RegisterHandler
             random_int(0, 0xffff),
             random_int(0, 0xffff)
         );
-        $password    = password_hash($postData['password'], PASSWORD_DEFAULT);
+        $password = password_hash($postData['password'], PASSWORD_DEFAULT);
         $verifyToken = bin2hex(random_bytes(32));
-        $roleId      = 'member-role-001';
+        $roleId = 'member-role-001';
 
         // User speichern (nicht verifiziert)
         $stmt = $db->prepare(
@@ -148,8 +148,8 @@ final class RegisterHandler
         }
 
         // Verifizierungs-Mail senden
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
         $verifyUrl = sprintf(
             '%s://%s/auth/verify?token=%s',
@@ -163,7 +163,7 @@ final class RegisterHandler
             $postData['email'],
             'Bitte bestätige deine Registrierung',
             '<p>Bitte bestätige deine Registrierung:</p>
-             <p><a href="' . $verifyUrl . '">' . $verifyUrl . '</a></p>'
+             <p><a href="'.$verifyUrl.'">'.$verifyUrl.'</a></p>'
         );
 
         return [

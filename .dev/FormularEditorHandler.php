@@ -7,14 +7,14 @@ use mysqli;
 
 class FormularEditorHandler implements HandlerInterface
 {
-     
+
     /**
      * Lädt ein Formular-Plugin-Inhalt per plugin_content_uuid.
      */
     public static function loadByUuid(mysqli $db, string $pluginContentUuid, string $language): array
     {
         error_log('ENTER PluginFormular::loadByUuid');
-        error_log('PLUGIN UUID: ' . $pluginContentUuid);
+        error_log('PLUGIN UUID: '.$pluginContentUuid);
         $stmt = $db->prepare("
             SELECT id, form_type, form_style, headline, text, config_json, fk_language_id
             FROM p_content_formular
@@ -22,7 +22,7 @@ class FormularEditorHandler implements HandlerInterface
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
 
             return [];
         }
@@ -33,61 +33,61 @@ class FormularEditorHandler implements HandlerInterface
         $row = $res ? $res->fetch_assoc() : null;
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return [];
         }
 
-        error_log('RAW JSON: ' . ($row['config_json'] ?? 'NULL'));
+        error_log('RAW JSON: '.($row['config_json'] ?? 'NULL'));
 
         $raw = json_decode($row['config_json'] ?? '{}', true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
-            error_log('JSON ERROR: ' . json_last_error_msg());
+            error_log('JSON ERROR: '.json_last_error_msg());
         }
 
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             $raw = [];
         }
 
         $fields = [];
 
-        if (!empty($raw['fields']) && is_array($raw['fields'])) {
+        if (! empty($raw['fields']) && is_array($raw['fields'])) {
             foreach ($raw['fields'] as $definition) {
 
-                if (!is_array($definition)) {
+                if (! is_array($definition)) {
                     continue;
                 }
 
-                $ui    = $definition['ui'] ?? [];
+                $ui = $definition['ui'] ?? [];
                 $label = $definition['label'] ?? [];
 
                 $field = [
-                    
-                    'name'        => $definition['name'] ?? '',
+
+                    'name' => $definition['name'] ?? '',
                     'ui_type' => $ui['type'] ?? 'text',
-                    'id'          => $ui['id'] ?? ($definition['name'] ?? ''),
-                    'class'       => $ui['class'] ?? '',
+                    'id' => $ui['id'] ?? ($definition['name'] ?? ''),
+                    'class' => $ui['class'] ?? '',
                     'placeholder' => $ui['placeholder'] ?? '',
-                    'label'       => is_array($label)
+                    'label' => is_array($label)
                         ? ($label['text'] ?? ucfirst($definition['name'] ?? ''))
-                        : (string)$label,
-                    'required'    => !empty($definition['db']['required']),
-                    'options'     => []
+                        : (string) $label,
+                    'required' => ! empty($definition['db']['required']),
+                    'options' => []
                 ];
 
 
 
 
 
-                
+
                 // Select-Optionen automatisch aus DB laden
                 if (
                     ($ui['type'] ?? null) === 'select'
-                    && !empty($ui['options_source'])
+                    && ! empty($ui['options_source'])
                     && is_array($ui['options_source'])
                 ) {
-                    $src        = $ui['options_source'];
-                    $table      = $src['table'] ?? null;
+                    $src = $ui['options_source'];
+                    $table = $src['table'] ?? null;
                     $valueField = $src['value_field'] ?? null;
                     $labelField = $src['label_field'] ?? null;
 
@@ -115,18 +115,18 @@ class FormularEditorHandler implements HandlerInterface
             }
         }
 
-        error_log('FORM BLOCK: ' . print_r($fields, true));
+        error_log('FORM BLOCK: '.print_r($fields, true));
         // vollständige JSON-Konfiguration beibehalten (inkl. entity, form_id, method, etc.)
         $raw['fields'] = $fields;
         error_log('EXIT PluginFormular::loadByUuid');
         return [
-            'plugin_key'      => 'forms',
+            'plugin_key' => 'forms',
             'form_type' => $row['form_type'] ?? 'forms',
-            'style'     => $row['form_style'] ?? 'default',
-            'headline'  => $row['headline'] ?? '',
-            'text'      => $row['text'] ?? '',
-            'config'    => $raw,
-            'lang'      => $row['fk_language_id'] ?? $language,
+            'style' => $row['form_style'] ?? 'default',
+            'headline' => $row['headline'] ?? '',
+            'text' => $row['text'] ?? '',
+            'config' => $raw,
+            'lang' => $row['fk_language_id'] ?? $language,
         ];
     }
 
@@ -147,7 +147,7 @@ class FormularEditorHandler implements HandlerInterface
             ORDER BY pc.idx ASC
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             return [];
         }
 
@@ -156,16 +156,16 @@ class FormularEditorHandler implements HandlerInterface
         $res = $stmt->get_result();
 
         while ($res && ($r = $res->fetch_assoc())) {
-            $idx  = (int)($r['idx'] ?? 0);
+            $idx = (int) ($r['idx'] ?? 0);
             $uuid = $r['plugin_content_uuid'] ?? null;
 
-            if (!$uuid) {
+            if (! $uuid) {
                 continue;
             }
 
             $block = self::loadByUuid($db, $uuid, $language);
 
-            if (!empty($block)) {
+            if (! empty($block)) {
                 $out[$idx][] = $block;
             }
         }

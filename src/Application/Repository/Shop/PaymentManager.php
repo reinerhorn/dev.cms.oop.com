@@ -26,8 +26,8 @@ class PaymentManager
         ");
         $stmt->bind_param('ssdss', $paymentId, $orderId, $amount, $method, $status);
 
-        if (!$stmt->execute()) {
-            throw new \Exception("Fehler beim Anlegen der Zahlung: " . $stmt->error);
+        if (! $stmt->execute()) {
+            throw new \Exception("Fehler beim Anlegen der Zahlung: ".$stmt->error);
         }
 
         return $paymentId;

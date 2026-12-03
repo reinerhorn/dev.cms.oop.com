@@ -10,13 +10,14 @@ final class RolesHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['roles__id']
             ?? $postData['roles_load_id']
@@ -24,7 +25,7 @@ final class RolesHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'name' => $postData['roles__name'] ?? '',
+            'name' => $postData['roles__name'] ?? '',
             'default_page_id' => $postData['roles__default_page_id'] ?? '',
             'member_fallback_page_id' => $postData['roles__member_fallback_page_id'] ?? '',
         ];
@@ -38,14 +39,14 @@ final class RolesHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'Roles aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'Roles aktualisiert'
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -58,29 +59,29 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM roles WHERE id = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM roles WHERE id = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        return $stmt->get_result()->fetch_assoc() ?? [];
     }
 
     public function save(array $data): string
     {
-$id = $this->uuid();
+        $id = $this->uuid();
 
-$name = $data['name'] ?? '';
-$default_page_id = $data['default_page_id'] ?? '';
-$member_fallback_page_id = $data['member_fallback_page_id'] ?? '';
+        $name = $data['name'] ?? '';
+        $default_page_id = $data['default_page_id'] ?? '';
+        $member_fallback_page_id = $data['member_fallback_page_id'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO roles (
         id,
         name,
@@ -90,36 +91,36 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssss",
-    $id,
-    $name,
-    $default_page_id,
-    $member_fallback_page_id
-);
+        $stmt->bind_param(
+            "ssss",
+            $id,
+            $name,
+            $default_page_id,
+            $member_fallback_page_id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$name = $data['name'] ?? '';
-$default_page_id = $data['default_page_id'] ?? '';
-$member_fallback_page_id = $data['member_fallback_page_id'] ?? '';
+        $name = $data['name'] ?? '';
+        $default_page_id = $data['default_page_id'] ?? '';
+        $member_fallback_page_id = $data['member_fallback_page_id'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE roles
     SET
         name = ?,
@@ -128,56 +129,56 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssss",
-    $name,
-    $default_page_id,
-    $member_fallback_page_id,
-    $id
-);
+        $stmt->bind_param(
+            "ssss",
+            $name,
+            $default_page_id,
+            $member_fallback_page_id,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id, array $data = []): bool
     {
 
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM roles
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

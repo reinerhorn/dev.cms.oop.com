@@ -13,9 +13,9 @@ class LogoutHandler
         $csrfSession = $_SESSION['_csrf'] ?? '';
 
         ini_set('log_errors', '1');
-        ini_set('error_log', dirname(__DIR__, 4) . '/var/log/logout-csrf.log');
+        ini_set('error_log', dirname(__DIR__, 4).'/var/log/logout-csrf.log');
 
-        error_log('LOGOUT CSRF DEBUG: ' . json_encode([
+        error_log('LOGOUT CSRF DEBUG: '.json_encode([
             'post_exists' => isset($_POST['_csrf']),
             'post_length' => is_string($csrfPost) ? strlen($csrfPost) : -1,
             'session_exists' => isset($_SESSION['_csrf']),
@@ -27,10 +27,10 @@ class LogoutHandler
         ]));
 
         if (
-            !is_string($csrfPost)
-            || !is_string($csrfSession)
+            ! is_string($csrfPost)
+            || ! is_string($csrfSession)
             || $csrfPost === ''
-            || !hash_equals($csrfSession, $csrfPost)
+            || ! hash_equals($csrfSession, $csrfPost)
         ) {
             http_response_code(403);
 
@@ -71,7 +71,7 @@ class LogoutHandler
 
         echo json_encode([
             'success' => true,
-            'redirect' => '/' . $language . '/startseite',
+            'redirect' => '/'.$language.'/startseite',
         ]);
     }
 }

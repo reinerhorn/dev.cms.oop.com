@@ -26,14 +26,14 @@ class PageBuilder
         return [
             'meta' => [
                 'language' => $this->language,
-                'role'     => $this->role,
-                'page_id'  => $pageId,
+                'role' => $this->role,
+                'page_id' => $pageId,
             ],
-            'header'            => [],
-            'navigation'        => [],
-            'content_template'  => null,
-            'content_data'      => [],
-            'footer'            => [],
+            'header' => [],
+            'navigation' => [],
+            'content_template' => null,
+            'content_data' => [],
+            'footer' => [],
         ];
     }
 }

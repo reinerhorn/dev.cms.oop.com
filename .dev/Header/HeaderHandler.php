@@ -12,7 +12,8 @@ final class HeaderHandler implements CrudHandlerInterface
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     /**
      * Zentrale Definition aller Header-Felder.
@@ -71,9 +72,9 @@ final class HeaderHandler implements CrudHandlerInterface
 
     public function handle(array $postData, array $pageMeta = []): array
     {
-        $action = (string)($postData['action'] ?? '');
+        $action = (string) ($postData['action'] ?? '');
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['header_load_id']
             ?? ''
@@ -128,9 +129,9 @@ final class HeaderHandler implements CrudHandlerInterface
             $value = $postData[$field] ?? $definition['default'];
 
             $data[$field] = match ($definition['cast']) {
-                'int' => (int)$value,
-                'bool' => !empty($value) ? 1 : 0,
-                default => trim((string)$value),
+                'int' => (int) $value,
+                'bool' => ! empty($value) ? 1 : 0,
+                default => trim((string) $value),
             };
         }
 
@@ -160,7 +161,7 @@ final class HeaderHandler implements CrudHandlerInterface
             $values[] = $data[$field];
         }
 
-        if (!$idFirst) {
+        if (! $idFirst) {
             $types .= 's';
             $values[] = $id;
         }
@@ -173,7 +174,7 @@ final class HeaderHandler implements CrudHandlerInterface
 
         unset($value);
 
-        if (!call_user_func_array([$stmt, 'bind_param'], $params)) {
+        if (! call_user_func_array([$stmt, 'bind_param'], $params)) {
             throw new RuntimeException('Header-Parameter konnten nicht gebunden werden.');
         }
     }
@@ -210,7 +211,7 @@ final class HeaderHandler implements CrudHandlerInterface
 
         $this->bindHeaderParameters($stmt, $data, $id, true);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new RuntimeException($stmt->error);
         }
 
@@ -235,7 +236,7 @@ final class HeaderHandler implements CrudHandlerInterface
 
         $this->bindHeaderParameters($stmt, $data, $id, false);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new RuntimeException($stmt->error);
         }
 

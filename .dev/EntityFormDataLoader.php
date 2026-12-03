@@ -20,10 +20,10 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
 
     public function hydrate(array $block, array $request): array
     {
-        
+
         $db = CMSApp::getDb();
 
-        if (!isset($block['config']['entity'])) {
+        if (! isset($block['config']['entity'])) {
             return $block;
         }
 
@@ -32,7 +32,7 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
         $table = $entity['table'] ?? null;
         $primaryKey = $entity['primary_key'] ?? null;
 
-        if (!$table || !$primaryKey) {
+        if (! $table || ! $primaryKey) {
             return $block;
         }
 
@@ -45,11 +45,11 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
         // ==========================
         $id = '';
 
-        if (!empty($request['load_id'])) {
+        if (! empty($request['load_id'])) {
             $id = (string) $request['load_id'];
-        } elseif (!empty($request[$primaryKey])) {
+        } elseif (! empty($request[$primaryKey])) {
             $id = (string) $request[$primaryKey];
-        } elseif (!empty($request['id'])) {
+        } elseif (! empty($request['id'])) {
             $id = (string) $request['id'];
         }
 
@@ -68,7 +68,7 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
         $data = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$data) {
+        if (! $data) {
             return $block;
         }
 
@@ -84,7 +84,7 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
         foreach ($block['config']['fields'] as &$field) {
             $name = $field['name'] ?? null;
 
-            if (!$name || !array_key_exists($name, $data)) {
+            if (! $name || ! array_key_exists($name, $data)) {
                 continue;
             }
 
@@ -96,5 +96,5 @@ final class EntityFormDataLoader implements FormDataLoaderInterface
     }
 }
 
-       
- 
+
+

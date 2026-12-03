@@ -39,7 +39,7 @@ final class ServiceGenerator
 
         if ($namespace === '') {
             $namespace =
-                'CMS\\Application\\FormData\\Service\\' .
+                'CMS\\Application\\FormData\\Service\\'.
                 $entity;
         }
 
@@ -53,7 +53,7 @@ final class ServiceGenerator
 
         if ($className === '') {
             $className =
-                $entity . 'Service';
+                $entity.'Service';
         }
 
 
@@ -66,7 +66,7 @@ final class ServiceGenerator
 
         if ($repositoryClass === '') {
             $repositoryClass =
-                $entity . 'Repository';
+                $entity.'Repository';
         }
 
 
@@ -82,7 +82,7 @@ final class ServiceGenerator
 
         if ($repositoryNamespace === '') {
             $repositoryNamespace =
-                'CMS\\Application\\FormData\\Repository\\' .
+                'CMS\\Application\\FormData\\Repository\\'.
                 $entity;
         }
 
@@ -114,25 +114,25 @@ final class ServiceGenerator
          * src/Application/FormData/Service/Address
          */
         $serviceDirectory =
-            rtrim($outputPath, '/') .
-            '/Service/' .
+            rtrim($outputPath, '/').
+            '/Service/'.
             $entity;
 
 
         /*
          * Verzeichnis erstellen
          */
-        if (!is_dir($serviceDirectory)) {
+        if (! is_dir($serviceDirectory)) {
             if (
-                !mkdir(
+                ! mkdir(
                     $serviceDirectory,
                     0775,
                     true
                 )
-                && !is_dir($serviceDirectory)
+                && ! is_dir($serviceDirectory)
             ) {
                 throw new RuntimeException(
-                    'Service-Verzeichnis konnte nicht erstellt werden: ' .
+                    'Service-Verzeichnis konnte nicht erstellt werden: '.
                     $serviceDirectory
                 );
             }
@@ -142,9 +142,9 @@ final class ServiceGenerator
         /*
          * Schreibbarkeit prüfen
          */
-        if (!is_writable($serviceDirectory)) {
+        if (! is_writable($serviceDirectory)) {
             throw new RuntimeException(
-                'Service-Verzeichnis ist nicht beschreibbar: ' .
+                'Service-Verzeichnis ist nicht beschreibbar: '.
                 $serviceDirectory
             );
         }
@@ -180,9 +180,9 @@ final class ServiceGenerator
          * Zieldatei
          */
         $target =
-            $serviceDirectory .
-            '/' .
-            $className .
+            $serviceDirectory.
+            '/'.
+            $className.
             '.php';
 
 
@@ -196,7 +196,7 @@ final class ServiceGenerator
 
         if ($bytes === false) {
             throw new RuntimeException(
-                'Service-Datei konnte nicht geschrieben werden: ' .
+                'Service-Datei konnte nicht geschrieben werden: '.
                 $target
             );
         }

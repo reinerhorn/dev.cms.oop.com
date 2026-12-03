@@ -18,15 +18,15 @@ final class ControllerGenerator
     {
         $renderer = new TemplateRenderer();
 
-        $stub = dirname(__DIR__, 3) . '/Templates/Generator/Controller.stub';
+        $stub = dirname(__DIR__, 3).'/Templates/Generator/Controller.stub';
 
-        if (!file_exists($stub)) {
+        if (! file_exists($stub)) {
             throw new RuntimeException("Controller.stub nicht gefunden: {$stub}");
         }
 
         $className = $config['className'] ?? 'GeneratedController';
 
-        $content = $renderer->render('Controller.stub', [ 
+        $content = $renderer->render('Controller.stub', [
             'namespace' => $config['namespace'] ?? '',
             'className' => $className,
             'entity' => $config['entity'] ?? 'Entity',
@@ -34,7 +34,7 @@ final class ControllerGenerator
             'serviceClass' => $config['serviceClass'] ?? 'GeneratedService',
         ]);
 
-        $target = rtrim($config['targetPath'] ?? '', '/') . '/' . $className . '.php';
+        $target = rtrim($config['targetPath'] ?? '', '/').'/'.$className.'.php';
 
         file_put_contents($target, $content);
 

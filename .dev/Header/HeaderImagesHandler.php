@@ -9,13 +9,14 @@ final class HeaderImagesHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)($postData['id'] ?? ''));
+        $id = trim((string) ($postData['id'] ?? ''));
 
         switch ($action) {
 
@@ -25,8 +26,8 @@ final class HeaderImagesHandler implements CrudHandlerInterface
                     $this->update($id, $postData);
 
                     return [
-                        'status'   => 'ok',
-                        'message'  => 'Headerbild aktualisiert',
+                        'status' => 'ok',
+                        'message' => 'Headerbild aktualisiert',
                         'redirect' => $_SERVER['HTTP_REFERER'] ?? '/'
                     ];
                 }
@@ -34,9 +35,9 @@ final class HeaderImagesHandler implements CrudHandlerInterface
                 $newId = $this->save($postData);
 
                 return [
-                    'status'   => 'ok',
-                    'message'  => 'Headerbild gespeichert',
-                    'id'       => $newId,
+                    'status' => 'ok',
+                    'message' => 'Headerbild gespeichert',
+                    'id' => $newId,
                     'redirect' => $_SERVER['HTTP_REFERER'] ?? '/'
                 ];
 
@@ -47,15 +48,15 @@ final class HeaderImagesHandler implements CrudHandlerInterface
                 }
 
                 return [
-                    'status'   => 'ok',
-                    'message'  => 'Headerbild gelöscht',
+                    'status' => 'ok',
+                    'message' => 'Headerbild gelöscht',
                     'redirect' => $_SERVER['HTTP_REFERER'] ?? '/'
                 ];
         }
 
         return [
-            'status'  => 'error',
-            'message' => 'Unbekannte Aktion: ' . $action
+            'status' => 'error',
+            'message' => 'Unbekannte Aktion: '.$action
         ];
     }
 

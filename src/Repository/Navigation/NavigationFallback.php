@@ -19,8 +19,8 @@ class NavigationFallback
             ORDER BY n.idx ASC
         ");
 
-        if (!$stmt) {
-            throw new \RuntimeException('Datenbank-Statement konnte nicht vorbereitet werden: ' . $db->error);
+        if (! $stmt) {
+            throw new \RuntimeException('Datenbank-Statement konnte nicht vorbereitet werden: '.$db->error);
         }
 
         $stmt->bind_param("si", $language, $role);
@@ -32,10 +32,10 @@ class NavigationFallback
 
         while ($row = $result->fetch_assoc()) {
             // URL-Generierung: zuerst Slug, wenn vorhanden, sonst page_uuid
-            if (!empty($row['slug'])) {
-                $url = '/' . $language . '/' . $row['slug'];
+            if (! empty($row['slug'])) {
+                $url = '/'.$language.'/'.$row['slug'];
             } else {
-                $url = '/' . $language . '/' . $row['page_uuid'];
+                $url = '/'.$language.'/'.$row['page_uuid'];
             }
             $itemsById[$row['id']] = [
                 'id' => $row['id'],
@@ -49,7 +49,7 @@ class NavigationFallback
         }
 
         foreach ($itemsById as $id => &$item) {
-            if ($item['parent_id'] === null || !isset($itemsById[$item['parent_id']])) {
+            if ($item['parent_id'] === null || ! isset($itemsById[$item['parent_id']])) {
                 $tree[] = &$item;
             } else {
                 $itemsById[$item['parent_id']]['subpages'][] = &$item;

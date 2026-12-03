@@ -16,7 +16,7 @@ class PluginFormular implements HandlerInterface
     public static function loadByUuid(mysqli $db, string $pluginContentUuid, string $language): array
     {
         error_log('ENTER PluginFormular::loadByUuid');
-        error_log('PLUGIN UUID: ' . $pluginContentUuid);
+        error_log('PLUGIN UUID: '.$pluginContentUuid);
         $stmt = $db->prepare("
             SELECT id, headline, config_json, fk_language_id
             FROM p_content_formular
@@ -24,7 +24,7 @@ class PluginFormular implements HandlerInterface
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
 
             return [];
         }
@@ -35,11 +35,11 @@ class PluginFormular implements HandlerInterface
         $row = $res ? $res->fetch_assoc() : null;
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return [];
         }
 
-        error_log('RAW JSON: ' . ($row['config_json'] ?? 'NULL'));
+        error_log('RAW JSON: '.($row['config_json'] ?? 'NULL'));
 
         $raw = FormConfigProcessor::fromJson(
             $row['config_json'] ?? null
@@ -50,14 +50,14 @@ class PluginFormular implements HandlerInterface
 
         $fields = $raw['fields'] ?? [];
 
-        error_log('FORM BLOCK: ' . print_r($fields, true));
+        error_log('FORM BLOCK: '.print_r($fields, true));
         error_log('EXIT PluginFormular::loadByUuid');
         return [
             'plugin_key' => 'forms',
-            'style'      => $row['form_style'] ?? 'default',
-            'headline'   => $row['headline'] ?? '',
-            'config'     => $raw,
-            'lang'       => $row['fk_language_id'] ?? $language,
+            'style' => $row['form_style'] ?? 'default',
+            'headline' => $row['headline'] ?? '',
+            'config' => $raw,
+            'lang' => $row['fk_language_id'] ?? $language,
         ];
     }
 
@@ -78,7 +78,7 @@ class PluginFormular implements HandlerInterface
             ORDER BY pc.idx ASC
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             return [];
         }
 
@@ -87,16 +87,16 @@ class PluginFormular implements HandlerInterface
         $res = $stmt->get_result();
 
         while ($res && ($r = $res->fetch_assoc())) {
-            $idx  = (int)($r['idx'] ?? 0);
+            $idx = (int) ($r['idx'] ?? 0);
             $uuid = $r['plugin_content_uuid'] ?? null;
 
-            if (!$uuid) {
+            if (! $uuid) {
                 continue;
             }
 
             $block = self::loadByUuid($db, $uuid, $language);
 
-            if (!empty($block)) {
+            if (! empty($block)) {
                 $out[$idx][] = $block;
             }
         }

@@ -33,10 +33,10 @@ final class GeneratorManager
         $this->validateConfig($config);
 
         $results = [
-            'page'        => null,
-            'navigation'  => null,
-            'form'        => null,
-            'plugin'      => null,
+            'page' => null,
+            'navigation' => null,
+            'form' => null,
+            'plugin' => null,
             'page_config' => null,
         ];
 
@@ -101,42 +101,42 @@ final class GeneratorManager
              * Nicht angegebene Page-Werte aus der bestehenden
              * Page übernehmen.
              */
-            if (!isset($config['_context_provided'])) {
+            if (! isset($config['_context_provided'])) {
                 $config['context'] = $pageResult['context'];
             }
 
-            if (!isset($config['_permission_provided'])) {
+            if (! isset($config['_permission_provided'])) {
                 $config['required_permission_id'] =
                     $pageResult['required_permission_id'];
             }
 
-            if (!isset($config['_nav_id_provided'])) {
+            if (! isset($config['_nav_id_provided'])) {
                 $config['nav_id'] = $pageResult['nav_id'];
             }
 
-            if (!isset($config['_auth_visibility_provided'])) {
+            if (! isset($config['_auth_visibility_provided'])) {
                 $config['auth_visibility'] =
                     $pageResult['auth_visibility'];
             }
 
-            if (!isset($config['_page_css_provided'])) {
+            if (! isset($config['_page_css_provided'])) {
                 $config['page_css_id'] = $pageResult['page_css_id'];
             }
 
-            if (!isset($config['_meta_title_provided'])) {
+            if (! isset($config['_meta_title_provided'])) {
                 $config['meta_title'] = $pageResult['meta_title'];
             }
 
-            if (!isset($config['_meta_description_provided'])) {
+            if (! isset($config['_meta_description_provided'])) {
                 $config['meta_description'] =
                     $pageResult['meta_description'];
             }
 
-            if (!isset($config['_enabled_provided'])) {
+            if (! isset($config['_enabled_provided'])) {
                 $config['enabled'] = (bool) $pageResult['enabled'];
             }
 
-            if (!isset($config['_sort_order_provided'])) {
+            if (! isset($config['_sort_order_provided'])) {
                 $config['sort_order'] = $pageResult['sort_order'];
             }
 
@@ -191,33 +191,33 @@ final class GeneratorManager
 
         $table = $config['table'];
 
-$parts = preg_split('/[^a-zA-Z0-9]+/', $table);
-$className = '';
+        $parts = preg_split('/[^a-zA-Z0-9]+/', $table);
+        $className = '';
 
-foreach ($parts as $part) {
-    if ($part !== '') {
-        $className .= ucfirst(strtolower($part));
-    }
-}
+        foreach ($parts as $part) {
+            if ($part !== '') {
+                $className .= ucfirst(strtolower($part));
+            }
+        }
 
-$handler = [
-    'ordner_type'   => 'FormData',
-    'module'        => 'Handler\\' . $className,
-    'handler_class' => $className . 'Handler',
-];
+        $handler = [
+            'ordner_type' => 'FormData',
+            'module' => 'Handler\\'.$className,
+            'handler_class' => $className.'Handler',
+        ];
 
-$jsonFormGenerator = new JsonFormGenerator($this->db);
+        $jsonFormGenerator = new JsonFormGenerator($this->db);
 
-$formResult = $jsonFormGenerator->generate([
-    'table'        => $config['table'],
-    'form_handler' => $config['form_handler'],
-    'save_key'     => $config['save_key'],
-    'handler'      => $handler,
-]);
+        $formResult = $jsonFormGenerator->generate([
+            'table' => $config['table'],
+            'form_handler' => $config['form_handler'],
+            'save_key' => $config['save_key'],
+            'handler' => $handler,
+        ]);
 
         if (
-            !isset($formResult['content_uuid'])
-            && !isset($formResult['plugin_content_uuid'])
+            ! isset($formResult['content_uuid'])
+            && ! isset($formResult['plugin_content_uuid'])
         ) {
             throw new RuntimeException(
                 'GeneratorManager: JsonFormGenerator hat keine Content-UUID zurückgegeben.'
@@ -249,10 +249,10 @@ $formResult = $jsonFormGenerator->generate([
         $pluginGenerator = new PluginRegistrationGenerator($this->db);
 
         $plugin = $pluginGenerator->generate([
-            'table'        => $config['table'],
-          //  'form_type'    => $config['form_type'],
+            'table' => $config['table'],
+            //  'form_type'    => $config['form_type'],
             'form_handler' => $config['form_handler'],
-            'save_key'     => $config['save_key'],
+            'save_key' => $config['save_key'],
         ]);
 
         $registeredPlugin = $pluginGenerator->register($plugin);
@@ -282,10 +282,10 @@ $formResult = $jsonFormGenerator->generate([
         $pageConfigGenerator = new PageConfigGenerator($this->db);
 
         $results['page_config'] = $pageConfigGenerator->generate([
-            'page_uuid'          => $config['page_uuid'],
-            'plugin_uuid'        => $config['plugin_uuid'],
+            'page_uuid' => $config['page_uuid'],
+            'plugin_uuid' => $config['plugin_uuid'],
             'plugin_content_uuid' => $config['plugin_content_uuid'],
-            'content_label'      => $config['save_key'],
+            'content_label' => $config['save_key'],
         ]);
 
         /*
@@ -297,7 +297,7 @@ $formResult = $jsonFormGenerator->generate([
         return [
             'success' => true,
             'message' => 'Generator erfolgreich ausgeführt.',
-            'config'  => $config,
+            'config' => $config,
             'results' => $results,
         ];
     }
@@ -320,9 +320,9 @@ $formResult = $jsonFormGenerator->generate([
             $config['table'] ?? $config['db_table'] ?? ''
         );
 
-      //  $config['form_type'] = $this->stringValue(
-       //     $config['form_type'] ?? 'entry'
-       // );
+        //  $config['form_type'] = $this->stringValue(
+        //     $config['form_type'] ?? 'entry'
+        // );
 
         $config['save_key'] = $this->stringValue(
             $config['save_key'] ?? ''
@@ -451,8 +451,8 @@ $formResult = $jsonFormGenerator->generate([
             $config['navigation_parent_id'] ?? null
         );
 
-        $config['navigation_new_container'] = $this->nullableString(
-            $config['navigation_new_container'] ?? null
+        $config['new_navigation_container'] = $this->nullableString(
+            $config['new_navigation_container'] ?? null
         );
 
         $config['navigation_slug'] = $this->nullableString(
@@ -564,10 +564,10 @@ $formResult = $jsonFormGenerator->generate([
             );
         }
 
-        if (!preg_match('/^[a-zA-Z0-9_]+$/', $config['save_key'])) {
+        if (! preg_match('/^[a-zA-Z0-9_]+$/', $config['save_key'])) {
             throw new RuntimeException(
-                'GeneratorManager: Ungültiger save_key "' .
-                $config['save_key'] . '".'
+                'GeneratorManager: Ungültiger save_key "'.
+                $config['save_key'].'".'
             );
         }
 
@@ -575,10 +575,10 @@ $formResult = $jsonFormGenerator->generate([
             $config['form_type'] !== 'entry'
             && $config['form_type'] !== 'simple'
         ) {
-          //  throw new RuntimeException(
-           //     'GeneratorManager: Ungültiger form_type "' .
+            //  throw new RuntimeException(
+            //     'GeneratorManager: Ungültiger form_type "' .
             //    $config['form_type'] . '".'
-          //  );
+            //  );
         }
 
         if (
@@ -586,8 +586,8 @@ $formResult = $jsonFormGenerator->generate([
             && $config['form_handler'] !== 'formular'
         ) {
             throw new RuntimeException(
-                'GeneratorManager: Ungültiger form_handler "' .
-                $config['form_handler'] . '".'
+                'GeneratorManager: Ungültiger form_handler "'.
+                $config['form_handler'].'".'
             );
         }
 
@@ -603,10 +603,10 @@ $formResult = $jsonFormGenerator->generate([
             );
         }
 
-        if (!$this->contextExists($config['context'])) {
+        if (! $this->contextExists($config['context'])) {
             throw new RuntimeException(
-                'GeneratorManager: Page-Kontext "' .
-                $config['context'] .
+                'GeneratorManager: Page-Kontext "'.
+                $config['context'].
                 '" ist nicht in context_placeholder vorhanden.'
             );
         }
@@ -617,8 +617,8 @@ $formResult = $jsonFormGenerator->generate([
             && $config['auth_visibility'] !== 'logged_in'
         ) {
             throw new RuntimeException(
-                'GeneratorManager: Ungültige auth_visibility "' .
-                $config['auth_visibility'] . '".'
+                'GeneratorManager: Ungültige auth_visibility "'.
+                $config['auth_visibility'].'".'
             );
         }
 
@@ -673,8 +673,8 @@ $formResult = $jsonFormGenerator->generate([
                 }
             } else {
                 throw new RuntimeException(
-                    'GeneratorManager: Ungültiger slug_mode "' .
-                    $config['slug_mode'] . '".'
+                    'GeneratorManager: Ungültiger slug_mode "'.
+                    $config['slug_mode'].'".'
                 );
             }
 
@@ -714,7 +714,7 @@ $formResult = $jsonFormGenerator->generate([
 
             if (
                 $navigationAlignValues === []
-                || !in_array(
+                || ! in_array(
                     $config['navigation_align'],
                     $navigationAlignValues,
                     true
@@ -741,10 +741,10 @@ $formResult = $jsonFormGenerator->generate([
                 );
             }
 
-            if (!$this->contextExists($config['navigation_context_id'])) {
+            if (! $this->contextExists($config['navigation_context_id'])) {
                 throw new RuntimeException(
-                    'GeneratorManager: Navigation-Kontext "' .
-                    $config['navigation_context_id'] .
+                    'GeneratorManager: Navigation-Kontext "'.
+                    $config['navigation_context_id'].
                     '" ist nicht in context_placeholder vorhanden.'
                 );
             }
@@ -765,21 +765,21 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'GeneratorManager: Context-Prüfung konnte nicht vorbereitet werden: ' .
+                'GeneratorManager: Context-Prüfung konnte nicht vorbereitet werden: '.
                 $this->db->error
             );
         }
 
         $stmt->bind_param('s', $context);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: Context-Prüfung fehlgeschlagen: ' . $error
+                'GeneratorManager: Context-Prüfung fehlgeschlagen: '.$error
             );
         }
 
@@ -822,7 +822,7 @@ $formResult = $jsonFormGenerator->generate([
             $config['meta_description'] ?? null
         );
 
-        $enabled = !empty($config['enabled']) ? 1 : 0;
+        $enabled = ! empty($config['enabled']) ? 1 : 0;
 
         $sortOrder = (int) ($config['sort_order'] ?? 0);
 
@@ -851,9 +851,9 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'GeneratorManager: Prepare Page UPDATE fehlgeschlagen: ' .
+                'GeneratorManager: Prepare Page UPDATE fehlgeschlagen: '.
                 $this->db->error
             );
         }
@@ -872,12 +872,12 @@ $formResult = $jsonFormGenerator->generate([
             $pageUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: Page UPDATE fehlgeschlagen: ' . $error
+                'GeneratorManager: Page UPDATE fehlgeschlagen: '.$error
             );
         }
 
@@ -918,21 +918,21 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'GeneratorManager: Prepare Page SELECT fehlgeschlagen: ' .
+                'GeneratorManager: Prepare Page SELECT fehlgeschlagen: '.
                 $this->db->error
             );
         }
 
         $stmt->bind_param('s', $page);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: Page SELECT fehlgeschlagen: ' . $error
+                'GeneratorManager: Page SELECT fehlgeschlagen: '.$error
             );
         }
 
@@ -942,7 +942,7 @@ $formResult = $jsonFormGenerator->generate([
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: Page "' . $page . '" wurde nicht gefunden.'
+                'GeneratorManager: Page "'.$page.'" wurde nicht gefunden.'
             );
         }
 
@@ -950,7 +950,7 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt->close();
 
-        if (!is_array($row)) {
+        if (! is_array($row)) {
             throw new RuntimeException(
                 'GeneratorManager: Ungültige Page-Daten.'
             );
@@ -963,23 +963,23 @@ $formResult = $jsonFormGenerator->generate([
 
             'required_permission_id' =>
                 $row['required_permission_id'] !== null
-                    ? (string) $row['required_permission_id']
-                    : null,
+                ? (string) $row['required_permission_id']
+                : null,
 
             'page_css_id' =>
                 $row['page_css_id'] !== null
-                    ? (string) $row['page_css_id']
-                    : null,
+                ? (string) $row['page_css_id']
+                : null,
 
             'meta_title' =>
                 $row['meta_title'] !== null
-                    ? (string) $row['meta_title']
-                    : null,
+                ? (string) $row['meta_title']
+                : null,
 
             'meta_description' =>
                 $row['meta_description'] !== null
-                    ? (string) $row['meta_description']
-                    : null,
+                ? (string) $row['meta_description']
+                : null,
 
             'enabled' => (int) ($row['enabled'] ?? 0),
             'sort_order' => (int) ($row['sort_order'] ?? 0),
@@ -1007,21 +1007,21 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'GeneratorManager: Spalten-Default konnte nicht vorbereitet werden: ' .
+                'GeneratorManager: Spalten-Default konnte nicht vorbereitet werden: '.
                 $this->db->error
             );
         }
 
         $stmt->bind_param('ss', $table, $column);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: Spalten-Default konnte nicht gelesen werden: ' .
+                'GeneratorManager: Spalten-Default konnte nicht gelesen werden: '.
                 $error
             );
         }
@@ -1031,7 +1031,7 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt->close();
 
-        if (!$row || $row['COLUMN_DEFAULT'] === null) {
+        if (! $row || $row['COLUMN_DEFAULT'] === null) {
             return null;
         }
 
@@ -1058,21 +1058,21 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'GeneratorManager: ENUM-Spalte konnte nicht vorbereitet werden: ' .
+                'GeneratorManager: ENUM-Spalte konnte nicht vorbereitet werden: '.
                 $this->db->error
             );
         }
 
         $stmt->bind_param('ss', $table, $column);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'GeneratorManager: ENUM-Spalte konnte nicht gelesen werden: ' .
+                'GeneratorManager: ENUM-Spalte konnte nicht gelesen werden: '.
                 $error
             );
         }
@@ -1082,7 +1082,7 @@ $formResult = $jsonFormGenerator->generate([
 
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return [];
         }
 
@@ -1090,7 +1090,7 @@ $formResult = $jsonFormGenerator->generate([
             trim((string) $row['COLUMN_TYPE'])
         );
 
-        if (!str_starts_with($columnType, 'enum(')) {
+        if (! str_starts_with($columnType, 'enum(')) {
             return [];
         }
 
@@ -1101,7 +1101,7 @@ $formResult = $jsonFormGenerator->generate([
         );
 
         return array_map(
-            static fn(string $value): string => stripcslashes($value),
+            static fn (string $value): string => stripcslashes($value),
             $matches[1] ?? []
         );
     }

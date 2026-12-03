@@ -20,7 +20,7 @@ final class NavigationContainerOptionsController
         if (
             empty($_POST['_csrf'])
             || empty($_SESSION['_csrf'])
-            || !hash_equals(
+            || ! hash_equals(
                 (string) $_SESSION['_csrf'],
                 (string) $_POST['_csrf']
             )
@@ -39,7 +39,7 @@ final class NavigationContainerOptionsController
 
             $context = $_POST['context'] ?? '';
 
-            if (!is_string($context) || trim($context) === '') {
+            if (! is_string($context) || trim($context) === '') {
                 $this->jsonError('Context fehlt', 422);
                 return;
             }
@@ -56,7 +56,7 @@ final class NavigationContainerOptionsController
                  LIMIT 1'
             );
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new \RuntimeException($db->error);
             }
 
@@ -69,7 +69,7 @@ final class NavigationContainerOptionsController
             $result->free();
             $stmt->close();
 
-            if (!$contextExists) {
+            if (! $contextExists) {
                 $this->jsonError('Ungültiger Context', 422);
                 return;
             }
@@ -83,13 +83,13 @@ final class NavigationContainerOptionsController
             );
 
             echo json_encode([
-                'status'  => 'ok',
+                'status' => 'ok',
                 'options' => $options,
             ], JSON_UNESCAPED_UNICODE);
 
         } catch (\Throwable $e) {
             error_log(
-                'NAVIGATION CONTAINER OPTIONS ERROR: ' . $e->getMessage()
+                'NAVIGATION CONTAINER OPTIONS ERROR: '.$e->getMessage()
             );
 
             $this->jsonError('Optionen konnten nicht geladen werden', 500);
@@ -101,7 +101,7 @@ final class NavigationContainerOptionsController
         http_response_code($status);
 
         echo json_encode([
-            'status'  => 'error',
+            'status' => 'error',
             'message' => $message,
         ], JSON_UNESCAPED_UNICODE);
     }

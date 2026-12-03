@@ -14,13 +14,13 @@ final class MailService
     {
         $configPath = getenv('CMS_MAIL_CONFIG');
 
-        if (!$configPath || !file_exists($configPath)) {
+        if (! $configPath || ! file_exists($configPath)) {
             throw new \RuntimeException('CMS_MAIL_CONFIG ist nicht gesetzt oder ungültig');
         }
 
         $config = require $configPath;
 
-        if (!is_array($config)) {
+        if (! is_array($config)) {
             throw new \RuntimeException('Mail-Konfiguration ist ungültig');
         }
 
@@ -32,12 +32,12 @@ final class MailService
         $mail = new PHPMailer(true);
 
         $mail->isSMTP();
-        $mail->Host       = $this->config['host'];
-        $mail->Port       = $this->config['port'];
-        $mail->SMTPAuth   = true;
-        $mail->SMTPDebug  = SMTP::DEBUG_OFF;
-        $mail->Username   = $this->config['username'];
-        $mail->Password   = $this->config['password'];
+        $mail->Host = $this->config['host'];
+        $mail->Port = $this->config['port'];
+        $mail->SMTPAuth = true;
+        $mail->SMTPDebug = SMTP::DEBUG_OFF;
+        $mail->Username = $this->config['username'];
+        $mail->Password = $this->config['password'];
         // SMTP Verschlüsselung sauber aus Config ableiten
         $secure = $this->config['smtp_secure'] ?? null;
 
@@ -57,7 +57,7 @@ final class MailService
         $mail->addAddress($to);
         $mail->isHTML(true);
         $mail->Subject = $subject;
-        $mail->Body    = $html;
+        $mail->Body = $html;
 
         $mail->send();
     }

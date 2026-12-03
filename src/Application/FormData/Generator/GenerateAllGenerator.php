@@ -38,7 +38,7 @@ final class GenerateAllGenerator
             $decision =
                 $this->stringValue(
                     $postData['generator_decision']
-                        ?? ''
+                    ?? ''
                 );
 
             if (
@@ -58,7 +58,7 @@ final class GenerateAllGenerator
                         'success' => false,
                         'status' => 'cancelled',
                         'message' =>
-                        'Generator-Ausführung wurde abgebrochen.',
+                            'Generator-Ausführung wurde abgebrochen.',
                     ];
                 }
 
@@ -105,10 +105,13 @@ final class GenerateAllGenerator
                         $config['new_slug'] =
                             '';
 
+
                         if (
-                            $config['navigation']
+                            ($config['navigation'] ?? 'none')
                             !== 'none'
                         ) {
+
+
                             $navigationTitle =
                                 trim(
                                     (string) (
@@ -133,8 +136,8 @@ final class GenerateAllGenerator
                     return [
                         'success' => true,
                         'message' =>
-                        'Generator erfolgreich ausgeführt. '
-                            . 'Die vorhandene Page wurde verwendet.',
+                            'Generator erfolgreich ausgeführt. '
+                            .'Die vorhandene Page wurde verwendet.',
                         'config' => $config,
                         'results' => $results,
                     ];
@@ -145,7 +148,7 @@ final class GenerateAllGenerator
 
                 'GENERATOR RAW POST: '
 
-                    . print_r($postData, true)
+                .print_r($postData, true)
 
             );
 
@@ -202,13 +205,13 @@ final class GenerateAllGenerator
                     'confirmation' => true,
 
                     'message' =>
-                    'Page mit Slug "'
-                        . $existingPage['slug']
-                        . '" existiert bereits. '
-                        . 'Soll die vorhandene Page verwendet werden?',
+                        'Page mit Slug "'
+                        .$existingPage['slug']
+                        .'" existiert bereits. '
+                        .'Soll die vorhandene Page verwendet werden?',
 
                     'existing_page' =>
-                    $existingPage,
+                        $existingPage,
                 ];
             }
 
@@ -217,7 +220,7 @@ final class GenerateAllGenerator
                 $this->getValidPageContexts()
             );
 
-            if (!method_exists($manager, 'generate')) {
+            if (! method_exists($manager, 'generate')) {
                 throw new RuntimeException(
                     'GeneratorManager::generate() wurde nicht gefunden.'
                 );
@@ -229,13 +232,13 @@ final class GenerateAllGenerator
                 'success' => true,
 
                 'message' =>
-                'Generator erfolgreich ausgeführt.',
+                    'Generator erfolgreich ausgeführt.',
 
                 'config' =>
-                $config,
+                    $config,
 
                 'results' =>
-                $results,
+                    $results,
             ];
         } catch (Throwable $e) {
 
@@ -245,41 +248,41 @@ final class GenerateAllGenerator
 
             error_log(
                 'GENERATOR EXCEPTION CLASS: '
-                    . get_class($e)
+                .get_class($e)
             );
 
             error_log(
                 'GENERATOR EXCEPTION MESSAGE: '
-                    . $e->getMessage()
+                .$e->getMessage()
             );
 
             error_log(
                 'GENERATOR EXCEPTION FILE: '
-                    . $e->getFile()
+                .$e->getFile()
             );
 
             error_log(
                 'GENERATOR EXCEPTION LINE: '
-                    . $e->getLine()
+                .$e->getLine()
             );
 
             error_log(
                 'GENERATOR EXCEPTION TRACE: '
-                    . $e->getTraceAsString()
+                .$e->getTraceAsString()
             );
 
             return [
                 'success' => false,
 
                 'message' =>
-                $e->getMessage(),
+                    $e->getMessage(),
 
                 'error' => [
                     'class' =>
-                    $e::class,
+                            $e::class,
 
                     'code' =>
-                    $e->getCode(),
+                        $e->getCode(),
                 ],
             ];
         }
@@ -298,12 +301,12 @@ final class GenerateAllGenerator
 
         error_log(
             'GENERATOR POST DATA: '
-                . print_r($postData, true)
+            .print_r($postData, true)
         );
 
         error_log(
             'GENERATOR FLATTENED DATA: '
-                . print_r($data, true)
+            .print_r($data, true)
         );
 
         /*
@@ -315,20 +318,20 @@ final class GenerateAllGenerator
         $table =
             $this->stringValue(
                 $data['table']
-                    ?? $data['db_table']
-                    ?? ''
+                ?? $data['db_table']
+                ?? ''
             );
 
         $formType =
             $this->stringValue(
                 $data['form_type']
-                    ?? 'entry'
+                ?? 'entry'
             );
 
         $formHandler =
             $this->stringValue(
                 $data['form_handler']
-                    ?? 'entry'
+                ?? 'entry'
             );
 
         $saveKey = $table;
@@ -347,32 +350,32 @@ final class GenerateAllGenerator
         $ownPage =
             $this->boolValue(
                 $data['own_page']
-                    ?? false
+                ?? false
             );
 
         $page =
             $this->stringValue(
                 $data['page']
-                    ?? $data['page_uuid']
-                    ?? ''
+                ?? $data['page_uuid']
+                ?? ''
             );
 
         $slugMode =
             $this->stringValue(
                 $data['slug_mode']
-                    ?? 'new'
+                ?? 'new'
             );
 
         $slug =
             $this->stringValue(
                 $data['slug']
-                    ?? ''
+                ?? ''
             );
 
         $newSlug =
             $this->stringValue(
                 $data['new_slug']
-                    ?? ''
+                ?? ''
             );
 
         /*
@@ -386,7 +389,7 @@ final class GenerateAllGenerator
         $context =
             $this->stringValue(
                 $data['context']
-                    ?? 'frontend'
+                ?? 'frontend'
             );
 
         /*
@@ -400,8 +403,16 @@ final class GenerateAllGenerator
         $requiredPermissionId =
             $this->nullableStringValue(
                 $data['required_permission_id']
-                    ?? null
+                ?? null
             );
+
+        /*
+         * Rollenberechtigung anhand des Context sicherstellen.
+         */
+        $this->ensureRolePermission(
+            $context,
+            $requiredPermissionId
+        );
 
         /*
          * Navigation-ID der Page.
@@ -416,7 +427,7 @@ final class GenerateAllGenerator
 
         $navId = $context === 'frontend'
             ? 'generalNav'
-            : $context . 'Nav';
+            : $context.'Nav';
 
         /*
          * Sichtbarkeit:
@@ -429,7 +440,7 @@ final class GenerateAllGenerator
         $authVisibility =
             $this->stringValue(
                 $data['auth_visibility']
-                    ?? 'public'
+                ?? 'public'
             );
 
         /*
@@ -444,7 +455,7 @@ final class GenerateAllGenerator
         $pageCssId =
             $this->nullableStringValue(
                 $data['page_css_id']
-                    ?? null
+                ?? null
             );
 
         /*
@@ -454,13 +465,13 @@ final class GenerateAllGenerator
         $metaTitle =
             $this->nullableStringValue(
                 $data['meta_title']
-                    ?? null
+                ?? null
             );
 
         $metaDescription =
             $this->nullableStringValue(
                 $data['meta_description']
-                    ?? null
+                ?? null
             );
 
         /*
@@ -470,7 +481,7 @@ final class GenerateAllGenerator
         $enabled =
             $this->boolValue(
                 $data['enabled']
-                    ?? true
+                ?? true
             );
 
         /*
@@ -480,7 +491,7 @@ final class GenerateAllGenerator
         $sortOrder =
             $this->nullableInt(
                 $data['sort_order']
-                    ?? 0
+                ?? 0
             );
 
         /*
@@ -492,7 +503,7 @@ final class GenerateAllGenerator
         $navigation =
             $this->stringValue(
                 $data['navigation']
-                    ?? 'none'
+                ?? 'none'
             );
 
         $createNavigation =
@@ -501,43 +512,52 @@ final class GenerateAllGenerator
         $navigationParentId =
             $this->stringValue(
                 $data['navigation_parent_id']
-                    ?? ''
+                ?? ''
             );
 
         $navigationNewContainer =
             $this->stringValue(
-                $data['navigation_new_container']
-                    ?? ''
+                $data['new_navigation_container']
+                ?? ''
             );
+
+        error_log(
+            'GENERATOR NAVIGATION DATA: '
+            .var_export([
+                'navigation' => $navigation,
+                'new_navigation_container' => $navigationNewContainer,
+                'navigation_parent_id' => $navigationParentId,
+            ], true)
+        );
 
         $navigationSlug =
             $this->stringValue(
                 $data['navigation_slug']
-                    ?? ''
+                ?? ''
             );
 
         $navigationTranslationPlaceholder =
             $this->stringValue(
                 $data['navigation_translation_placeholder']
-                    ?? ''
+                ?? ''
             );
 
         $navigationSortOrder =
             $this->nullableInt(
                 $data['navigation_sort_order']
-                    ?? null
+                ?? null
             );
 
         $navigationEnabled =
             $this->boolValue(
                 $data['navigation_enabled']
-                    ?? true
+                ?? true
             );
 
         $navigationAlign =
             $this->stringValue(
                 $data['navigation_align']
-                    ?? 'left'
+                ?? 'left'
             );
 
         $navigationContextId = $context;
@@ -545,13 +565,13 @@ final class GenerateAllGenerator
         $navigationPermissionId =
             $this->nullableStringValue(
                 $data['navigation_permission_id']
-                    ?? null
+                ?? null
             );
 
         $navigationAuthVisibility =
             $this->stringValue(
                 $data['navigation_auth_visibility']
-                    ?? 'public'
+                ?? 'public'
             );
 
         /*
@@ -563,31 +583,31 @@ final class GenerateAllGenerator
         $multiTable =
             $this->boolValue(
                 $data['multi_table']
-                    ?? false
+                ?? false
             );
 
         $entity =
             $this->stringValue(
                 $data['entity']
-                    ?? ''
+                ?? ''
             );
 
         $module =
             $this->stringValue(
                 $data['module']
-                    ?? ''
+                ?? ''
             );
 
         $namespace =
             $this->stringValue(
                 $data['namespace']
-                    ?? ''
+                ?? ''
             );
 
         $outputPath =
             $this->stringValue(
                 $data['output_path']
-                    ?? ''
+                ?? ''
             );
 
         /*
@@ -599,37 +619,37 @@ final class GenerateAllGenerator
         $generateAll =
             $this->boolValue(
                 $data['generate_all']
-                    ?? true
+                ?? true
             );
 
         $generateJsonForm =
             $this->boolValue(
                 $data['generate_json_form']
-                    ?? $generateAll
+                ?? $generateAll
             );
 
         $generateCrud =
             $this->boolValue(
                 $data['generate_crud']
-                    ?? $generateAll
+                ?? $generateAll
             );
 
         $generateRepository =
             $this->boolValue(
                 $data['generate_repository']
-                    ?? $generateAll
+                ?? $generateAll
             );
 
         $generateService =
             $this->boolValue(
                 $data['generate_service']
-                    ?? $generateAll
+                ?? $generateAll
             );
 
         $generateController =
             $this->boolValue(
                 $data['generate_controller']
-                    ?? $generateAll
+                ?? $generateAll
             );
 
         /*
@@ -640,149 +660,152 @@ final class GenerateAllGenerator
 
         return [
             'table' =>
-            $table,
+                $table,
 
             'db_table' =>
-            $table,
+                $table,
 
             'form_type' =>
-            $formType,
+                $formType,
 
             'form_handler' =>
-            $formHandler,
+                $formHandler,
 
             'save_key' =>
-            $saveKey,
+                $saveKey,
 
             /*
              * Page
              */
 
             'own_page' =>
-            $ownPage,
+                $ownPage,
 
             'page' =>
-            $page,
+                $page,
 
             'page_uuid' =>
-            '',
+                '',
 
             'page_slug' =>
-            '',
+                '',
 
             'slug_mode' =>
-            $slugMode,
+                $slugMode,
 
             'slug' =>
-            $slug,
+                $slug,
 
             'new_slug' =>
-            $newSlug,
+                $newSlug,
 
             'context' =>
-            $context,
+                $context,
 
             'nav_id' =>
-            $navId,
+                $navId,
 
             'required_permission_id' =>
-            $requiredPermissionId,
+                $requiredPermissionId,
 
             'page_css_id' =>
-            $pageCssId,
+                $pageCssId,
 
             'auth_visibility' =>
-            $authVisibility,
+                $authVisibility,
 
             'meta_title' =>
-            $metaTitle,
+                $metaTitle,
 
             'meta_description' =>
-            $metaDescription,
+                $metaDescription,
 
             'enabled' =>
-            $enabled,
+                $enabled,
 
             'sort_order' =>
-            $sortOrder,
+                $sortOrder,
 
             /*
              * Navigation
              */
 
+            'navigation' =>
+                $navigation,
+
             'create_navigation' =>
-            $createNavigation,
+                $createNavigation,
 
             'navigation_parent_id' =>
-            $navigationParentId,
+                $navigationParentId,
 
-            'navigation_new_container' =>
-            $navigationNewContainer,
+            'new_navigation_container' =>
+                $navigationNewContainer,
 
             'navigation_slug' =>
-            $navigationSlug,
+                $navigationSlug,
 
             'navigation_translation_placeholder' =>
-            $navigationTranslationPlaceholder,
+                $navigationTranslationPlaceholder,
 
             'navigation_sort_order' =>
-            $navigationSortOrder,
+                $navigationSortOrder,
 
             'navigation_enabled' =>
-            $navigationEnabled,
+                $navigationEnabled,
 
             'navigation_align' =>
-            $navigationAlign,
+                $navigationAlign,
 
             'navigation_context_id' =>
-            $navigationContextId,
+                $navigationContextId,
 
             'navigation_permission_id' =>
-            $navigationPermissionId,
+                $navigationPermissionId,
 
             'navigation_auth_visibility' =>
-            $navigationAuthVisibility,
+                $navigationAuthVisibility,
 
             /*
              * Weitere Generatoroptionen
              */
 
             'multi_table' =>
-            $multiTable,
+                $multiTable,
 
             'entity' =>
-            $entity,
+                $entity,
 
             'module' =>
-            $module,
+                $module,
 
             'namespace' =>
-            $namespace,
+                $namespace,
 
             'output_path' =>
-            $outputPath,
+                $outputPath,
 
             /*
              * Generation Flags
              */
 
             'generate_all' =>
-            $generateAll,
+                $generateAll,
 
             'generate_json_form' =>
-            $generateJsonForm,
+                $generateJsonForm,
 
             'generate_crud' =>
-            $generateCrud,
+                $generateCrud,
 
             'generate_repository' =>
-            $generateRepository,
+                $generateRepository,
 
             'generate_service' =>
-            $generateService,
+                $generateService,
 
             'generate_controller' =>
-            $generateController,
+                $generateController,
         ];
     }
 
@@ -828,9 +851,9 @@ final class GenerateAllGenerator
 
         $allowedContexts = $this->getValidPageContexts();
 
-        if (!in_array($context, $allowedContexts, true)) {
+        if (! in_array($context, $allowedContexts, true)) {
             throw new RuntimeException(
-                'Ungültiger Page-Kontext: ' . $context
+                'Ungültiger Page-Kontext: '.$context
             );
         }
 
@@ -844,7 +867,7 @@ final class GenerateAllGenerator
         ];
 
         if (
-            !in_array(
+            ! in_array(
                 $authVisibility,
                 $allowedVisibility,
                 true
@@ -852,7 +875,7 @@ final class GenerateAllGenerator
         ) {
             throw new RuntimeException(
                 'Ungültige Page-Sichtbarkeit: '
-                    . $authVisibility
+                .$authVisibility
             );
         }
 
@@ -861,7 +884,7 @@ final class GenerateAllGenerator
 
         if (
             $config['own_page']
-            && !in_array(
+            && ! in_array(
                 $slugMode,
                 ['existing', 'new'],
                 true
@@ -894,7 +917,7 @@ final class GenerateAllGenerator
         if (
             $config['own_page']
             && $slugMode === 'new'
-            && !preg_match(
+            && ! preg_match(
                 '/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 (string) $config['new_slug']
             )
@@ -925,7 +948,7 @@ final class GenerateAllGenerator
                 (string) $config['navigation_align'];
 
             if (
-                !in_array(
+                ! in_array(
                     $navigationAlign,
                     ['left', 'right'],
                     true
@@ -940,7 +963,7 @@ final class GenerateAllGenerator
                 (string) $config['navigation_auth_visibility'];
 
             if (
-                !in_array(
+                ! in_array(
                     $navigationVisibility,
                     $allowedVisibility,
                     true
@@ -948,13 +971,13 @@ final class GenerateAllGenerator
             ) {
                 throw new RuntimeException(
                     'Ungültige Navigation-Sichtbarkeit: '
-                        . $navigationVisibility
+                    .$navigationVisibility
                 );
             }
 
             if (
                 $config['navigation_parent_id'] !== ''
-                && !preg_match(
+                && ! preg_match(
                     '/^[a-f0-9-]{36}$/i',
                     (string) $config['navigation_parent_id']
                 )
@@ -999,11 +1022,11 @@ final class GenerateAllGenerator
                 $sql
             );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'GenerateAllGenerator: '
-                    . 'Page-SELECT konnte nicht vorbereitet werden: '
-                    . $this->db->error
+                .'Page-SELECT konnte nicht vorbereitet werden: '
+                .$this->db->error
             );
         }
 
@@ -1012,7 +1035,7 @@ final class GenerateAllGenerator
             $slug
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -1020,8 +1043,8 @@ final class GenerateAllGenerator
 
             throw new RuntimeException(
                 'GenerateAllGenerator: '
-                    . 'Page-SELECT fehlgeschlagen: '
-                    . $error
+                .'Page-SELECT fehlgeschlagen: '
+                .$error
             );
         }
 
@@ -1042,26 +1065,26 @@ final class GenerateAllGenerator
 
         $stmt->close();
 
-        if (!is_array($row)) {
+        if (! is_array($row)) {
             return null;
         }
 
         return [
             'page_uuid' =>
-            (string)
-            ($row['page_uuid'] ?? ''),
+                (string) 
+                ($row['page_uuid'] ?? ''),
 
             'slug' =>
-            (string)
-            ($row['slug'] ?? ''),
+                (string) 
+                ($row['slug'] ?? ''),
 
             'name' =>
-            (string)
-            ($row['name'] ?? ''),
+                (string) 
+                ($row['name'] ?? ''),
             /* Variante: translation_key in page */
             'translation_' =>
-            (string)
-            ($row['translation_key'] ?? ''),
+                (string) 
+                ($row['translation_key'] ?? ''),
         ];
     }
 
@@ -1209,4 +1232,114 @@ final class GenerateAllGenerator
 
         return null;
     }
+
+
+    /**
+     * Stellt sicher, dass die zum Context gehörende Rolle
+     * existiert und die benötigte Berechtigung besitzt.
+     */
+    private function ensureRolePermission(
+        string $context,
+        ?string $permissionId
+    ): void {
+
+        $roleMap = [
+            'frontend'      => ['guest-role-000', 'Gast'],
+            'frontend-shop' => ['guest-role-000', 'Gast'],
+            'member'        => ['member-role-001', 'member'],
+            'member-shop'   => ['member-role-001', 'member'],
+            'admin'         => ['admin-role-001', 'admin'],
+            'support'       => ['support-role-001', 'support'],
+        ];
+
+        error_log("[ROLE-GENERATOR] START context={$context} permission=" . ($permissionId ?? 'NULL'));
+
+        if ($context === 'global') {
+            error_log("[ROLE-GENERATOR] GLOBAL: keine feste Rollenzuordnung.");
+            return;
+        }
+
+        if (!isset($roleMap[$context])) {
+            error_log("[ROLE-GENERATOR] UNBEKANNTER CONTEXT: {$context}");
+            return;
+        }
+
+        [$roleId, $roleName] = $roleMap[$context];
+
+        error_log("[ROLE-GENERATOR] Rolle ermittelt: {$roleId} ({$roleName})");
+
+        $stmt = $this->db->prepare("
+            INSERT IGNORE INTO roles (id, name)
+            VALUES (?, ?)
+        ");
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Rollenabfrage konnte nicht vorbereitet werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param('ss', $roleId, $roleName);
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'Rolle konnte nicht angelegt werden: ' . $error
+            );
+        }
+
+        $roleAffected = $stmt->affected_rows;
+        $stmt->close();
+
+        error_log(
+            "[ROLE-GENERATOR] Rolle geprüft: {$roleId}; affected_rows={$roleAffected}"
+            . ($roleAffected === 1 ? ' (neu angelegt)' : ' (bereits vorhanden)')
+        );
+
+        if ($permissionId === null || $permissionId === '') {
+            error_log("[ROLE-GENERATOR] Keine permission_id vorhanden. Keine Zuordnung nötig.");
+            return;
+        }
+
+        error_log("[ROLE-GENERATOR] Prüfe Zuordnung: {$roleId} -> {$permissionId}");
+
+        $stmt = $this->db->prepare("
+            INSERT IGNORE INTO role_permissions
+                (role_id, permission_id)
+            VALUES (?, ?)
+        ");
+
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Berechtigungsabfrage konnte nicht vorbereitet werden: '
+                . $this->db->error
+            );
+        }
+
+        $stmt->bind_param('ss', $roleId, $permissionId);
+
+        if (!$stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+
+            throw new RuntimeException(
+                'Rollenberechtigung konnte nicht angelegt werden: '
+                . $error
+            );
+        }
+
+        $permissionAffected = $stmt->affected_rows;
+        $stmt->close();
+
+        error_log(
+            "[ROLE-GENERATOR] Berechtigung geprüft: {$roleId} -> {$permissionId}; affected_rows={$permissionAffected}"
+            . ($permissionAffected === 1 ? ' (neu eingetragen)' : ' (bereits vorhanden)')
+        );
+
+        error_log("[ROLE-GENERATOR] ENDE context={$context}");
+    }
+
 }

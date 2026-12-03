@@ -11,7 +11,7 @@ final class EntityEditorHandler
     public function handle(array $postData, array $pageMeta): array
     {
         // Generic entity handler: only react if this form has an entity configuration
-        if (!isset($pageMeta['form_config']['entity'])) {
+        if (! isset($pageMeta['form_config']['entity'])) {
             return [
                 'success' => false,
                 'message' => null
@@ -20,7 +20,7 @@ final class EntityEditorHandler
         $db = CMSApp::getDb();
         $baseUrl = strtok($_SERVER['REQUEST_URI'], '?');
 
-        if (!isset($pageMeta['form_config']['entity'])) {
+        if (! isset($pageMeta['form_config']['entity'])) {
             return [
                 'success' => false,
                 'message' => 'Entity-Konfiguration fehlt.'
@@ -33,15 +33,15 @@ final class EntityEditorHandler
         $table = $entity['table'] ?? null;
         $primaryKey = $entity['primary_key'] ?? null;
 
-        if (!$table || !$primaryKey) {
+        if (! $table || ! $primaryKey) {
             return [
                 'success' => false,
                 'message' => 'Entity table oder primary_key fehlt.'
             ];
         }
 
-        $formId = trim((string)($postData['form_id'] ?? ''));
-        $actionKey = trim((string)($postData['action'] ?? ''));
+        $formId = trim((string) ($postData['form_id'] ?? ''));
+        $actionKey = trim((string) ($postData['action'] ?? ''));
 
         // Fallback für alte Formulare
         if ($actionKey === '') {
@@ -51,15 +51,15 @@ final class EntityEditorHandler
         // Neue Logik:
         // header + save   => header_save
         // footer + delete => footer_delete
-        if ($formId !== '' && !str_contains($actionKey, '_')) {
-            $actionKey = $formId . '_' . $actionKey;
+        if ($formId !== '' && ! str_contains($actionKey, '_')) {
+            $actionKey = $formId.'_'.$actionKey;
         }
 
         $isDelete = str_ends_with($actionKey, '_delete');
-        $isSave   = str_ends_with($actionKey, '_save');
+        $isSave = str_ends_with($actionKey, '_save');
 
-        error_log('ENTITY EDITOR FORM_ID: ' . $formId);
-        error_log('ENTITY EDITOR ACTION: ' . $actionKey);
+        error_log('ENTITY EDITOR FORM_ID: '.$formId);
+        error_log('ENTITY EDITOR ACTION: '.$actionKey);
 
         /*
         ==========================
@@ -81,7 +81,7 @@ final class EntityEditorHandler
             }
 
             return [
-                'success'  => true,
+                'success' => true,
                 'redirect' => $baseUrl
             ];
         }
@@ -93,8 +93,8 @@ final class EntityEditorHandler
         */
 
         $columns = [];
-        $values  = [];
-        $types   = '';
+        $values = [];
+        $types = '';
 
         foreach ($config['fields'] as $field) {
 
@@ -102,9 +102,9 @@ final class EntityEditorHandler
                 continue;
             }
 
-            $name     = $field['name'];
+            $name = $field['name'];
             $required = $field['db']['required'] ?? false;
-            $value    = trim((string)($postData[$name] ?? ''));
+            $value = trim((string) ($postData[$name] ?? ''));
 
             $columnName = $name;
 
@@ -120,8 +120,8 @@ final class EntityEditorHandler
             }
 
             $columns[] = "`$columnName`";
-            $values[]  = $value;
-            $types    .= 's';
+            $values[] = $value;
+            $types .= 's';
         }
 
         if (empty($columns)) {
@@ -132,11 +132,11 @@ final class EntityEditorHandler
         }
 
         $placeholders = implode(',', array_fill(0, count($columns), '?'));
-        $columnsList  = implode(',', $columns);
+        $columnsList = implode(',', $columns);
 
         $updateList = implode(',',
             array_map(
-                fn($col) => "$col = VALUES($col)",
+                fn ($col) => "$col = VALUES($col)",
                 $columns
             )
         );
@@ -149,10 +149,10 @@ final class EntityEditorHandler
 
         $stmt = $db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             return [
                 'success' => false,
-                'message' => 'SQL-Fehler: ' . $db->error
+                'message' => 'SQL-Fehler: '.$db->error
             ];
         }
 
@@ -163,8 +163,8 @@ final class EntityEditorHandler
         $id = $postData[$primaryKey] ?? '';
 
         return [
-            'success'  => true,
-            'redirect' => $baseUrl . '?load_id=' . urlencode($id)
+            'success' => true,
+            'redirect' => $baseUrl.'?load_id='.urlencode($id)
         ];
     }
 }

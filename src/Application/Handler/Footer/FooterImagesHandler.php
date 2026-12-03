@@ -8,13 +8,14 @@ final class FooterImagesHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['footer_images__id']
             ?? $postData['footer_images_load_id']
@@ -22,11 +23,11 @@ final class FooterImagesHandler implements CrudHandlerInterface
         ));
 
         $data = [
-            'footer_id'  => $postData['footer_images__footer_id'] ?? '',
-            'image_url'  => $postData['footer_images__image_url'] ?? '',
-            'link_url'   => $postData['footer_images__link_url'] ?? '',
-            'alt_text'   => $postData['footer_images__alt_text'] ?? '',
-            'sort_order' => (int)($postData['footer_images__sort_order'] ?? 0),
+            'footer_id' => $postData['footer_images__footer_id'] ?? '',
+            'image_url' => $postData['footer_images__image_url'] ?? '',
+            'link_url' => $postData['footer_images__link_url'] ?? '',
+            'alt_text' => $postData['footer_images__alt_text'] ?? '',
+            'sort_order' => (int) ($postData['footer_images__sort_order'] ?? 0),
         ];
 
         if (str_contains($action, 'delete')) {
@@ -59,7 +60,7 @@ final class FooterImagesHandler implements CrudHandlerInterface
     public function load(string $id): array
     {
         $stmt = $this->db->prepare("SELECT * FROM footer_images WHERE id = ?");
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
         $stmt->bind_param("s", $id);
@@ -83,7 +84,7 @@ final class FooterImagesHandler implements CrudHandlerInterface
             )
             VALUES (?, ?, ?, ?, ?, ?)
         ");
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
@@ -97,7 +98,7 @@ final class FooterImagesHandler implements CrudHandlerInterface
             $data['sort_order']
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new \RuntimeException($stmt->error);
         }
 
@@ -115,7 +116,7 @@ final class FooterImagesHandler implements CrudHandlerInterface
                 sort_order = ?
             WHERE id = ?
         ");
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
@@ -129,7 +130,7 @@ final class FooterImagesHandler implements CrudHandlerInterface
             $id
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new \RuntimeException($stmt->error);
         }
 
@@ -139,12 +140,12 @@ final class FooterImagesHandler implements CrudHandlerInterface
     public function delete(string $id): bool
     {
         $stmt = $this->db->prepare("DELETE FROM footer_images WHERE id = ?");
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
         $stmt->bind_param("s", $id);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new \RuntimeException($stmt->error);
         }
 

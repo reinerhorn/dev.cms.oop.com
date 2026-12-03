@@ -7,7 +7,7 @@ final class EnvLoader
 {
     public static function load(string $envFile): void
     {
-        if (!file_exists($envFile)) {
+        if (! file_exists($envFile)) {
             return;
         }
 
@@ -20,13 +20,13 @@ final class EnvLoader
                 continue;
             }
 
-            if (!str_contains($line, '=')) {
+            if (! str_contains($line, '=')) {
                 continue;
             }
 
             [$key, $value] = explode('=', $line, 2);
 
-            if (!getenv($key)) {
+            if (! getenv($key)) {
                 putenv("$key=$value");
             }
         }

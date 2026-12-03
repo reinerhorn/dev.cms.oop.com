@@ -60,39 +60,39 @@ final class PageGenerator
     {
         error_log(
             'PAGE GENERATOR ENTRY CONTEXT: ['
-            . var_export($config['context'] ?? null, true)
-            . ']'
+            .var_export($config['context'] ?? null, true)
+            .']'
         );
 
         $table =
             $this->stringValue(
                 $config['table']
-                    ?? $config['db_table']
-                    ?? ''
+                ?? $config['db_table']
+                ?? ''
             );
 
         $saveKey =
             $this->stringValue(
                 $config['save_key']
-                    ?? ''
+                ?? ''
             );
 
         $slugMode =
             $this->stringValue(
                 $config['slug_mode']
-                    ?? 'new'
+                ?? 'new'
             );
 
         $slug =
             $this->stringValue(
                 $config['slug']
-                    ?? ''
+                ?? ''
             );
 
         $newSlug =
             $this->stringValue(
                 $config['new_slug']
-                    ?? ''
+                ?? ''
             );
 
         /*
@@ -103,68 +103,68 @@ final class PageGenerator
 
         error_log(
             'PAGE GENERATOR CONTEXT INPUT: ['
-            . var_export($config['context'] ?? null, true)
-            . ']'
+            .var_export($config['context'] ?? null, true)
+            .']'
         );
 
         $context =
             $this->stringValue(
                 $config['context']
-                    ?? 'frontend'
+                ?? 'frontend'
             );
 
         error_log(
             'PAGE GENERATOR CONTEXT LOCAL: ['
-            . var_export($context, true)
-            . ']'
+            .var_export($context, true)
+            .']'
         );
 
         $navId =
             $this->stringValue(
                 $config['nav_id']
-                    ?? ''
+                ?? ''
             );
 
         $requiredPermissionId =
             $this->nullableStringValue(
                 $config['required_permission_id']
-                    ?? null
+                ?? null
             );
 
         $pageCssId =
             $this->nullableStringValue(
                 $config['page_css_id']
-                    ?? null
+                ?? null
             );
 
         $authVisibility =
             $this->stringValue(
                 $config['auth_visibility']
-                    ?? 'public'
+                ?? 'public'
             );
 
         $metaTitle =
             $this->nullableStringValue(
                 $config['meta_title']
-                    ?? null
+                ?? null
             );
 
         $metaDescription =
             $this->nullableStringValue(
                 $config['meta_description']
-                    ?? null
+                ?? null
             );
 
         $enabled =
             $this->boolValue(
                 $config['enabled']
-                    ?? true
+                ?? true
             );
 
         $sortOrder =
             $this->nullableInt(
                 $config['sort_order']
-                    ?? 0
+                ?? 0
             );
 
         /*
@@ -174,7 +174,7 @@ final class PageGenerator
          */
 
         if (
-            !in_array(
+            ! in_array(
                 $context,
                 $this->validPageContexts,
                 true
@@ -182,12 +182,12 @@ final class PageGenerator
         ) {
             throw new RuntimeException(
                 'PageGenerator: Ungültiger Context: '
-                . $context
+                .$context
             );
         }
 
         if (
-            !in_array(
+            ! in_array(
                 $authVisibility,
                 [
                     'public',
@@ -199,7 +199,7 @@ final class PageGenerator
         ) {
             throw new RuntimeException(
                 'PageGenerator: Ungültige Auth-Sichtbarkeit: '
-                . $authVisibility
+                .$authVisibility
             );
         }
 
@@ -272,8 +272,8 @@ final class PageGenerator
         ) {
             throw new RuntimeException(
                 'PageGenerator: Die ausgewählte Page mit Slug "'
-                . $pageSlug
-                . '" existiert nicht.'
+                .$pageSlug
+                .'" existiert nicht.'
             );
         }
 
@@ -283,8 +283,8 @@ final class PageGenerator
         ) {
             throw new RuntimeException(
                 'Page mit Slug "'
-                . $pageSlug
-                . '" existiert bereits.'
+                .$pageSlug
+                .'" existiert bereits.'
             );
         }
 
@@ -307,8 +307,8 @@ final class PageGenerator
             if ($existingPage === null) {
                 throw new RuntimeException(
                     'PageGenerator: Die ausgewählte Page mit Slug "'
-                    . $pageSlug
-                    . '" existiert nicht.'
+                    .$pageSlug
+                    .'" existiert nicht.'
                 );
             }
 
@@ -478,7 +478,7 @@ final class PageGenerator
         if ($slugMode !== 'new') {
             throw new RuntimeException(
                 'PageGenerator: Ungültiger slug_mode: '
-                . $slugMode
+                .$slugMode
             );
         }
 
@@ -509,15 +509,15 @@ final class PageGenerator
         }
 
         if (
-            !preg_match(
+            ! preg_match(
                 '/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 $slug
             )
         ) {
             throw new RuntimeException(
                 'PageGenerator: Ungültiger Slug "'
-                . $slug
-                . '". Erlaubt sind Kleinbuchstaben, Zahlen und Bindestriche.'
+                .$slug
+                .'". Erlaubt sind Kleinbuchstaben, Zahlen und Bindestriche.'
             );
         }
 
@@ -547,10 +547,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: SELECT page fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -569,7 +569,7 @@ final class PageGenerator
 
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return null;
         }
 
@@ -596,10 +596,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: SELECT page fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -618,7 +618,7 @@ final class PageGenerator
 
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             return null;
         }
 
@@ -645,6 +645,47 @@ final class PageGenerator
         bool $enabled,
         ?int $sortOrder
     ): string {
+
+        /*
+         * Prüfen, ob die Navigation-ID bereits einer Page gehört.
+         */
+        $checkStmt = $this->db->prepare("
+            SELECT page_uuid, slug
+            FROM page
+            WHERE nav_id = ?
+            LIMIT 1
+        ");
+
+        if (!$checkStmt) {
+            throw new RuntimeException(
+                'PageGenerator: nav_id-Prüfung konnte nicht vorbereitet werden: '
+                .$this->db->error
+            );
+        }
+
+        $checkStmt->bind_param('s', $navId);
+
+        if (!$checkStmt->execute()) {
+            $error = $checkStmt->error;
+            $checkStmt->close();
+
+            throw new RuntimeException(
+                'PageGenerator: nav_id-Prüfung fehlgeschlagen: '
+                .$error
+            );
+        }
+
+        $existingNav = $checkStmt->get_result()->fetch_assoc();
+        $checkStmt->close();
+
+        if ($existingNav) {
+            throw new RuntimeException(
+                'Die Navigation-ID "'.$navId.'" wird bereits von einer Page verwendet '
+                .'(Slug: '.$existingNav['slug'].'). '
+                .'Bitte wählen Sie eine andere nav_id im Select.'
+            );
+        }
+
         $pageUuid =
             $this->uuidV4();
 
@@ -679,10 +720,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: INSERT page fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -703,10 +744,10 @@ final class PageGenerator
         );
 
         error_log(
-            'PAGE INSERT CONTEXT: [' . $context . ']'
+            'PAGE INSERT CONTEXT: ['.$context.']'
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -714,7 +755,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: INSERT page fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -752,10 +793,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: Page-CSS-Relation konnte nicht vorbereitet werden: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -765,7 +806,7 @@ final class PageGenerator
             $pageCssId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -773,7 +814,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: Page-CSS-Relation INSERT fehlgeschlagen: '
-                . $error
+                .$error
             );
         }
 
@@ -782,7 +823,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: Page-CSS-ID nicht gefunden oder deaktiviert: '
-                . $pageCssId
+                .$pageCssId
             );
         }
 
@@ -806,10 +847,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: Translation-Placeholder konnte nicht vorbereitet werden: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -818,7 +859,7 @@ final class PageGenerator
             $placeholder
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -826,7 +867,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: Translation-Placeholder konnte nicht angelegt werden: '
-                . $error
+                .$error
             );
         }
 
@@ -849,10 +890,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: SELECT translation_placeholder fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -933,10 +974,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: Translation INSERT konnte nicht vorbereitet werden: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -948,7 +989,7 @@ final class PageGenerator
             $text
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -956,7 +997,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: Translation konnte nicht angelegt werden: '
-                . $error
+                .$error
             );
         }
 
@@ -981,10 +1022,10 @@ final class PageGenerator
         $stmt =
             $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PageGenerator: SELECT slug_placeholder fehlgeschlagen: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -1018,10 +1059,10 @@ final class PageGenerator
                 $insertSql
             );
 
-        if (!$insertStmt) {
+        if (! $insertStmt) {
             throw new RuntimeException(
                 'PageGenerator: INSERT slug_placeholder konnte nicht vorbereitet werden: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -1030,7 +1071,7 @@ final class PageGenerator
             $slug
         );
 
-        if (!$insertStmt->execute()) {
+        if (! $insertStmt->execute()) {
             $error =
                 $insertStmt->error;
 
@@ -1038,7 +1079,7 @@ final class PageGenerator
 
             throw new RuntimeException(
                 'PageGenerator: Slug-Placeholder konnte nicht angelegt werden: '
-                . $error
+                .$error
             );
         }
 
@@ -1074,7 +1115,7 @@ final class PageGenerator
             );
         }
 
-        return 'PAGE_' . $slug . '_LABEL';
+        return 'PAGE_'.$slug.'_LABEL';
     }
 
     /**

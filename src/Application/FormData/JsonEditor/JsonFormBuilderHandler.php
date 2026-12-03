@@ -45,7 +45,8 @@ final class JsonFormBuilderHandler
     ];
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta): array
     {
@@ -66,16 +67,16 @@ final class JsonFormBuilderHandler
 
         $tables = is_array($tableValue)
             ? array_filter(array_map('trim', $tableValue))
-            : [trim((string)$tableValue)];
+            : [trim((string) $tableValue)];
 
         $table = $tables[0] ?? '';
 
-        $formType = trim((string)($postData['save_key'] ?? ''));
+        $formType = trim((string) ($postData['save_key'] ?? ''));
 
         if ($formType === '') {
             $formType = count($tables) === 1
-                ? $table . '_form'
-                : implode('_', $tables) . '_form';
+                ? $table.'_form'
+                : implode('_', $tables).'_form';
         }
         $formStyle = 'default';
 
@@ -90,15 +91,15 @@ final class JsonFormBuilderHandler
 
             $tableLabel = $labels[$table] ?? ucfirst(str_replace('_', ' ', $table));
 
-            $headline = $tableLabel . ' Formular';
+            $headline = $tableLabel.' Formular';
 
-            $text = 'Automatisch generiertes Formular für Tabelle ' . $table;
+            $text = 'Automatisch generiertes Formular für Tabelle '.$table;
 
         } else {
 
             $headline = 'Multi Tabellen Formular';
 
-            $text = 'Automatisch generiertes Formular für Tabellen: ' . implode(', ', $tables);
+            $text = 'Automatisch generiertes Formular für Tabellen: '.implode(', ', $tables);
         }
 
         $language = 'de';
@@ -110,9 +111,9 @@ final class JsonFormBuilderHandler
              LIMIT 1'
         );
 
-        if (!$checkStmt) {
+        if (! $checkStmt) {
             throw new \RuntimeException(
-                'Duplicate-Check Prepare fehlgeschlagen: ' . $this->db->error
+                'Duplicate-Check Prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -128,9 +129,9 @@ final class JsonFormBuilderHandler
             $checkStmt->close();
 
             throw new \RuntimeException(
-                 'Datensatz bereits vorhanden. Formular "' . $formType .
-                '" existiert bereits (ID: ' . ($existing['id'] ?? '-') . ').'
-                );  
+                'Datensatz bereits vorhanden. Formular "'.$formType.
+                '" existiert bereits (ID: '.($existing['id'] ?? '-').').'
+            );
         }
 
         $checkStmt->close();
@@ -145,9 +146,9 @@ final class JsonFormBuilderHandler
             ) VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException(
-                'Prepare fehlgeschlagen: ' . $this->db->error
+                'Prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -162,9 +163,9 @@ final class JsonFormBuilderHandler
             $language
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new \RuntimeException(
-                'Insert fehlgeschlagen: ' . $stmt->error
+                'Insert fehlgeschlagen: '.$stmt->error
             );
         }
 
@@ -184,7 +185,7 @@ final class JsonFormBuilderHandler
 
         $tables = is_array($tableValue)
             ? array_filter(array_map('trim', $tableValue))
-            : [trim((string)$tableValue)];
+            : [trim((string) $tableValue)];
 
         $formType = trim($post['form_type'] ?? 'simple');
         $saveKey = trim($post['save_key'] ?? '');
@@ -204,180 +205,180 @@ final class JsonFormBuilderHandler
         $fields = [];
         $relations = [];
 
-$skipFields = [
-    'id',
-    'created_at',
-    'updated_at',
-    'deleted_at'
-];
+        $skipFields = [
+            'id',
+            'created_at',
+            'updated_at',
+            'deleted_at'
+        ];
 
         foreach ($tables as $table) {
 
-            error_log('JSON BUILDER TABLE: [' . $table . ']');
+            error_log('JSON BUILDER TABLE: ['.$table.']');
 
             $sql = "SHOW COLUMNS FROM `{$table}`";
 
-            error_log('JSON BUILDER SQL: ' . $sql);
+            error_log('JSON BUILDER SQL: '.$sql);
 
             $result = $this->db->query($sql);
 
-            if (!$result) {
+            if (! $result) {
                 throw new \RuntimeException(
-                    'SQL ERROR: ' . $this->db->error
+                    'SQL ERROR: '.$this->db->error
                 );
             }
 
-        // -----------------------------------
-        // ENTRY LOADER
-        // -----------------------------------
-
-        if (
-    $formType === 'entry'
-    && count($tables) === 1
-    && count($this->detectPrimaryKey($table)) === 1
-) {
-
-            $fields[] = [
-
-                'name' => $table . '_load_id',
-
-                'db' => [
-                    'type' => 'virtual'
-                ],
-
-                'ui' => [
-                    'type' => 'select',
-
-                    'options_source' => [
-                        'table' => $table,
-                        'value_field' => $this->detectPrimaryKey($table),
-                        'label_field' => $this->detectLabelField($table)
-                    ]
-                ],
-
-                'label' => [
-                    'text' => 'Eintrag auswählen'
-                ]
-            ];
-        }
-
-        // -----------------------------------
-        // DB FELDER
-        // -----------------------------------
-
-        while ($column = $result->fetch_assoc()) {
-
-            $name = $column['Field'];
-            $type = strtolower($column['Type']);
-            $null = $column['Null'] ?? 'YES';
-            $key = $column['Key'] ?? '';
-            $default = $column['Default'] ?? null;
-
-            if (in_array($name, $skipFields, true)) {
-                continue;
-            }
-
             // -----------------------------------
-            // UI TYPE ERKENNUNG
+            // ENTRY LOADER
             // -----------------------------------
-
-            $uiType = $this->detectUiType(
-                $name,
-                $type
-            );
-
-            $field = [
-
-                'name' => $table . '__' . $name,
-
-                'db' => [
-                    'type' => 'column',
-                    'required' => ($null === 'NO' && $default === null)
-                ],
-
-                'ui' => [
-                    'type' => $uiType
-                ],
-
-                'label' => [
-                    'text' => $this->beautifyLabel($name)
-                ]
-            ];
-
-            // -----------------------------------
-            // ID FELD
-            // -----------------------------------
-
-            if ($name === 'id') {
-
-                $field['ui']['readonly'] = true;
-            }
 
             if (
-                str_ends_with($name, '_uuid')
-                && !str_starts_with($name, 'fk_')
+                $formType === 'entry'
+                && count($tables) === 1
+                && count($this->detectPrimaryKey($table)) === 1
             ) {
-                continue;
-            }
 
-            if (
-                $name === 'slug'
-                || $name === 'page_uuid'
-                || $name === 'nav_uuid'
-                || $name === 'plugin_uuid'
-                || $name === 'translation_uuid'
-            ) {
-                $field['ui']['readonly'] = true;
-            }
+                $fields[] = [
 
-            // -----------------------------------
-            // SELECT FK ERKENNUNG
-            // -----------------------------------
+                    'name' => $table.'_load_id',
 
-            $foreignKey = $this->resolveRelation(
-                $table,
-                $name
-            );
+                    'db' => [
+                        'type' => 'virtual'
+                    ],
 
-            $foreignKeyColumn = $this->detectReferencedColumn(
-                $table,
-                $name
-            );
+                    'ui' => [
+                        'type' => 'select',
 
-            if ($foreignKey !== null) {
+                        'options_source' => [
+                            'table' => $table,
+                            'value_field' => $this->detectPrimaryKey($table),
+                            'label_field' => $this->detectLabelField($table)
+                        ]
+                    ],
 
-                error_log(
-                    'FK DETECTED: ' . $name . ' => ' . $foreignKey
-                );
-
-                $relations[] = [
-                    'from' => $foreignKey,
-                    'to' => $table . '.' . $name
-                ];
-
-                $field['ui'] = [
-                    'type' => 'select',
-                    'options_source' => [
-                        'table' => $foreignKey,
-                        'value_field' => $this->getPreferredValueField(
-                            $foreignKey,
-                            $foreignKeyColumn
-                        ),
-                        'label_field' => $this->resolveLabelField($foreignKey)
+                    'label' => [
+                        'text' => 'Eintrag auswählen'
                     ]
                 ];
             }
 
-            $fields[] = $field;
-        }
+            // -----------------------------------
+            // DB FELDER
+            // -----------------------------------
 
-        // -----------------------------------
-        // JSON CONFIG
-        // -----------------------------------
+            while ($column = $result->fetch_assoc()) {
+
+                $name = $column['Field'];
+                $type = strtolower($column['Type']);
+                $null = $column['Null'] ?? 'YES';
+                $key = $column['Key'] ?? '';
+                $default = $column['Default'] ?? null;
+
+                if (in_array($name, $skipFields, true)) {
+                    continue;
+                }
+
+                // -----------------------------------
+                // UI TYPE ERKENNUNG
+                // -----------------------------------
+
+                $uiType = $this->detectUiType(
+                    $name,
+                    $type
+                );
+
+                $field = [
+
+                    'name' => $table.'__'.$name,
+
+                    'db' => [
+                        'type' => 'column',
+                        'required' => ($null === 'NO' && $default === null)
+                    ],
+
+                    'ui' => [
+                        'type' => $uiType
+                    ],
+
+                    'label' => [
+                        'text' => $this->beautifyLabel($name)
+                    ]
+                ];
+
+                // -----------------------------------
+                // ID FELD
+                // -----------------------------------
+
+                if ($name === 'id') {
+
+                    $field['ui']['readonly'] = true;
+                }
+
+                if (
+                    str_ends_with($name, '_uuid')
+                    && ! str_starts_with($name, 'fk_')
+                ) {
+                    continue;
+                }
+
+                if (
+                    $name === 'slug'
+                    || $name === 'page_uuid'
+                    || $name === 'nav_uuid'
+                    || $name === 'plugin_uuid'
+                    || $name === 'translation_uuid'
+                ) {
+                    $field['ui']['readonly'] = true;
+                }
+
+                // -----------------------------------
+                // SELECT FK ERKENNUNG
+                // -----------------------------------
+
+                $foreignKey = $this->resolveRelation(
+                    $table,
+                    $name
+                );
+
+                $foreignKeyColumn = $this->detectReferencedColumn(
+                    $table,
+                    $name
+                );
+
+                if ($foreignKey !== null) {
+
+                    error_log(
+                        'FK DETECTED: '.$name.' => '.$foreignKey
+                    );
+
+                    $relations[] = [
+                        'from' => $foreignKey,
+                        'to' => $table.'.'.$name
+                    ];
+
+                    $field['ui'] = [
+                        'type' => 'select',
+                        'options_source' => [
+                            'table' => $foreignKey,
+                            'value_field' => $this->getPreferredValueField(
+                                $foreignKey,
+                                $foreignKeyColumn
+                            ),
+                            'label_field' => $this->resolveLabelField($foreignKey)
+                        ]
+                    ];
+                }
+
+                $fields[] = $field;
+            }
+
+            // -----------------------------------
+            // JSON CONFIG
+            // -----------------------------------
         }
 
         error_log(
-            'JSON BUILDER TABLES: ' . json_encode($tables)
+            'JSON BUILDER TABLES: '.json_encode($tables)
         );
 
         return [
@@ -386,8 +387,8 @@ $skipFields = [
                 'tables' => $tables,
                 'table' => count($tables) === 1 ? $tables[0] : null,
                 'primary_key' => count($tables) === 1
-                     ? $this->detectPrimaryKey($tables[0])
-                     : [],
+                    ? $this->detectPrimaryKey($tables[0])
+                    : [],
                 'relations' => $relations
             ],
 
@@ -400,22 +401,22 @@ $skipFields = [
     }
 
     private function getPreferredValueField(
-    string $foreignTable,
-    ?string $referencedColumn
-): string {
+        string $foreignTable,
+        ?string $referencedColumn
+    ): string {
 
-    if ($referencedColumn !== null) {
-        return $referencedColumn;
+        if ($referencedColumn !== null) {
+            return $referencedColumn;
+        }
+
+        return $this->detectPrimaryKey($foreignTable)[0] ?? 'id';
     }
 
-    return $this->detectPrimaryKey($foreignTable)[0] ?? 'id';
-}
+    private function detectPrimaryKey(string $table): array
+    {
+        $escapedTable = $this->db->real_escape_string($table);
 
-private function detectPrimaryKey(string $table): array
-{
-    $escapedTable = $this->db->real_escape_string($table);
-
-    $result = $this->db->query("
+        $result = $this->db->query("
         SELECT COLUMN_NAME
         FROM information_schema.KEY_COLUMN_USAGE
         WHERE TABLE_SCHEMA = DATABASE()
@@ -424,20 +425,20 @@ private function detectPrimaryKey(string $table): array
         ORDER BY ORDINAL_POSITION
     ");
 
-    if (!$result) {
-        throw new \RuntimeException(
-            'Primärschlüssel konnte nicht ermittelt werden: ' . $this->db->error
-        );
+        if (! $result) {
+            throw new \RuntimeException(
+                'Primärschlüssel konnte nicht ermittelt werden: '.$this->db->error
+            );
+        }
+
+        $primaryKeys = [];
+
+        while ($row = $result->fetch_assoc()) {
+            $primaryKeys[] = $row['COLUMN_NAME'];
+        }
+
+        return $primaryKeys;
     }
-
-    $primaryKeys = [];
-
-    while ($row = $result->fetch_assoc()) {
-        $primaryKeys[] = $row['COLUMN_NAME'];
-    }
-
-    return $primaryKeys;
-}
 
     private function getTableColumns(string $table): array
     {
@@ -445,9 +446,9 @@ private function detectPrimaryKey(string $table): array
             "SHOW COLUMNS FROM `{$table}`"
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new \RuntimeException(
-                'SHOW COLUMNS fehlgeschlagen: ' . $this->db->error
+                'SHOW COLUMNS fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -505,9 +506,9 @@ private function detectPrimaryKey(string $table): array
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException(
-                'FK Detection Prepare fehlgeschlagen: ' . $this->db->error
+                'FK Detection Prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -516,7 +517,7 @@ private function detectPrimaryKey(string $table): array
 
         $result = $stmt->get_result();
 
-        if (!$result || $result->num_rows === 0) {
+        if (! $result || $result->num_rows === 0) {
             $stmt->close();
             return null;
         }
@@ -545,7 +546,7 @@ private function detectPrimaryKey(string $table): array
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             return null;
         }
 
@@ -554,7 +555,7 @@ private function detectPrimaryKey(string $table): array
 
         $result = $stmt->get_result();
 
-        if (!$result || $result->num_rows === 0) {
+        if (! $result || $result->num_rows === 0) {
             $stmt->close();
             return null;
         }
@@ -583,12 +584,12 @@ private function detectPrimaryKey(string $table): array
     {
         $table = $this->db->real_escape_string($table);
         $sql = "SHOW TABLES LIKE '{$table}'";
-        error_log('TABLE EXISTS SQL: ' . $sql);
+        error_log('TABLE EXISTS SQL: '.$sql);
 
         $result = $this->db->query($sql);
-        if (!$result) {
+        if (! $result) {
             throw new \RuntimeException(
-                'TABLE EXISTS SQL ERROR: ' . $this->db->error
+                'TABLE EXISTS SQL ERROR: '.$this->db->error
             );
         }
 
@@ -598,16 +599,16 @@ private function detectPrimaryKey(string $table): array
     // =====================================================
     // LABEL FIELD DETECTOR
     // =====================================================
-    
+
     private function detectLabelField(string $table): string
     {
         $sql = "SHOW COLUMNS FROM `{$table}`";
-        error_log('LABEL DETECTOR SQL: ' . $sql);
+        error_log('LABEL DETECTOR SQL: '.$sql);
 
         $result = $this->db->query($sql);
-        if (!$result) {
+        if (! $result) {
             throw new \RuntimeException(
-                'LABEL DETECTOR SQL ERROR: ' . $this->db->error
+                'LABEL DETECTOR SQL ERROR: '.$this->db->error
             );
         }
 

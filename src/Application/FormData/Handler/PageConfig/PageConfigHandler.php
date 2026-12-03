@@ -10,7 +10,8 @@ final class PageConfigHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
@@ -55,20 +56,20 @@ final class PageConfigHandler implements CrudHandlerInterface
         ];
     }
 
-        public function load(string $id): array
+    public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM page_config WHERE page_config_uuid = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM page_config WHERE page_config_uuid = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        return $stmt->get_result()->fetch_assoc() ?? [];
     }
 
     public function save(array $data): string
@@ -110,7 +111,7 @@ return $stmt->get_result()->fetch_assoc() ?? [];
             VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
@@ -125,7 +126,7 @@ return $stmt->get_result()->fetch_assoc() ?? [];
             $contentLabel
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
@@ -137,7 +138,7 @@ return $stmt->get_result()->fetch_assoc() ?? [];
         return $id;
     }
 
-        public function update(string $id, array $data): bool
+    public function update(string $id, array $data): bool
     {
         $pageUuid = trim((string) ($data['fk_page_uuid'] ?? ''));
         $contentLabel = trim((string) ($data['content_label'] ?? ''));
@@ -168,7 +169,7 @@ return $stmt->get_result()->fetch_assoc() ?? [];
             WHERE page_config_uuid = ?
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
@@ -183,7 +184,7 @@ return $stmt->get_result()->fetch_assoc() ?? [];
             $id
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
@@ -195,33 +196,33 @@ return $stmt->get_result()->fetch_assoc() ?? [];
         return true;
     }
 
-        public function delete(string $id, array $data = []): bool
+    public function delete(string $id, array $data = []): bool
     {
 
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM page_config
     WHERE page_config_uuid = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     /**
@@ -259,13 +260,13 @@ return true;
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
         $stmt->bind_param("ss", $pageUuid, $contentLabel);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
@@ -297,7 +298,7 @@ return true;
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new \RuntimeException($this->db->error);
         }
 
@@ -308,7 +309,7 @@ return true;
             $currentId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 

@@ -33,7 +33,7 @@ final class JsonFormGenerator
         );
 
         error_log(
-            'JSON FORM GENERATOR CONFIG: ' .
+            'JSON FORM GENERATOR CONFIG: '.
             print_r($config, true)
         );
 
@@ -65,14 +65,14 @@ final class JsonFormGenerator
         );
 
         if (
-            !in_array(
+            ! in_array(
                 $formType,
                 ['entry', 'simple'],
                 true
             )
         ) {
             throw new InvalidArgumentException(
-                'JsonFormGenerator: Ungültiger Formulartyp: ' .
+                'JsonFormGenerator: Ungültiger Formulartyp: '.
                 $formType
             );
         }
@@ -122,14 +122,14 @@ final class JsonFormGenerator
 
         if ($columns === []) {
             throw new RuntimeException(
-                'JsonFormGenerator: Die Tabelle "' .
-                $table .
+                'JsonFormGenerator: Die Tabelle "'.
+                $table.
                 '" besitzt keine verwendbaren Spalten.'
             );
         }
 
         error_log(
-            'JSON FORM GENERATOR COLUMNS: ' .
+            'JSON FORM GENERATOR COLUMNS: '.
             print_r($columns, true)
         );
 
@@ -142,7 +142,7 @@ final class JsonFormGenerator
 
         if ($formType === 'entry') {
             $fields[] = [
-                'name' => $table . '_load_id',
+                'name' => $table.'_load_id',
                 'db' => [
                     'type' => 'virtual'
                 ],
@@ -213,7 +213,7 @@ final class JsonFormGenerator
 
         if ($configJson === false) {
             throw new RuntimeException(
-                'JsonFormGenerator: JSON konnte nicht erzeugt werden: ' .
+                'JsonFormGenerator: JSON konnte nicht erzeugt werden: '.
                 json_last_error_msg()
             );
         }
@@ -229,13 +229,13 @@ final class JsonFormGenerator
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             throw new RuntimeException(
-                'JsonFormGenerator: Erzeugtes JSON ist ungültig: ' .
+                'JsonFormGenerator: Erzeugtes JSON ist ungültig: '.
                 json_last_error_msg()
             );
         }
 
         error_log(
-            'JSON FORM GENERATOR JSON: ' .
+            'JSON FORM GENERATOR JSON: '.
             $configJson
         );
 
@@ -272,7 +272,7 @@ final class JsonFormGenerator
         );
 
         error_log(
-            'JSON FORM GENERATOR CONTENT UUID: ' .
+            'JSON FORM GENERATOR CONTENT UUID: '.
             $contentUuid
         );
 
@@ -322,9 +322,9 @@ final class JsonFormGenerator
          *
          * We therefore validate the identifier first.
          */
-        if (!$this->isValidIdentifier($table)) {
+        if (! $this->isValidIdentifier($table)) {
             throw new InvalidArgumentException(
-                'JsonFormGenerator: Ungültiger Tabellenname: ' .
+                'JsonFormGenerator: Ungültiger Tabellenname: '.
                 $table
             );
         }
@@ -336,9 +336,9 @@ final class JsonFormGenerator
             'SELECT DATABASE() AS database_name'
         );
 
-        if (!$databaseResult) {
+        if (! $databaseResult) {
             throw new RuntimeException(
-                'JsonFormGenerator: Datenbank konnte nicht ermittelt werden: ' .
+                'JsonFormGenerator: Datenbank konnte nicht ermittelt werden: '.
                 $this->db->error
             );
         }
@@ -363,7 +363,7 @@ final class JsonFormGenerator
         /*
          * Validate database identifier as well.
          */
-        if (!$this->isValidIdentifier($database)) {
+        if (! $this->isValidIdentifier($database)) {
             throw new RuntimeException(
                 'JsonFormGenerator: Ungültiger Datenbankname.'
             );
@@ -393,9 +393,9 @@ final class JsonFormGenerator
             $sql
         );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'JsonFormGenerator: Prepare für Spaltenabfrage fehlgeschlagen: ' .
+                'JsonFormGenerator: Prepare für Spaltenabfrage fehlgeschlagen: '.
                 $this->db->error
             );
         }
@@ -406,26 +406,26 @@ final class JsonFormGenerator
             $table
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
 
             $stmt->close();
 
             throw new RuntimeException(
-                'JsonFormGenerator: Spaltenabfrage fehlgeschlagen: ' .
+                'JsonFormGenerator: Spaltenabfrage fehlgeschlagen: '.
                 $error
             );
         }
 
         $result = $stmt->get_result();
 
-        if (!$result) {
+        if (! $result) {
             $error = $stmt->error;
 
             $stmt->close();
 
             throw new RuntimeException(
-                'JsonFormGenerator: Result der Spaltenabfrage konnte nicht gelesen werden: ' .
+                'JsonFormGenerator: Result der Spaltenabfrage konnte nicht gelesen werden: '.
                 $error
             );
         }
@@ -570,7 +570,7 @@ final class JsonFormGenerator
          */
         $dbDefinition = [
             'type' => $dataType,
-            'required' => !$nullable,
+            'required' => ! $nullable,
         ];
 
         /*
@@ -617,7 +617,7 @@ final class JsonFormGenerator
             );
 
             $uiDefinition['options'] = array_map(
-                static fn(string $value): array => [
+                static fn (string $value): array => [
                     'value' => stripcslashes($value),
                     'label' => stripcslashes($value),
                 ],
@@ -799,9 +799,9 @@ final class JsonFormGenerator
         $sql = "SHOW COLUMNS FROM `{$table}`";
         $result = $this->db->query($sql);
 
-        if (!$result) {
+        if (! $result) {
             throw new \RuntimeException(
-                'PRIMARY KEY DETECTOR SQL ERROR: ' . $this->db->error
+                'PRIMARY KEY DETECTOR SQL ERROR: '.$this->db->error
             );
         }
 
@@ -819,9 +819,9 @@ final class JsonFormGenerator
         $sql = "SHOW COLUMNS FROM `{$table}`";
         $result = $this->db->query($sql);
 
-        if (!$result) {
+        if (! $result) {
             throw new \RuntimeException(
-                'LABEL DETECTOR SQL ERROR: ' . $this->db->error
+                'LABEL DETECTOR SQL ERROR: '.$this->db->error
             );
         }
 
@@ -904,7 +904,7 @@ final class JsonFormGenerator
          * Only UUID-looking primary/system fields are excluded.
          */
         if (
-            !in_array(
+            ! in_array(
                 $lowerName,
                 [
                     'id',
@@ -1040,7 +1040,7 @@ final class JsonFormGenerator
 
         $formId = $decodedConfig['form_id'] ?? null;
 
-        if (!is_string($formId) || $formId === '') {
+        if (! is_string($formId) || $formId === '') {
             throw new RuntimeException(
                 'JsonFormGenerator: form_id fehlt in config_json.'
             );
@@ -1060,9 +1060,9 @@ final class JsonFormGenerator
             $sqlExisting
         );
 
-        if (!$stmtExisting) {
+        if (! $stmtExisting) {
             throw new RuntimeException(
-                'JsonFormGenerator: Prepare Suche bestehendes Formular fehlgeschlagen: ' .
+                'JsonFormGenerator: Prepare Suche bestehendes Formular fehlgeschlagen: '.
                 $this->db->error
             );
         }
@@ -1073,13 +1073,13 @@ final class JsonFormGenerator
             $configJson
         );
 
-        if (!$stmtExisting->execute()) {
+        if (! $stmtExisting->execute()) {
             $error = $stmtExisting->error;
 
             $stmtExisting->close();
 
             throw new RuntimeException(
-                'JsonFormGenerator: Suche bestehendes Formular fehlgeschlagen: ' .
+                'JsonFormGenerator: Suche bestehendes Formular fehlgeschlagen: '.
                 $error
             );
         }
@@ -1129,9 +1129,9 @@ final class JsonFormGenerator
             $sql
         );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'JsonFormGenerator: Prepare INSERT p_content_formular fehlgeschlagen: ' .
+                'JsonFormGenerator: Prepare INSERT p_content_formular fehlgeschlagen: '.
                 $this->db->error
             );
         }
@@ -1149,13 +1149,13 @@ final class JsonFormGenerator
             $languageId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
 
             $stmt->close();
 
             throw new RuntimeException(
-                'JsonFormGenerator: INSERT in p_content_formular fehlgeschlagen: ' .
+                'JsonFormGenerator: INSERT in p_content_formular fehlgeschlagen: '.
                 $error
             );
         }
@@ -1219,9 +1219,9 @@ final class JsonFormGenerator
 
             $stmtExists = $this->db->prepare($sqlExists);
 
-            if (!$stmtExists) {
+            if (! $stmtExists) {
                 throw new RuntimeException(
-                    'JsonFormGenerator: Prepare Suche form_button fehlgeschlagen: ' .
+                    'JsonFormGenerator: Prepare Suche form_button fehlgeschlagen: '.
                     $this->db->error
                 );
             }
@@ -1232,12 +1232,12 @@ final class JsonFormGenerator
                 $button['button_id']
             );
 
-            if (!$stmtExists->execute()) {
+            if (! $stmtExists->execute()) {
                 $error = $stmtExists->error;
                 $stmtExists->close();
 
                 throw new RuntimeException(
-                    'JsonFormGenerator: Suche form_button fehlgeschlagen: ' .
+                    'JsonFormGenerator: Suche form_button fehlgeschlagen: '.
                     $error
                 );
             }
@@ -1272,9 +1272,9 @@ final class JsonFormGenerator
 
             $stmtInsert = $this->db->prepare($sqlInsert);
 
-            if (!$stmtInsert) {
+            if (! $stmtInsert) {
                 throw new RuntimeException(
-                    'JsonFormGenerator: Prepare INSERT form_button fehlgeschlagen: ' .
+                    'JsonFormGenerator: Prepare INSERT form_button fehlgeschlagen: '.
                     $this->db->error
                 );
             }
@@ -1289,12 +1289,12 @@ final class JsonFormGenerator
                 $sortOrder
             );
 
-            if (!$stmtInsert->execute()) {
+            if (! $stmtInsert->execute()) {
                 $error = $stmtInsert->error;
                 $stmtInsert->close();
 
                 throw new RuntimeException(
-                    'JsonFormGenerator: INSERT form_button fehlgeschlagen: ' .
+                    'JsonFormGenerator: INSERT form_button fehlgeschlagen: '.
                     $error
                 );
             }

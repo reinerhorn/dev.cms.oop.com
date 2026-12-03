@@ -18,18 +18,18 @@ class PageController
     private RoleService $roleService;
     private AccessResolver $accessResolver;
 
-   public function __construct(
-    Environment $twig,
-    mysqli $db
-) {
-    $this->twig = $twig;
-    $this->db   = $db;
+    public function __construct(
+        Environment $twig,
+        mysqli $db
+    ) {
+        $this->twig = $twig;
+        $this->db = $db;
 
-    $this->pageRepository = CMSApp::getPageRepository();
-    $this->roleService    = CMSApp::getRoleService();
-    $this->accessResolver = CMSApp::getAccessResolver();
-    
-}
+        $this->pageRepository = CMSApp::getPageRepository();
+        $this->roleService = CMSApp::getRoleService();
+        $this->accessResolver = CMSApp::getAccessResolver();
+
+    }
 
     public function handle(string $language, ?string $slug): void
     {
@@ -51,7 +51,7 @@ class PageController
         $stmt->execute();
         $res = $stmt->get_result();
 
-        if (!$row = $res->fetch_assoc()) {
+        if (! $row = $res->fetch_assoc()) {
             http_response_code(404);
             echo '404 – Seite nicht gefunden';
             return;
@@ -61,8 +61,8 @@ class PageController
 
         // 1.5) Login-Guard: eingeloggte User nicht auf Login-Seite lassen
         $roleId = $this->roleService->getCurrentRoleId();
-        error_log('CURRENT ROLE ID: ' . $roleId);
-        error_log('CURRENT SESSION: ' . print_r($_SESSION, true));
+        error_log('CURRENT ROLE ID: '.$roleId);
+        error_log('CURRENT SESSION: '.print_r($_SESSION, true));
 
         if ($slug === 'login' && $roleId !== 'guest-role-000') {
             $redirect = $this->accessResolver->resolveStartPage(
@@ -70,16 +70,16 @@ class PageController
                 $language
             );
 
-            header('Location: ' . $redirect);
+            header('Location: '.$redirect);
             exit;
         }
 
         $pageId = $row['page_uuid'];
-      /* $area   = ($row['context'] === 'backend') ? 'backend' : 'frontend';
-        $navId  = $row['nav_id'] ?: 'generalNav'; */
+        /* $area   = ($row['context'] === 'backend') ? 'backend' : 'frontend';
+          $navId  = $row['nav_id'] ?: 'generalNav'; */
 
         // 2) Delegation – ALLE Guards passieren dort
-        error_log('PAGE CONTROLLER: ' . $pageId);
+        error_log('PAGE CONTROLLER: '.$pageId);
         echo \CMS\Core\CMSAppFrontend::render(
             $this->twig,
             $pageId

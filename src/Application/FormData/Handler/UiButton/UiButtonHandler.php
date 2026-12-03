@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
- 
+
 
 namespace CMS\Application\FormData\Handler\UiButton;
 
@@ -11,13 +11,14 @@ final class UiButtonHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['ui_button__id']
             ?? $postData['ui_button_load_id']
@@ -25,13 +26,13 @@ final class UiButtonHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'label_key' => $postData['ui_button__label_key'] ?? '' ,
-            'translation_key' => $postData['ui_button__translation_key'] ?? '' ,
-            'button_action' => $postData['ui_button__button_action'] ?? '' ,
-            'button_type' => $postData['ui_button__button_type'] ?? '' ,
-            'variant' => $postData['ui_button__variant'] ?? '' ,
-            'confirm_required' => $postData['ui_button__confirm_required'] ?? '' ,
-            'enabled' => $postData['ui_button__enabled'] ?? '' ,
+            'label_key' => $postData['ui_button__label_key'] ?? '',
+            'translation_key' => $postData['ui_button__translation_key'] ?? '',
+            'button_action' => $postData['ui_button__button_action'] ?? '',
+            'button_type' => $postData['ui_button__button_type'] ?? '',
+            'variant' => $postData['ui_button__variant'] ?? '',
+            'confirm_required' => $postData['ui_button__confirm_required'] ?? '',
+            'enabled' => $postData['ui_button__enabled'] ?? '',
         ];
 
         if (str_contains($action, 'delete')) {
@@ -77,15 +78,15 @@ final class UiButtonHandler implements CrudHandlerInterface
     {
         $id = $this->uuid();
 
-$label_key = $data['label_key'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
-$button_action = $data['button_action'] ?? '';
-$button_type = $data['button_type'] ?? '';
-$variant = $data['variant'] ?? '';
-$confirm_required = $data['confirm_required'] ?? '';
-$enabled = $data['enabled'] ?? '';
+        $label_key = $data['label_key'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
+        $button_action = $data['button_action'] ?? '';
+        $button_type = $data['button_type'] ?? '';
+        $variant = $data['variant'] ?? '';
+        $confirm_required = $data['confirm_required'] ?? '';
+        $enabled = $data['enabled'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO ui_button (
         button_id,
         label_key,
@@ -99,44 +100,44 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssssssss",
-    $id,
-    $label_key,
-    $translation_key,
-    $button_action,
-    $button_type,
-    $variant,
-    $confirm_required,
-    $enabled
-);
+        $stmt->bind_param(
+            "ssssssss",
+            $id,
+            $label_key,
+            $translation_key,
+            $button_action,
+            $button_type,
+            $variant,
+            $confirm_required,
+            $enabled
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$label_key = $data['label_key'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
-$button_action = $data['button_action'] ?? '';
-$button_type = $data['button_type'] ?? '';
-$variant = $data['variant'] ?? '';
-$confirm_required = $data['confirm_required'] ?? '';
-$enabled = $data['enabled'] ?? '';
+        $label_key = $data['label_key'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
+        $button_action = $data['button_action'] ?? '';
+        $button_type = $data['button_type'] ?? '';
+        $variant = $data['variant'] ?? '';
+        $confirm_required = $data['confirm_required'] ?? '';
+        $enabled = $data['enabled'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE ui_button
     SET
         label_key = ?,
@@ -149,31 +150,31 @@ $stmt = $this->db->prepare("
     WHERE button_id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssssssss",
-    $label_key,
-    $translation_key,
-    $button_action,
-    $button_type,
-    $variant,
-    $confirm_required,
-    $enabled,
-    $id
-);
+        $stmt->bind_param(
+            "ssssssss",
+            $label_key,
+            $translation_key,
+            $button_action,
+            $button_type,
+            $variant,
+            $confirm_required,
+            $enabled,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id): bool

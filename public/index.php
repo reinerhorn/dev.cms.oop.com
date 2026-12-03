@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once dirname(__DIR__).'/vendor/autoload.php';
 
 use CMS\Core\CMSApp;
 use CMS\Core\Environment;
@@ -71,7 +71,7 @@ if (empty($parts)) {
 $language = $parts[0] ?? 'de';
 $pageSlug = $parts[1] ?? 'home';
 
-if (!preg_match('/^[a-z]{2}$/', $language)) {
+if (! preg_match('/^[a-z]{2}$/', $language)) {
     $language = 'de';
 }
 
@@ -89,7 +89,7 @@ if (
     && $requestUri !== '/auth/logout'
 ) {
     error_log('POST REQUEST DETECTED');
-    error_log('POST DATA: ' . print_r($_POST, true));
+    error_log('POST DATA: '.print_r($_POST, true));
 
     try {
 
@@ -104,13 +104,13 @@ if (
             CMSApp::getDb(),
             CMSApp::getAccessResolver()
         );
-error_log('RESOLVED DATA: ' . print_r($resolved, true));
+        error_log('RESOLVED DATA: '.print_r($resolved, true));
         $result = $dispatcher->dispatch($_POST, $resolved);
 
         // AJAX / JSON-Antwort ausgeben
         $isAjax =
             strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''))
-                === 'xmlhttprequest'
+            === 'xmlhttprequest'
             || str_contains(
                 (string) ($_SERVER['HTTP_ACCEPT'] ?? ''),
                 'application/json'
@@ -132,7 +132,7 @@ error_log('RESOLVED DATA: ' . print_r($resolved, true));
     } catch (\Throwable $e) {
 
         error_log(
-            'POST DISPATCH ERROR: ' . $e->getMessage()
+            'POST DISPATCH ERROR: '.$e->getMessage()
         );
 
         $_SESSION['form_result'] = [
@@ -141,7 +141,7 @@ error_log('RESOLVED DATA: ' . print_r($resolved, true));
         ];
 
         header(
-            'Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/')
+            'Location: '.($_SERVER['HTTP_REFERER'] ?? '/')
         );
 
         exit;
@@ -154,13 +154,13 @@ error_log('RESOLVED DATA: ' . print_r($resolved, true));
 // ---------------------------------------------------------
 
 $loader = new FilesystemLoader(
-    dirname(__DIR__) . '/src/Templates'
+    dirname(__DIR__).'/src/Templates'
 );
 
 $twig = new TwigEnvironment($loader, [
     'cache' => $isDebug
         ? false
-        : dirname(__DIR__) . '/cache/twig',
+        : dirname(__DIR__).'/cache/twig',
 
     'debug' => $isDebug,
     'auto_reload' => true,

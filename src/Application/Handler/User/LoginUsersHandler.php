@@ -29,9 +29,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'LoginUsers load prepare fehlgeschlagen: ' . $this->db->error
+                'LoginUsers load prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -50,14 +50,14 @@ final class LoginUsersHandler implements CrudHandlerInterface
     {
         $id = $this->uuid();
 
-        $email = trim((string)($data['email'] ?? ''));
-        $password = (string)($data['password'] ?? '');
+        $email = trim((string) ($data['email'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
         $username = $this->nullableString($data['username'] ?? null);
         $roleId = $this->nullableString($data['role_id'] ?? null);
-        $isVerified = !empty($data['is_verified']) ? 1 : 0;
+        $isVerified = ! empty($data['is_verified']) ? 1 : 0;
         $verifyToken = $this->nullableString($data['verify_token'] ?? null);
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Bitte eine gültige E-Mail-Adresse eingeben.');
         }
 
@@ -81,9 +81,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
             VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'LoginUsers save prepare fehlgeschlagen: ' . $this->db->error
+                'LoginUsers save prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -98,9 +98,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
             $verifyToken
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new RuntimeException(
-                'LoginUsers konnte nicht gespeichert werden: ' . $stmt->error
+                'LoginUsers konnte nicht gespeichert werden: '.$stmt->error
             );
         }
 
@@ -111,14 +111,14 @@ final class LoginUsersHandler implements CrudHandlerInterface
 
     public function update(string $id, array $data): bool
     {
-        $email = trim((string)($data['email'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
         $username = $this->nullableString($data['username'] ?? null);
         $roleId = $this->nullableString($data['role_id'] ?? null);
-        $isVerified = !empty($data['is_verified']) ? 1 : 0;
+        $isVerified = ! empty($data['is_verified']) ? 1 : 0;
         $verifyToken = $this->nullableString($data['verify_token'] ?? null);
-        $password = trim((string)($data['password'] ?? ''));
+        $password = trim((string) ($data['password'] ?? ''));
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Bitte eine gültige E-Mail-Adresse eingeben.');
         }
 
@@ -141,9 +141,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
                 WHERE id = ?
             ");
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
-                    'LoginUsers update prepare fehlgeschlagen: ' . $this->db->error
+                    'LoginUsers update prepare fehlgeschlagen: '.$this->db->error
                 );
             }
 
@@ -169,9 +169,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
                 WHERE id = ?
             ");
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
-                    'LoginUsers update prepare fehlgeschlagen: ' . $this->db->error
+                    'LoginUsers update prepare fehlgeschlagen: '.$this->db->error
                 );
             }
 
@@ -197,7 +197,7 @@ final class LoginUsersHandler implements CrudHandlerInterface
         /*
          * Schutz: Der aktuell eingeloggte Benutzer darf sich nicht selbst löschen.
          */
-        if (!empty($_SESSION['user_id']) && $_SESSION['user_id'] === $id) {
+        if (! empty($_SESSION['user_id']) && $_SESSION['user_id'] === $id) {
             throw new RuntimeException(
                 'Der aktuell eingeloggte Benutzer kann nicht gelöscht werden.'
             );
@@ -208,9 +208,9 @@ final class LoginUsersHandler implements CrudHandlerInterface
             WHERE id = ?
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
-                'LoginUsers delete prepare fehlgeschlagen: ' . $this->db->error
+                'LoginUsers delete prepare fehlgeschlagen: '.$this->db->error
             );
         }
 
@@ -224,7 +224,7 @@ final class LoginUsersHandler implements CrudHandlerInterface
 
     private function nullableString(mixed $value): ?string
     {
-        $value = trim((string)$value);
+        $value = trim((string) $value);
 
         return $value === '' ? null : $value;
     }

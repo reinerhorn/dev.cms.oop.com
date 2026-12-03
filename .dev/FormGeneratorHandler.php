@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CMS\Application\FormData\FormGenerator; 
+namespace CMS\Application\FormData\FormGenerator;
 
 use mysqli;
 use RuntimeException;
@@ -21,10 +21,10 @@ final class FormGeneratorHandler
      */
     public function handle(array $data): array
     {
-        $multiTable = !empty($data['multi_table']);
-        $table      = trim((string)($data['table'] ?? ''));
-        $formType   = trim((string)($data['form_type'] ?? ''));
-        $saveKey    = trim((string)($data['save_key'] ?? ''));
+        $multiTable = ! empty($data['multi_table']);
+        $table = trim((string) ($data['table'] ?? ''));
+        $formType = trim((string) ($data['form_type'] ?? ''));
+        $saveKey = trim((string) ($data['save_key'] ?? ''));
 
         if ($table === '') {
             throw new RuntimeException('Es wurde keine Tabelle ausgewählt.');
@@ -34,9 +34,9 @@ final class FormGeneratorHandler
             throw new RuntimeException('Der Form Key darf nicht leer sein.');
         }
 
-        if (!in_array($formType, ['entry', 'simple'], true)) {
+        if (! in_array($formType, ['entry', 'simple'], true)) {
             throw new RuntimeException(
-                'Ungültiger Formulartyp: ' . $formType
+                'Ungültiger Formulartyp: '.$formType
             );
         }
 
@@ -49,10 +49,10 @@ final class FormGeneratorHandler
             : [$table];
 
         return [
-            'form_id'    => $saveKey,
-            'form_type'  => $formType,
-            'multi_table'=> $multiTable,
-            'tables'     => $tables,
+            'form_id' => $saveKey,
+            'form_type' => $formType,
+            'multi_table' => $multiTable,
+            'tables' => $tables,
         ];
     }
 
@@ -71,18 +71,18 @@ final class FormGeneratorHandler
         if ($result === false) {
             throw new RuntimeException(
                 'Die Datenbanktabellen konnten nicht gelesen werden: '
-                . $this->db->error
+                .$this->db->error
             );
         }
 
         $options = [];
 
         while ($row = $result->fetch_row()) {
-            if (!isset($row[0])) {
+            if (! isset($row[0])) {
                 continue;
             }
 
-            $table = (string)$row[0];
+            $table = (string) $row[0];
 
             $options[] = [
                 'value' => $table,
@@ -102,10 +102,10 @@ final class FormGeneratorHandler
     {
         $tables = array_filter(
             array_map(
-                static fn(string $value): string => trim($value),
+                static fn (string $value): string => trim($value),
                 explode(',', $table)
             ),
-            static fn(string $value): bool => $value !== ''
+            static fn (string $value): bool => $value !== ''
         );
 
         if ($tables === []) {

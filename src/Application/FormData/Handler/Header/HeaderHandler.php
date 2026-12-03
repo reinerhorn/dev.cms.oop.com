@@ -10,13 +10,14 @@ final class HeaderHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['header__id']
             ?? $postData['header_load_id']
@@ -24,12 +25,12 @@ final class HeaderHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'css' => $postData['header__css'] ?? '' ,
-            'context_id' => $postData['header__context_id'] ?? '' ,
-            'position' => $postData['header__position'] ?? '' ,
-            'sort_order' => $postData['header__sort_order'] ?? '' ,
-            'enabled' => $postData['header__enabled'] ?? '' ,
-            'translation_key' => $postData['header__translation_key'] ?? '' ,
+            'css' => $postData['header__css'] ?? '',
+            'context_id' => $postData['header__context_id'] ?? '',
+            'position' => $postData['header__position'] ?? '',
+            'sort_order' => $postData['header__sort_order'] ?? '',
+            'enabled' => $postData['header__enabled'] ?? '',
+            'translation_key' => $postData['header__translation_key'] ?? '',
         ];
 
         if (str_contains($action, 'delete')) {
@@ -85,16 +86,16 @@ final class HeaderHandler implements CrudHandlerInterface
 
     public function save(array $data): string
     {
-$id = $this->uuid();
+        $id = $this->uuid();
 
-$css = $data['css'] ?? '';
-$context_id = $data['context_id'] ?? '';
-$position = $data['position'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
-$enabled = $data['enabled'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
+        $css = $data['css'] ?? '';
+        $context_id = $data['context_id'] ?? '';
+        $position = $data['position'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
+        $enabled = $data['enabled'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO header (
         id,
         css,
@@ -107,42 +108,42 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssss",
-    $id,
-    $css,
-    $context_id,
-    $position,
-    $sort_order,
-    $enabled,
-    $translation_key
-);
+        $stmt->bind_param(
+            "sssssss",
+            $id,
+            $css,
+            $context_id,
+            $position,
+            $sort_order,
+            $enabled,
+            $translation_key
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$css = $data['css'] ?? '';
-$context_id = $data['context_id'] ?? '';
-$position = $data['position'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
-$enabled = $data['enabled'] ?? '';
-$translation_key = $data['translation_key'] ?? '';
+        $css = $data['css'] ?? '';
+        $context_id = $data['context_id'] ?? '';
+        $position = $data['position'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
+        $enabled = $data['enabled'] ?? '';
+        $translation_key = $data['translation_key'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE header
     SET
         css = ?,
@@ -154,53 +155,53 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssssss",
-    $css,
-    $context_id,
-    $position,
-    $sort_order,
-    $enabled,
-    $translation_key,
-    $id
-);
+        $stmt->bind_param(
+            "sssssss",
+            $css,
+            $context_id,
+            $position,
+            $sort_order,
+            $enabled,
+            $translation_key,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id, array $data = []): bool
     {
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM header
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException($stmt->error);
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException($stmt->error);
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

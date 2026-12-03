@@ -9,7 +9,8 @@ final class RoleRepository
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function getDefaultPageId(string $roleId): ?string
     {

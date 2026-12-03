@@ -24,7 +24,7 @@ class NavigationOrderController
     {
         $navUuid = $_POST['nav_uuid'] ?? null;
 
-        if (!$navUuid) {
+        if (! $navUuid) {
             $this->jsonError('nav_uuid fehlt');
             return;
         }
@@ -44,7 +44,7 @@ class NavigationOrderController
     {
         $navUuid = $_POST['nav_uuid'] ?? null;
 
-        if (!$navUuid) {
+        if (! $navUuid) {
             $this->jsonError('nav_uuid fehlt');
             return;
         }
@@ -67,7 +67,7 @@ class NavigationOrderController
         if (
             empty($_POST['_csrf'])
             || empty($_SESSION['_csrf'])
-            || !hash_equals($_SESSION['_csrf'], $_POST['_csrf'])
+            || ! hash_equals($_SESSION['_csrf'], $_POST['_csrf'])
         ) {
             $this->jsonError('Invalid CSRF token');
             return;
@@ -78,7 +78,7 @@ class NavigationOrderController
 
             $navUuid = $_POST['nav_uuid'] ?? null;
 
-            if (!$navUuid) {
+            if (! $navUuid) {
                 $this->jsonError('nav_uuid fehlt');
                 return;
             }
@@ -100,7 +100,7 @@ class NavigationOrderController
 
             $stmt->close();
 
-            if (!$navigation) {
+            if (! $navigation) {
                 $this->jsonError('Navigationseintrag nicht gefunden');
                 return;
             }
@@ -140,12 +140,12 @@ class NavigationOrderController
         $newParentId = $_POST["new_parent_id"] ?? null;
         $newPosition = $_POST["new_position"] ?? null;
 
-        if (!$navUuid) {
+        if (! $navUuid) {
             $this->jsonError("nav_uuid fehlt");
             return;
         }
 
-        if ($newPosition === null || !is_numeric($newPosition)) {
+        if ($newPosition === null || ! is_numeric($newPosition)) {
             $this->jsonError("new_position fehlt oder ist ungültig");
             return;
         }
@@ -176,7 +176,7 @@ class NavigationOrderController
     {
         header('Content-Type: application/json', true, 400);
         echo json_encode([
-            'status'  => 'error',
+            'status' => 'error',
             'message' => $message
         ]);
         exit;

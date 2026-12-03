@@ -25,7 +25,7 @@ final class Router
     public static function dispatch(): void
     {
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        $uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
+        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
 
         // =============================
         // AJAX / API
@@ -43,7 +43,7 @@ final class Router
             $language = $_SESSION['language'] ?? 'de';
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             header('Pragma: no-cache');
-            header('Location: /' . $language . '/startseite');
+            header('Location: /'.$language.'/startseite');
             exit;
         }
 
@@ -57,7 +57,7 @@ final class Router
             // Kein Token → zurück zur Login-Seite
             if ($token === '') {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /' . $language . '/login-area');
+                header('Location: /'.$language.'/login-area');
                 exit;
             }
 
@@ -77,9 +77,9 @@ final class Router
             $stmt->close();
 
             // Ungültiger oder bereits genutzter Token
-            if (!$user) {
+            if (! $user) {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /' . $language . '/login-area');
+                header('Location: /'.$language.'/login-area');
                 exit;
             }
 
@@ -104,7 +104,7 @@ final class Router
 
             // Redirect nach Rolle
             if (str_starts_with($user['role_id'], 'admin-')) {
-                
+
                 header('Location: /de/adminbereich');
             } else {
                 header('Location: /de/memberbereich');
@@ -148,7 +148,7 @@ final class Router
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'success' => false,
-                'error'   => 'Method Not Allowed',
+                'error' => 'Method Not Allowed',
             ]);
             exit;
         }
@@ -156,7 +156,7 @@ final class Router
         match ($uri) {
             '/ajax/navigation/order' => (new NavigationOrderController())->moveToPosition(),
             '/ajax/navigation/container-options' => (new NavigationContainerOptionsController())->load(),
-            default                  => self::jsonNotFound(),
+            default => self::jsonNotFound(),
         };
     }
 
@@ -166,7 +166,7 @@ final class Router
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success' => false,
-            'error'   => 'Endpoint not found',
+            'error' => 'Endpoint not found',
         ]);
         exit;
     }

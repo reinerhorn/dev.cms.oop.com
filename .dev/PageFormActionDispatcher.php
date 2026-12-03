@@ -3,12 +3,11 @@ namespace CMS\Application\FormAction;
 
 use RuntimeException;
 use CMS\Core\CMSApp;
- 
-error_log('POST SESSION ID: ' . session_id());
-error_log('POST TOKEN: ' . ($_POST['_csrf'] ?? 'NULL'));
-error_log('SESSION TOKEN: ' . ($_SESSION['_csrf'] ?? 'NULL'));
-final class PageFormActionDispatcher
 
+error_log('POST SESSION ID: '.session_id());
+error_log('POST TOKEN: '.($_POST['_csrf'] ?? 'NULL'));
+error_log('SESSION TOKEN: '.($_SESSION['_csrf'] ?? 'NULL'));
+final class PageFormActionDispatcher
 {
 
     public static function dispatch(
@@ -17,18 +16,18 @@ final class PageFormActionDispatcher
         array $pageMeta
     ): array {
         try {
-            $pageAction   = trim($actionKey);
+            $pageAction = trim($actionKey);
             $buttonAction = trim($postData['action'] ?? '');
 
             error_log('CSRF CHECK: PageFormActionDispatcher');
-            error_log('CSRF POST: ' . ($postData['_csrf'] ?? 'NULL'));
-            error_log('CSRF SESSION: ' . ($_SESSION['_csrf'] ?? 'NULL'));
+            error_log('CSRF POST: '.($postData['_csrf'] ?? 'NULL'));
+            error_log('CSRF SESSION: '.($_SESSION['_csrf'] ?? 'NULL'));
 
             // 1) CSRF prüfen
             if (
                 empty($postData['_csrf'])
                 || empty($_SESSION['_csrf'])
-                || !hash_equals($_SESSION['_csrf'], $postData['_csrf'])
+                || ! hash_equals($_SESSION['_csrf'], $postData['_csrf'])
             ) {
                 throw new RuntimeException('Invalid CSRF token');
             }
@@ -48,8 +47,8 @@ final class PageFormActionDispatcher
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            if (!$row) {
-                throw new RuntimeException('Unbekannte FormAction: ' . $pageAction);
+            if (! $row) {
+                throw new RuntimeException('Unbekannte FormAction: '.$pageAction);
             }
 
             $baseNamespace = 'CMS\\Application\\FormAction\\';
@@ -57,11 +56,11 @@ final class PageFormActionDispatcher
             $moduleNamespace = ucfirst($row['module']);
 
             $handlerClass = $baseNamespace
-                . $moduleNamespace
-                . '\\'
-                . $row['handler_class'];
-            if (!class_exists($handlerClass)) {
-                throw new RuntimeException('Handler nicht gefunden: ' . $handlerClass);
+                .$moduleNamespace
+                .'\\'
+                .$row['handler_class'];
+            if (! class_exists($handlerClass)) {
+                throw new RuntimeException('Handler nicht gefunden: '.$handlerClass);
             }
 
             // 4) ZENTRALE Action-Berechtigung (AccessResolver)
@@ -77,8 +76,8 @@ final class PageFormActionDispatcher
             $stmt->execute();
             $buttonResult = $stmt->get_result()->fetch_assoc();
 
-            if (!$buttonResult) {
-                throw new RuntimeException('Action nicht erlaubt oder Button deaktiviert: ' . $buttonAction);
+            if (! $buttonResult) {
+                throw new RuntimeException('Action nicht erlaubt oder Button deaktiviert: '.$buttonAction);
             }
 
             // 2) Permission zur Action auflösen
@@ -92,7 +91,7 @@ final class PageFormActionDispatcher
 
             // 3) Action-Metadaten (ohne is_public, rein datengetrieben)
             $actionMeta = [
-                'action'        => $buttonAction,
+                'action' => $buttonAction,
                 'permission_id' => $permRow['id'] ?? null,
             ];
 
@@ -119,19 +118,19 @@ final class PageFormActionDispatcher
                 'message' => $e->getMessage(),
             ];
 
-            header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/'));
+            header('Location: '.($_SERVER['HTTP_REFERER'] ?? '/'));
             exit;
         }
     }
 
     private static function isJsonRequest(): bool
     {
-        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH'])
+        if (! empty($_SERVER['HTTP_X_REQUESTED_WITH'])
             && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
             return true;
         }
 
-        if (!empty($_SERVER['HTTP_ACCEPT'])
+        if (! empty($_SERVER['HTTP_ACCEPT'])
             && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
             return true;
         }

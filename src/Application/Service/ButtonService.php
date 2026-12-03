@@ -30,7 +30,7 @@ class ButtonService
                 break;
 
             case 'guest':
-                if (!$isGuest) {
+                if (! $isGuest) {
                     return false;
                 }
                 break;
@@ -93,21 +93,21 @@ class ButtonService
 
         $stmt = $db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'Button-Abfrage konnte nicht vorbereitet werden: '
-                . $db->error
+                .$db->error
             );
         }
 
         $stmt->bind_param('ss', $roleId, $formId);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
-                'Button-Abfrage fehlgeschlagen: ' . $error
+                'Button-Abfrage fehlgeschlagen: '.$error
             );
         }
 
@@ -128,7 +128,7 @@ class ButtonService
             if (
                 $row['permission_role_id'] !== null
                 && $permissionId !== null
-                && !$roleService->roleHasPermission(
+                && ! $roleService->roleHasPermission(
                     $roleId,
                     $permissionId
                 )
@@ -222,7 +222,7 @@ class ButtonService
 
             $value = $buttonId;
 
-                  } elseif ($translationKey !== null) {
+        } elseif ($translationKey !== null) {
 
             $sql .= "
 
@@ -244,23 +244,23 @@ class ButtonService
 
             );
 
-        } 
+        }
 
         $stmt = $db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'Button-Abfrage konnte nicht vorbereitet werden: '
-                . $db->error
+                .$db->error
             );
         }
 
         $stmt->bind_param('s', $value);
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             throw new RuntimeException(
                 'Button-Abfrage fehlgeschlagen: '
-                . $stmt->error
+                .$stmt->error
             );
         }
 
@@ -298,12 +298,12 @@ class ButtonService
             ?: $row['label_key'];
 
         return [
-            'button_id'        => $row['button_id'],
-            'label_key'        => $row['label_key'],
-            'translation_key'  => $translationKey,
-            'button_type'      => $row['button_type'],
-            'variant'          => $row['variant'],
-            'action'           => $row['button_action'],
+            'button_id' => $row['button_id'],
+            'label_key' => $row['label_key'],
+            'translation_key' => $translationKey,
+            'button_type' => $row['button_type'],
+            'variant' => $row['variant'],
+            'action' => $row['button_action'],
             'confirm_required' => (bool) $row['confirm_required'],
         ];
     }

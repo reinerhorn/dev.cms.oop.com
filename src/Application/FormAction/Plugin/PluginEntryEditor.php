@@ -18,11 +18,12 @@ final class PluginEntryEditor
 
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function load(string $id): array
     {
-        error_log('PLUGIN ENTRY EDITOR UUID: ' . $id);
+        error_log('PLUGIN ENTRY EDITOR UUID: '.$id);
 
         $stmt = $this->db->prepare("
             SELECT
@@ -41,9 +42,9 @@ final class PluginEntryEditor
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$row) {
+        if (! $row) {
             error_log(
-                'PLUGIN ENTRY EDITOR: FORM NOT FOUND FOR UUID: ' . $id
+                'PLUGIN ENTRY EDITOR: FORM NOT FOUND FOR UUID: '.$id
             );
 
             return [
@@ -74,7 +75,7 @@ final class PluginEntryEditor
 
         error_log(
             'ENTRY EDITOR CONFIG: '
-                . print_r($config, true)
+            .print_r($config, true)
         );
 
         /*
@@ -93,7 +94,7 @@ final class PluginEntryEditor
             $_POST
         );
 
-        error_log('ENTRY EDITOR REQUEST DATA: ' . print_r($requestData, true));
+        error_log('ENTRY EDITOR REQUEST DATA: '.print_r($requestData, true));
 
         $loadId = null;
 
@@ -120,7 +121,7 @@ final class PluginEntryEditor
         if ($loadId !== null) {
 
             error_log(
-                'ENTRY EDITOR LOAD_ID: ' . $loadId
+                'ENTRY EDITOR LOAD_ID: '.$loadId
             );
 
             $entity = $config['entity'] ?? [];
@@ -131,7 +132,7 @@ final class PluginEntryEditor
                 $entity['primary_key']
                 ?? 'id';
 
-            if (!$table) {
+            if (! $table) {
 
                 error_log(
                     'ENTRY EDITOR: entity table missing'
@@ -143,154 +144,154 @@ final class PluginEntryEditor
                  * aus der Generator-Konfiguration.
                  */
                 $primaryKeys = is_array($primaryKey)
-    ? array_values($primaryKey)
-    : [$primaryKey];
+                    ? array_values($primaryKey)
+                    : [$primaryKey];
 
-$queryTable = $table;
-$queryPrimaryKeys = $primaryKeys;
-$keyValues = [];
+                $queryTable = $table;
+                $queryPrimaryKeys = $primaryKeys;
+                $keyValues = [];
 
-$validConfig =
-    is_string($queryTable)
-    && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $queryTable)
-    && !empty($queryPrimaryKeys);
+                $validConfig =
+                    is_string($queryTable)
+                    && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $queryTable)
+                    && ! empty($queryPrimaryKeys);
 
-foreach ($queryPrimaryKeys as $column) {
-    if (
-        !is_string($column)
-        || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $column)
-    ) {
-        $validConfig = false;
-        break;
-    }
-}
+                foreach ($queryPrimaryKeys as $column) {
+                    if (
+                        ! is_string($column)
+                        || ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $column)
+                    ) {
+                        $validConfig = false;
+                        break;
+                    }
+                }
 
-if (!$validConfig) {
-    error_log(
-        'ENTRY EDITOR: ungültige Entity-/Primary-Key-Konfiguration: '
-        . print_r($entity, true)
-    );
-    $queryTable = 'invalid_table';
-    $queryPrimaryKeys = ['id'];
-    $keyValues = null;
+                if (! $validConfig) {
+                    error_log(
+                        'ENTRY EDITOR: ungültige Entity-/Primary-Key-Konfiguration: '
+                        .print_r($entity, true)
+                    );
+                    $queryTable = 'invalid_table';
+                    $queryPrimaryKeys = ['id'];
+                    $keyValues = null;
 
-} elseif (is_array($loadId)) {
+                } elseif (is_array($loadId)) {
 
-    // Schlüsselwerte sind als Array übergeben.
-    foreach ($queryPrimaryKeys as $index => $column) {
-        if (array_key_exists($column, $loadId)) {
-            $keyValues[] = $loadId[$column];
-        } elseif (array_key_exists($index, $loadId)) {
-            $keyValues[] = $loadId[$index];
-        } else {
-            $keyValues = null;
-            break;
-        }
-    }
+                    // Schlüsselwerte sind als Array übergeben.
+                    foreach ($queryPrimaryKeys as $index => $column) {
+                        if (array_key_exists($column, $loadId)) {
+                            $keyValues[] = $loadId[$column];
+                        } elseif (array_key_exists($index, $loadId)) {
+                            $keyValues[] = $loadId[$index];
+                        } else {
+                            $keyValues = null;
+                            break;
+                        }
+                    }
 
-} elseif (count($queryPrimaryKeys) === 1) {
+                } elseif (count($queryPrimaryKeys) === 1) {
 
-    // Einfacher Primary Key: ein einzelner Wert.
-    $keyValues[] = $loadId;
+                    // Einfacher Primary Key: ein einzelner Wert.
+                    $keyValues[] = $loadId;
 
-} else {
+                } else {
 
-    // Zusammengesetzter Primary Key:
-    // Werte anhand der Spaltennamen aus dem Request lesen.
-    foreach ($queryPrimaryKeys as $column) {
-        if (!array_key_exists($column, $requestData)) {
-            $keyValues = null;
-            break;
-        }
+                    // Zusammengesetzter Primary Key:
+                    // Werte anhand der Spaltennamen aus dem Request lesen.
+                    foreach ($queryPrimaryKeys as $column) {
+                        if (! array_key_exists($column, $requestData)) {
+                            $keyValues = null;
+                            break;
+                        }
 
-        $keyValues[] = $requestData[$column];
-    }
-}
+                        $keyValues[] = $requestData[$column];
+                    }
+                }
 
-if (
-    is_array($keyValues)
-    && count($keyValues) !== count($queryPrimaryKeys)
-) {
-    $keyValues = null;
-}
+                if (
+                    is_array($keyValues)
+                    && count($keyValues) !== count($queryPrimaryKeys)
+                ) {
+                    $keyValues = null;
+                }
 
-if (is_array($keyValues)) {
-    foreach ($keyValues as $value) {
-        if (!is_scalar($value) && $value !== null) {
-            $keyValues = null;
-            break;
-        }
-    }
-}
+                if (is_array($keyValues)) {
+                    foreach ($keyValues as $value) {
+                        if (! is_scalar($value) && $value !== null) {
+                            $keyValues = null;
+                            break;
+                        }
+                    }
+                }
 
-if ($keyValues === null) {
-    error_log(
-        'ENTRY EDITOR: Primary-Key-Werte fehlen oder sind ungültig. '
-        . 'Spalten: ' . implode(', ', $queryPrimaryKeys)
-        . ' | Load ID: ' . print_r($loadId, true)
-    );
-}
+                if ($keyValues === null) {
+                    error_log(
+                        'ENTRY EDITOR: Primary-Key-Werte fehlen oder sind ungültig. '
+                        .'Spalten: '.implode(', ', $queryPrimaryKeys)
+                        .' | Load ID: '.print_r($loadId, true)
+                    );
+                }
 
-$conditions = array_map(
-    static fn($column) => "`{$column}` = ?",
-    $queryPrimaryKeys
-);
+                $conditions = array_map(
+                    static fn ($column) => "`{$column}` = ?",
+                    $queryPrimaryKeys
+                );
 
-$sql = sprintf(
-    'SELECT * FROM `%s` WHERE %s LIMIT 1',
-    $queryTable,
-    implode(' AND ', $conditions)
-);
+                $sql = sprintf(
+                    'SELECT * FROM `%s` WHERE %s LIMIT 1',
+                    $queryTable,
+                    implode(' AND ', $conditions)
+                );
 
                 $entityStmt = $this->db->prepare($sql);
 
-                if (!$entityStmt) {
+                if (! $entityStmt) {
 
                     error_log(
                         'ENTRY EDITOR ENTITY QUERY ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
                     if ($keyValues === null) {
 
-    $entityRow = null;
+                        $entityRow = null;
 
-} else {
+                    } else {
 
-    $types = str_repeat('s', count($keyValues));
-    $bindParams = [$types];
+                        $types = str_repeat('s', count($keyValues));
+                        $bindParams = [$types];
 
-    foreach ($keyValues as &$value) {
-        $bindParams[] = &$value;
-    }
-    unset($value);
+                        foreach ($keyValues as &$value) {
+                            $bindParams[] = &$value;
+                        }
+                        unset($value);
 
-    call_user_func_array(
-        [$entityStmt, 'bind_param'],
-        $bindParams
-    );
+                        call_user_func_array(
+                            [$entityStmt, 'bind_param'],
+                            $bindParams
+                        );
 
-    $entityStmt->execute();
+                        $entityStmt->execute();
 
-    $entityRow = $entityStmt
-        ->get_result()
-        ->fetch_assoc();
-}
+                        $entityRow = $entityStmt
+                            ->get_result()
+                            ->fetch_assoc();
+                    }
 
                     error_log(
                         'ENTITY TABLE: '
-                            . $table
-                            . ' | PRIMARY: '
-                            . (is_array($primaryKey) ? implode(', ', $primaryKey) : $primaryKey)
+                        .$table
+                        .' | PRIMARY: '
+                        .(is_array($primaryKey) ? implode(', ', $primaryKey) : $primaryKey)
                     );
 
                     error_log(
                         'ENTRY EDITOR ENTITY ROW: '
-                            . print_r(
-                                $entityRow,
-                                true
-                            )
+                        .print_r(
+                            $entityRow,
+                            true
+                        )
                     );
 
                     $entityStmt->close();
@@ -306,7 +307,7 @@ $sql = sprintf(
 
         $fields = $config['fields'] ?? [];
 
-        if (!is_array($fields)) {
+        if (! is_array($fields)) {
             $fields = [];
         }
 
@@ -342,7 +343,7 @@ $sql = sprintf(
                 continue;
             }
 
-            if (!array_key_exists('value', $field)) {
+            if (! array_key_exists('value', $field)) {
                 $field['value'] = null;
             }
 
@@ -385,12 +386,12 @@ $sql = sprintf(
 
                 error_log(
                     'FIELD VALUE SET: '
-                        . $dbFieldName
-                        . ' => '
-                        . print_r(
-                            $entityRow[$dbFieldName],
-                            true
-                        )
+                    .$dbFieldName
+                    .' => '
+                    .print_r(
+                        $entityRow[$dbFieldName],
+                        true
+                    )
                 );
             }
         }
@@ -424,9 +425,9 @@ $sql = sprintf(
             }
 
             if (
-                !isset(
-                    $field['ui']['options_source']
-                )
+                ! isset(
+                $field['ui']['options_source']
+            )
             ) {
                 continue;
             }
@@ -434,7 +435,7 @@ $sql = sprintf(
             $src =
                 $field['ui']['options_source'];
 
-            if (!is_array($src)) {
+            if (! is_array($src)) {
                 continue;
             }
 
@@ -465,11 +466,11 @@ $sql = sprintf(
                     'SHOW TABLES'
                 );
 
-                if (!$result) {
+                if (! $result) {
 
                     error_log(
                         'ENTRY EDITOR SHOW TABLES ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
@@ -517,7 +518,7 @@ $sql = sprintf(
 
                 error_log(
                     'ENTRY EDITOR TABLE OPTIONS FOUND: '
-                        . count($options)
+                    .count($options)
                 );
 
                 continue;
@@ -539,11 +540,11 @@ $sql = sprintf(
                      ORDER BY name"
                 );
 
-                if (!$result) {
+                if (! $result) {
 
                     error_log(
                         'ENTRY EDITOR PERMISSIONS QUERY ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
@@ -554,10 +555,10 @@ $sql = sprintf(
 
                         $options[] = [
                             'value' =>
-                            $rowOpt['value'],
+                                $rowOpt['value'],
 
                             'label' =>
-                            $rowOpt['label']
+                                $rowOpt['label']
                         ];
                     }
 
@@ -589,11 +590,11 @@ $sql = sprintf(
                      ORDER BY slug"
                 );
 
-                if (!$result) {
+                if (! $result) {
 
                     error_log(
                         'ENTRY EDITOR PAGES QUERY ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
@@ -604,10 +605,10 @@ $sql = sprintf(
 
                         $options[] = [
                             'value' =>
-                            $rowOpt['value'],
+                                $rowOpt['value'],
 
                             'label' =>
-                            $rowOpt['label']
+                                $rowOpt['label']
                         ];
                     }
 
@@ -641,11 +642,11 @@ $sql = sprintf(
                      ORDER BY slug"
                 );
 
-                if (!$result) {
+                if (! $result) {
 
                     error_log(
                         'ENTRY EDITOR SLUG QUERY ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
@@ -656,10 +657,10 @@ $sql = sprintf(
 
                         $options[] = [
                             'value' =>
-                            $rowOpt['value'],
+                                $rowOpt['value'],
 
                             'label' =>
-                            $rowOpt['label']
+                                $rowOpt['label']
                         ];
                     }
 
@@ -691,11 +692,11 @@ $sql = sprintf(
                      ORDER BY id"
                 );
 
-                if (!$result) {
+                if (! $result) {
 
                     error_log(
                         'ENTRY EDITOR SLUG PLACEHOLDER QUERY ERROR: '
-                            . $this->db->error
+                        .$this->db->error
                     );
                 } else {
 
@@ -706,10 +707,10 @@ $sql = sprintf(
 
                         $options[] = [
                             'value' =>
-                            $rowOpt['value'],
+                                $rowOpt['value'],
 
                             'label' =>
-                            $rowOpt['label']
+                                $rowOpt['label']
                         ];
                     }
 
@@ -756,29 +757,29 @@ $sql = sprintf(
                 $src['label_field']
                 ?? 'label';
 
-            if (!$table) {
+            if (! $table) {
                 continue;
             }
 
             $sql =
                 "SELECT "
-                . $valueField
-                . " AS value, "
-                . $labelField
-                . " AS label "
-                . "FROM "
-                . $table;
+                .$valueField
+                ." AS value, "
+                .$labelField
+                ." AS label "
+                ."FROM "
+                .$table;
 
             $result =
                 $this->db->query($sql);
 
             $options = [];
 
-            if (!$result) {
+            if (! $result) {
 
                 error_log(
                     'ENTRY EDITOR OPTIONS QUERY ERROR: '
-                        . $this->db->error
+                    .$this->db->error
                 );
             } else {
 
@@ -789,10 +790,10 @@ $sql = sprintf(
 
                     $options[] = [
                         'value' =>
-                        $rowOpt['value'],
+                            $rowOpt['value'],
 
                         'label' =>
-                        $rowOpt['label']
+                            $rowOpt['label']
                     ];
                 }
 
@@ -819,31 +820,31 @@ $sql = sprintf(
             'plugin_key' => 'forms',
 
             'id' =>
-            $row['id'],
+                $row['id'],
 
             'headline' =>
-            $row['headline'] ?? '',
+                $row['headline'] ?? '',
 
             'text' =>
-            $row['text'] ?? '',
+                $row['text'] ?? '',
 
             'language' =>
-            $row['fk_language_id'] ?? null,
+                $row['fk_language_id'] ?? null,
 
             /*
              * Flat structure
              */
             'fields' =>
-            $fields,
+                $fields,
 
             'form_id' =>
-            $config['form_id'] ?? null,
+                $config['form_id'] ?? null,
 
             'method' =>
-            $config['method'] ?? 'POST',
+                $config['method'] ?? 'POST',
 
             'config' =>
-            $config,
+                $config,
 
             /*
              * Nested structure
@@ -851,16 +852,16 @@ $sql = sprintf(
             'form' => [
 
                 'fields' =>
-                $fields,
+                    $fields,
 
                 'form_id' =>
-                $config['form_id'] ?? null,
+                    $config['form_id'] ?? null,
 
                 'method' =>
-                $config['method'] ?? 'POST',
+                    $config['method'] ?? 'POST',
 
                 'config' =>
-                $config
+                    $config
             ]
         ];
     }

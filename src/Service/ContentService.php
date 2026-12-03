@@ -37,8 +37,8 @@ class ContentService
         while ($row = $res->fetch_assoc()) {
             $contents[] = [
                 'headline' => $row['headline'] ?? '',
-                'text'     => $row['text'] ?? '',
-                'label'    => $row['content_label'] ?? ''
+                'text' => $row['text'] ?? '',
+                'label' => $row['content_label'] ?? ''
             ];
         }
 

@@ -11,7 +11,8 @@ final class SaveHandler
 {
     public function __construct(
         private mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(
         array $postData,
@@ -19,40 +20,40 @@ final class SaveHandler
     ): array {
 
         // 1. Formular-ID aus POST lesen
-        $formId = trim((string)($postData['form_id'] ?? ''));
+        $formId = trim((string) ($postData['form_id'] ?? ''));
 
         if ($formId === '') {
             throw new RuntimeException(
                 'SaveHandler: POST-Formular-ID fehlt.'
             );
         }
-        error_log('SESSION ID: ' . session_id());
+        error_log('SESSION ID: '.session_id());
 
         error_log(
             'ALLE FORM HANDLER IN SESSION: '
-                . print_r($_SESSION['form_handlers'] ?? [], true)
+            .print_r($_SESSION['form_handlers'] ?? [], true)
         );
 
-        error_log('GESUCHTE FORM ID: ' . $formId);
+        error_log('GESUCHTE FORM ID: '.$formId);
         // 2. Fach-Handler aus der Session lesen
         $handlerMeta = $_SESSION['form_handlers'][$formId] ?? null;
 
-        if (!is_array($handlerMeta)) {
+        if (! is_array($handlerMeta)) {
             throw new RuntimeException(
                 'SaveHandler: Kein Fach-Handler in der Session für form_id: '
-                    . $formId
+                .$formId
             );
         }
 
         // 3. Handler-Metadaten prüfen
-        $type = trim((string)($handlerMeta['ordner_type'] ?? ''));
-        $module = trim((string)($handlerMeta['module'] ?? ''));
-        $handler = trim((string)($handlerMeta['handler_class'] ?? ''));
+        $type = trim((string) ($handlerMeta['ordner_type'] ?? ''));
+        $module = trim((string) ($handlerMeta['module'] ?? ''));
+        $handler = trim((string) ($handlerMeta['handler_class'] ?? ''));
 
         if ($type === '' || $module === '' || $handler === '') {
             throw new RuntimeException(
                 'SaveHandler: Ungültige Handler-Metadaten für form_id: '
-                    . $formId
+                .$formId
             );
         }
 
@@ -64,20 +65,20 @@ final class SaveHandler
             $handler
         );
 
-        if (!class_exists($handlerClass)) {
+        if (! class_exists($handlerClass)) {
             throw new RuntimeException(
                 'SaveHandler: Fach-Handler-Klasse nicht gefunden: '
-                    . $handlerClass
+                .$handlerClass
             );
         }
 
         // 5. Fach-Handler instanziieren
         $fachHandler = new $handlerClass($this->db);
 
-        if (!method_exists($fachHandler, 'handle')) {
+        if (! method_exists($fachHandler, 'handle')) {
             throw new RuntimeException(
                 'SaveHandler: Methode handle() fehlt in '
-                    . $handlerClass
+                .$handlerClass
             );
         }
 

@@ -11,22 +11,22 @@ final class AuthHandler
     {
         $frontend = $pageMeta['frontend'] ?? null;
         error_log('LOGIN HANDLER HIT');
-        error_log('LOGIN DATA = ' . json_encode($data));
-        error_log('LOGIN PAGE META = ' . json_encode($pageMeta));
+        error_log('LOGIN DATA = '.json_encode($data));
+        error_log('LOGIN PAGE META = '.json_encode($pageMeta));
 
-        $email    = strtolower(trim((string)($data['email'] ?? '')));
-        $password = (string)($data['password'] ?? '');
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        $password = (string) ($data['password'] ?? '');
 
         // -------------------------------------------------
         // 1) Validierung
         // -------------------------------------------------
         if ($email === '' || $password === '') {
             return [
-                'status'   => 'error',
-                'message'  => 'E-Mail oder Passwort fehlt',
+                'status' => 'error',
+                'message' => 'E-Mail oder Passwort fehlt',
                 'redirect' => null,
-                'errors'   => [
-                    'email'    => $email === '' ? 'E-Mail fehlt' : null,
+                'errors' => [
+                    'email' => $email === '' ? 'E-Mail fehlt' : null,
                     'password' => $password === '' ? 'Passwort fehlt' : null,
                 ],
             ];
@@ -34,7 +34,7 @@ final class AuthHandler
 
         $db_start = microtime(true);
         $db = CMSApp::getDb();
-        error_log('>>> LOGIN GETDB: ' . number_format(microtime(true) - $db_start, 6) . ' sec');
+        error_log('>>> LOGIN GETDB: '.number_format(microtime(true) - $db_start, 6).' sec');
 
         // -------------------------------------------------
         // 2) User laden
@@ -52,44 +52,44 @@ final class AuthHandler
         $user = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        error_log('>>> LOGIN USER QUERY: ' . number_format(microtime(true) - $query_start, 6) . ' sec');
-        error_log('LOGIN USER = ' . print_r($user, true));
+        error_log('>>> LOGIN USER QUERY: '.number_format(microtime(true) - $query_start, 6).' sec');
+        error_log('LOGIN USER = '.print_r($user, true));
 
         if ($user && isset($user['password'])) {
-            error_log('PASSWORD HASH FROM DB = ' . $user['password']);
+            error_log('PASSWORD HASH FROM DB = '.$user['password']);
 
             $verify_start = microtime(true);
 
-            error_log('LOGIN PASSWORD LENGTH = ' . strlen($password));
-            error_log('LOGIN PASSWORD SHA256 = ' . hash('sha256', $password));
+            error_log('LOGIN PASSWORD LENGTH = '.strlen($password));
+            error_log('LOGIN PASSWORD SHA256 = '.hash('sha256', $password));
 
             $verify = password_verify($password, $user['password']);
 
-            error_log('>>> LOGIN PASSWORD VERIFY: ' . number_format(microtime(true) - $verify_start, 6) . ' sec');
-            error_log('PASSWORD VERIFY RESULT = ' . ($verify ? 'YES' : 'NO'));
+            error_log('>>> LOGIN PASSWORD VERIFY: '.number_format(microtime(true) - $verify_start, 6).' sec');
+            error_log('PASSWORD VERIFY RESULT = '.($verify ? 'YES' : 'NO'));
         }
 
         if (
-            !$user
-            || !isset($user['password'])
-            || !$verify
+            ! $user
+            || ! isset($user['password'])
+            || ! $verify
         ) {
             return [
-                'status'   => 'error',
-                'message'  => 'E-Mail oder Passwort ist falsch',
+                'status' => 'error',
+                'message' => 'E-Mail oder Passwort ist falsch',
                 'redirect' => null,
-                'errors'   => [],
+                'errors' => [],
             ];
         }
         // -------------------------------------------------
         // 2.1) Account noch nicht verifiziert
         // -------------------------------------------------
-        if ((int)($user['is_verified'] ?? 0) !== 1) {
+        if ((int) ($user['is_verified'] ?? 0) !== 1) {
             return [
-                'status'   => 'error',
-                'message'  => 'Bitte bestätige zuerst deine E-Mail-Adresse',
+                'status' => 'error',
+                'message' => 'Bitte bestätige zuerst deine E-Mail-Adresse',
                 'redirect' => null,
-                'errors'   => [
+                'errors' => [
                     'form' => 'Account ist noch nicht verifiziert'
                 ],
             ];
@@ -114,9 +114,9 @@ final class AuthHandler
         $missingAcceptances = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
 
-        error_log('>>> LOGIN LEGAL QUERY: ' . number_format(microtime(true) - $legal_start, 6) . ' sec');
+        error_log('>>> LOGIN LEGAL QUERY: '.number_format(microtime(true) - $legal_start, 6).' sec');
 
-        if (!empty($missingAcceptances)) {
+        if (! empty($missingAcceptances)) {
             if ($frontend) {
                 $frontend->addPageScript('/assets/js/injectLegalCheckbox.js');
                 $frontend->setJsVar('requireLegalAcceptance', true);
@@ -124,10 +124,10 @@ final class AuthHandler
             // Checkbox wurde noch nicht bestätigt
             if (empty($data['agree'])) {
                 return [
-                    'status'   => 'error',
-                    'message'  => 'Bitte akzeptiere die aktualisierten AGB und Datenschutzbestimmungen',
+                    'status' => 'error',
+                    'message' => 'Bitte akzeptiere die aktualisierten AGB und Datenschutzbestimmungen',
                     'redirect' => null,
-                    'errors'   => [
+                    'errors' => [
                         'agree' => 'Zustimmung erforderlich'
                     ],
                 ];
@@ -142,7 +142,7 @@ final class AuthHandler
 
             foreach ($missingAcceptances as $doc) {
                 $uuid = bin2hex(random_bytes(16));
-                $ip   = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+                $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 
                 $stmt->bind_param(
                     'ssss',
@@ -164,41 +164,41 @@ final class AuthHandler
 
         $auth = new AuthService();
         $auth->login(
-            (string)$user['id'],
-            (string)$user['role_id']
+            (string) $user['id'],
+            (string) $user['role_id']
         );
 
-        error_log('>>> LOGIN AUTHSERVICE: ' . number_format(microtime(true) - $auth_start, 6) . ' sec');
+        error_log('>>> LOGIN AUTHSERVICE: '.number_format(microtime(true) - $auth_start, 6).' sec');
 
-        error_log('LOGIN SUCCESS USER_ID=' . $user['id']);
-        error_log('SESSION AFTER LOGIN = ' . json_encode($_SESSION));
-        error_log('ROLE_ID BEFORE RESOLVE = ' . ($_SESSION['role_id'] ?? 'NULL'));
-       
+        error_log('LOGIN SUCCESS USER_ID='.$user['id']);
+        error_log('SESSION AFTER LOGIN = '.json_encode($_SESSION));
+        error_log('ROLE_ID BEFORE RESOLVE = '.($_SESSION['role_id'] ?? 'NULL'));
+
 
         // -------------------------------------------------
         // 4) Redirect-Ziel bestimmen (zentral & DB-basiert)
         // -------------------------------------------------
 
         // 1) Wurde der User vor dem Login abgefangen?
-        if (!empty($_SESSION['login_redirect'])) {
-            $redirect = (string)$_SESSION['login_redirect'];
+        if (! empty($_SESSION['login_redirect'])) {
+            $redirect = (string) $_SESSION['login_redirect'];
             unset($_SESSION['login_redirect']);
         } else {
             // 2) Fallback: Startseite über AccessResolver (Rolle + Sprache)
-            error_log('ROLE_ID IN SESSION = ' . ($_SESSION['role_id'] ?? 'NULL'));
-            error_log('LANGUAGE IN SESSION = ' . ($_SESSION['language'] ?? 'de'));
+            error_log('ROLE_ID IN SESSION = '.($_SESSION['role_id'] ?? 'NULL'));
+            error_log('LANGUAGE IN SESSION = '.($_SESSION['language'] ?? 'de'));
 
             $roleService = CMSApp::getRoleService();
-            $currentRoleId = (string)($_SESSION['role_id'] ?? '');
+            $currentRoleId = (string) ($_SESSION['role_id'] ?? '');
 
-            error_log('CURRENT ROLE FOR RESOLVER = ' . ($currentRoleId ?: 'EMPTY'));
+            error_log('CURRENT ROLE FOR RESOLVER = '.($currentRoleId ?: 'EMPTY'));
 
             $role_start = microtime(true);
 
             $defaultPageId = $roleService->getDefaultPageId($currentRoleId);
 
-            error_log('>>> LOGIN ROLE SERVICE: ' . number_format(microtime(true) - $role_start, 6) . ' sec');
-            error_log('DEFAULT PAGE ID = ' . ($defaultPageId ?? 'NULL'));
+            error_log('>>> LOGIN ROLE SERVICE: '.number_format(microtime(true) - $role_start, 6).' sec');
+            error_log('DEFAULT PAGE ID = '.($defaultPageId ?? 'NULL'));
 
             $accessResolver = CMSApp::getAccessResolver();
 
@@ -206,20 +206,20 @@ final class AuthHandler
 
             $redirect = $accessResolver->resolveStartPage(
                 $currentRoleId,
-                (string)($_SESSION['language'] ?? 'de')
+                (string) ($_SESSION['language'] ?? 'de')
             );
 
-            error_log('>>> LOGIN ACCESS RESOLVER: ' . number_format(microtime(true) - $resolver_start, 6) . ' sec');
-            error_log('RESOLVE STARTPAGE RESULT = ' . ($redirect ?: 'NULL'));
+            error_log('>>> LOGIN ACCESS RESOLVER: '.number_format(microtime(true) - $resolver_start, 6).' sec');
+            error_log('RESOLVE STARTPAGE RESULT = '.($redirect ?: 'NULL'));
         }
 
-        error_log('LOGIN REDIRECT TO = ' . ($redirect ?: 'null'));
+        error_log('LOGIN REDIRECT TO = '.($redirect ?: 'null'));
 
         return [
-            'status'   => 'ok',
-            'message'  => 'Login erfolgreich',
+            'status' => 'ok',
+            'message' => 'Login erfolgreich',
             'redirect' => $redirect,
-            'errors'   => [],
+            'errors' => [],
         ];
     }
 }

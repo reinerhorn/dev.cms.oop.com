@@ -20,7 +20,7 @@ class ToggleFlagRepository
         $stmt->execute();
         $result = $stmt->get_result();
 
-        return ($row = $result->fetch_assoc()) ? (bool)$row['is_enabled'] : false;
+        return ($row = $result->fetch_assoc()) ? (bool) $row['is_enabled'] : false;
     }
 
     public function setStatus(?int $userId, string $key, bool $enabled): void

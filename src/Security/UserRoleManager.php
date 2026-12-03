@@ -27,8 +27,8 @@ class UserRoleManager
     private function loadUserRole(): void
     {
         $stmt = $this->db->prepare("SELECT role_id FROM login_users WHERE id = ? LIMIT 1");
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler (UserRole): ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler (UserRole): '.$this->db->error);
         }
         $stmt->bind_param('s', $this->userId);
         $stmt->execute();
@@ -44,7 +44,7 @@ class UserRoleManager
      */
     private function loadPermissions(): void
     {
-        if (!$this->roleId) {
+        if (! $this->roleId) {
             $this->permissions = [];
             return;
         }
@@ -56,8 +56,8 @@ class UserRoleManager
             WHERE rp.role_id = ?
         ";
         $stmt = $this->db->prepare($sql);
-        if (!$stmt) {
-            throw new RuntimeException('DB-Fehler (Permissions): ' . $this->db->error);
+        if (! $stmt) {
+            throw new RuntimeException('DB-Fehler (Permissions): '.$this->db->error);
         }
         $stmt->bind_param('s', $this->roleId);
         $stmt->execute();
@@ -99,12 +99,12 @@ class UserRoleManager
      */
     public function getRoleName(): ?string
     {
-        if (!$this->roleId) {
+        if (! $this->roleId) {
             return null;
         }
 
         $stmt = $this->db->prepare("SELECT name FROM roles WHERE role_id = ? LIMIT 1");
-        if (!$stmt) {
+        if (! $stmt) {
             return null;
         }
         $stmt->bind_param('s', $this->roleId);
@@ -128,7 +128,7 @@ class UserRoleManager
             return null;
         }
 
-        if (!isset($_SESSION['user_id'])) {
+        if (! isset($_SESSION['user_id'])) {
             return null;
         }
 

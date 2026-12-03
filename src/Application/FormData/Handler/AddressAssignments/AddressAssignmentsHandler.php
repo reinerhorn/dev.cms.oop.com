@@ -11,8 +11,8 @@ final class AddressAssignmentsHandler implements CrudHandlerInterface
     /**
      * Automatisch erkannte Fremdschlüssel-Beziehungen.
      */
-    private array $relationMetadata = array (
-);
+    private array $relationMetadata = array(
+    );
 
     public function getRelationMetadata(): array
     {
@@ -21,13 +21,14 @@ final class AddressAssignmentsHandler implements CrudHandlerInterface
 
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['address_assignments__id']
             ?? $postData['address_assignments_load_id']
@@ -35,7 +36,7 @@ final class AddressAssignmentsHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'address_id' => $postData['address_assignments__address_id'] ?? '',
+            'address_id' => $postData['address_assignments__address_id'] ?? '',
             'owner_type' => $postData['address_assignments__owner_type'] ?? '',
             'owner_id' => $postData['address_assignments__owner_id'] ?? '',
             'type' => $postData['address_assignments__type'] ?? '',
@@ -50,14 +51,14 @@ final class AddressAssignmentsHandler implements CrudHandlerInterface
             ];
         }
 
-if ($id !== '') {
-    $this->update($id, $data);
+        if ($id !== '') {
+            $this->update($id, $data);
 
-    return [
-        'success' => true,
-        'message' => 'AddressAssignments aktualisiert'
-    ];
-}
+            return [
+                'success' => true,
+                'message' => 'AddressAssignments aktualisiert'
+            ];
+        }
 
         $newId = $this->save($data);
 
@@ -70,30 +71,30 @@ if ($id !== '') {
 
     public function load(string $id): array
     {
-$stmt = $this->db->prepare(
-    "SELECT * FROM address_assignments WHERE id = ?"
-);
+        $stmt = $this->db->prepare(
+            "SELECT * FROM address_assignments WHERE id = ?"
+        );
 
-if (!$stmt) {
-    throw new \RuntimeException($this->db->error);
-}
+        if (! $stmt) {
+            throw new \RuntimeException($this->db->error);
+        }
 
-$stmt->bind_param("s", $id);
-$stmt->execute();
+        $stmt->bind_param("s", $id);
+        $stmt->execute();
 
-return $stmt->get_result()->fetch_assoc() ?? [];
+        return $stmt->get_result()->fetch_assoc() ?? [];
     }
 
     public function save(array $data): string
     {
-$id = $this->uuid();
+        $id = $this->uuid();
 
-$address_id = $data['address_id'] ?? '';
-$owner_type = $data['owner_type'] ?? '';
-$owner_id = $data['owner_id'] ?? '';
-$type = $data['type'] ?? '';
+        $address_id = $data['address_id'] ?? '';
+        $owner_type = $data['owner_type'] ?? '';
+        $owner_id = $data['owner_id'] ?? '';
+        $type = $data['type'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO address_assignments (
         id,
         address_id,
@@ -104,38 +105,38 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssss",
-    $id,
-    $address_id,
-    $owner_type,
-    $owner_id,
-    $type
-);
+        $stmt->bind_param(
+            "sssss",
+            $id,
+            $address_id,
+            $owner_type,
+            $owner_id,
+            $type
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$address_id = $data['address_id'] ?? '';
-$owner_type = $data['owner_type'] ?? '';
-$owner_id = $data['owner_id'] ?? '';
-$type = $data['type'] ?? '';
+        $address_id = $data['address_id'] ?? '';
+        $owner_type = $data['owner_type'] ?? '';
+        $owner_id = $data['owner_id'] ?? '';
+        $type = $data['type'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE address_assignments
     SET
         address_id = ?,
@@ -145,57 +146,57 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sssss",
-    $address_id,
-    $owner_type,
-    $owner_id,
-    $type,
-    $id
-);
+        $stmt->bind_param(
+            "sssss",
+            $address_id,
+            $owner_type,
+            $owner_id,
+            $type,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id, array $data = []): bool
     {
 
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     DELETE FROM address_assignments
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "s",
-    $id
-);
+        $stmt->bind_param(
+            "s",
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     private function uuid(): string

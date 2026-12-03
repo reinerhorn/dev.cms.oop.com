@@ -26,10 +26,10 @@ class PageController
         mysqli $db
     ) {
         $this->twig = $twig;
-        $this->db   = $db;
+        $this->db = $db;
 
         $this->pageRepository = CMSApp::getPageRepository();
-        $this->roleService    = CMSApp::getRoleService();
+        $this->roleService = CMSApp::getRoleService();
         $this->accessResolver = CMSApp::getAccessResolver();
     }
 
@@ -64,14 +64,14 @@ class PageController
                 $language
             );
 
-            header('Location: ' . $redirect);
+            header('Location: '.$redirect);
             exit;
         }
 
         $pageId = $row['page_uuid'];
 
         // 2) Delegation – ALLE Guards passieren dort
-        error_log('PAGE CONTROLLER: ' . $pageId);
+        error_log('PAGE CONTROLLER: '.$pageId);
         echo CMSAppFrontend::render(
             $this->twig,
             $resolved

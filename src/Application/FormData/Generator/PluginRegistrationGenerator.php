@@ -62,18 +62,18 @@ final class PluginRegistrationGenerator
         if ($saveKey === '') {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Kein save_key angegeben.'
+                .'Kein save_key angegeben.'
             );
         }
 
-        if (!preg_match(
+        if (! preg_match(
             '/^[a-zA-Z0-9_]+$/',
             $saveKey
         )) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Ungültiger save_key "' .
-                $saveKey .
+                .'Ungültiger save_key "'.
+                $saveKey.
                 '".'
             );
         }
@@ -84,8 +84,8 @@ final class PluginRegistrationGenerator
         ) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Ungültiger form_type "' .
-                $formType .
+                .'Ungültiger form_type "'.
+                $formType.
                 '".'
             );
         }
@@ -96,8 +96,8 @@ final class PluginRegistrationGenerator
         ) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Ungültiger form_handler "' .
-                $formHandler .
+                .'Ungültiger form_handler "'.
+                $formHandler.
                 '".'
             );
         }
@@ -172,7 +172,7 @@ final class PluginRegistrationGenerator
             'is_active' => 1,
             'table_name' => $tableName,
             'path_twig' => 'blocks',
-             
+
         ];
 
         /*
@@ -210,14 +210,14 @@ final class PluginRegistrationGenerator
                 );
 
             if (
-                !isset(
-                    $crudResult['class']
-                )
+                ! isset(
+                $crudResult['class']
+            )
             ) {
                 throw new RuntimeException(
                     'PluginRegistrationGenerator: '
-                    . 'CrudHandlerGenerator hat keinen '
-                    . 'Handler-Klassennamen zurückgegeben.'
+                    .'CrudHandlerGenerator hat keinen '
+                    .'Handler-Klassennamen zurückgegeben.'
                 );
             }
 
@@ -232,7 +232,7 @@ final class PluginRegistrationGenerator
                     'Admin',
 
                 'handler_class' =>
-                    (string)
+                    (string) 
                     $crudResult['class'],
 
                 'is_active' =>
@@ -247,7 +247,7 @@ final class PluginRegistrationGenerator
 
             error_log(
                 'PLUGIN POST ENTRY RESULT: '
-                . print_r(
+                .print_r(
                     $postPlugin,
                     true
                 )
@@ -256,7 +256,7 @@ final class PluginRegistrationGenerator
 
         error_log(
             'PLUGIN GENERATOR RESULT: '
-            . print_r(
+            .print_r(
                 $plugin,
                 true
             )
@@ -313,14 +313,14 @@ final class PluginRegistrationGenerator
         ];
 
         foreach ($required as $field) {
-            if (!array_key_exists(
+            if (! array_key_exists(
                 $field,
                 $plugin
             )) {
                 throw new RuntimeException(
                     'PluginRegistrationGenerator: '
-                    . 'Feld "' .
-                    $field .
+                    .'Feld "'.
+                    $field.
                     '" fehlt.'
                 );
             }
@@ -352,8 +352,8 @@ final class PluginRegistrationGenerator
 
         $isActive =
             ((int) $plugin['is_active']) === 1
-                ? 1
-                : 0;
+            ? 1
+            : 0;
 
 
         /*
@@ -377,9 +377,9 @@ final class PluginRegistrationGenerator
 
             error_log(
                 'PLUGIN REGISTER: '
-                . 'Plugin-UUID bereits vorhanden. '
-                . 'INSERT wird übersprungen: '
-                . $pluginUuid
+                .'Plugin-UUID bereits vorhanden. '
+                .'INSERT wird übersprungen: '
+                .$pluginUuid
             );
 
             return $existingByUuid;
@@ -419,7 +419,7 @@ final class PluginRegistrationGenerator
 
             error_log(
                 'PLUGIN REGISTER: '
-                . 'Plugin bereits vorhanden.'
+                .'Plugin bereits vorhanden.'
             );
 
             return $existing;
@@ -477,11 +477,11 @@ final class PluginRegistrationGenerator
                 $sql
             );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Prepare INSERT fehlgeschlagen: '
-                . $this->db->error
+                .'Prepare INSERT fehlgeschlagen: '
+                .$this->db->error
             );
         }
 
@@ -495,7 +495,7 @@ final class PluginRegistrationGenerator
          * s = plugin_key
          * i = is_active
          * s = table_name
- 
+
          */
 
         $stmt->bind_param(
@@ -506,10 +506,10 @@ final class PluginRegistrationGenerator
             $handlerClass,
             $pluginKey,
             $isActive,
-            $tableName,         
+            $tableName,
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -517,8 +517,8 @@ final class PluginRegistrationGenerator
 
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'INSERT fehlgeschlagen: '
-                . $error
+                .'INSERT fehlgeschlagen: '
+                .$error
             );
         }
 
@@ -544,14 +544,14 @@ final class PluginRegistrationGenerator
         if ($registeredPlugin === null) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Plugin wurde erfolgreich eingefügt, '
-                . 'konnte danach aber nicht geladen werden.'
+                .'Plugin wurde erfolgreich eingefügt, '
+                .'konnte danach aber nicht geladen werden.'
             );
         }
 
         error_log(
             'PLUGIN REGISTER COMPLETE: '
-            . print_r(
+            .print_r(
                 $registeredPlugin,
                 true
             )
@@ -585,11 +585,11 @@ final class PluginRegistrationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Prepare UUID-SELECT fehlgeschlagen: '
-                . $this->db->error
+                .'Prepare UUID-SELECT fehlgeschlagen: '
+                .$this->db->error
             );
         }
 
@@ -598,25 +598,25 @@ final class PluginRegistrationGenerator
             $pluginUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'UUID-SELECT fehlgeschlagen: '
-                . $error
+                .'UUID-SELECT fehlgeschlagen: '
+                .$error
             );
         }
 
         $result = $stmt->get_result();
 
-        if (!$result) {
+        if (! $result) {
             $stmt->close();
 
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'UUID-Ergebnis konnte nicht gelesen werden.'
+                .'UUID-Ergebnis konnte nicht gelesen werden.'
             );
         }
 
@@ -670,11 +670,11 @@ final class PluginRegistrationGenerator
                 $sql
             );
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Prepare SELECT fehlgeschlagen: '
-                . $this->db->error
+                .'Prepare SELECT fehlgeschlagen: '
+                .$this->db->error
             );
         }
 
@@ -685,7 +685,7 @@ final class PluginRegistrationGenerator
             $handlerClass
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error =
                 $stmt->error;
 
@@ -693,20 +693,20 @@ final class PluginRegistrationGenerator
 
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'SELECT fehlgeschlagen: '
-                . $error
+                .'SELECT fehlgeschlagen: '
+                .$error
             );
         }
 
         $result =
             $stmt->get_result();
 
-        if (!$result) {
+        if (! $result) {
             $stmt->close();
 
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'SELECT-Ergebnis konnte nicht gelesen werden.'
+                .'SELECT-Ergebnis konnte nicht gelesen werden.'
             );
         }
 
@@ -786,8 +786,8 @@ final class PluginRegistrationGenerator
     ): string {
         $source =
             $table !== ''
-                ? $table
-                : $saveKey;
+            ? $table
+            : $saveKey;
 
         /*
          * Tabellenprefix p_ entfernen.
@@ -818,7 +818,7 @@ final class PluginRegistrationGenerator
         ) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Modulname konnte nicht ermittelt werden.'
+                .'Modulname konnte nicht ermittelt werden.'
             );
         }
 
@@ -836,7 +836,7 @@ final class PluginRegistrationGenerator
         if ($module === '') {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Modulname konnte nicht ermittelt werden.'
+                .'Modulname konnte nicht ermittelt werden.'
             );
         }
 
@@ -844,14 +844,14 @@ final class PluginRegistrationGenerator
          * Nur gültiger PHP-Klassenname.
          */
 
-        if (!preg_match(
+        if (! preg_match(
             '/^[A-Z][A-Za-z0-9]*$/',
             $module
         )) {
             throw new RuntimeException(
                 'PluginRegistrationGenerator: '
-                . 'Ungültiger Modulname "' .
-                $module .
+                .'Ungültiger Modulname "'.
+                $module.
                 '".'
             );
         }

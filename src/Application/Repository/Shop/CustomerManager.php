@@ -22,8 +22,8 @@ class CustomerManager
 
         $stmt->bind_param("sssssss", $id, $userId, $type, $street, $city, $postalCode, $country);
 
-        if (!$stmt->execute()) {
-            throw new Exception("Error adding address: " . $stmt->error);
+        if (! $stmt->execute()) {
+            throw new Exception("Error adding address: ".$stmt->error);
         }
 
         $stmt->close();
@@ -38,8 +38,8 @@ class CustomerManager
             WHERE user_id = ? 
             ORDER BY FIELD(type, 'billing', 'shipping'), created_at ASC
         ");
-        if (!$stmt) {
-            throw new Exception("Failed to prepare statement: " . $this->mysqli->error);
+        if (! $stmt) {
+            throw new Exception("Failed to prepare statement: ".$this->mysqli->error);
         }
         $stmt->bind_param("s", $userId);
         $stmt->execute();
@@ -65,12 +65,12 @@ class CustomerManager
         try {
             // Delete existing addresses for the user and type
             $deleteStmt = $this->mysqli->prepare("DELETE FROM customer_addresses WHERE user_id = ? AND type = ?");
-            if (!$deleteStmt) {
+            if (! $deleteStmt) {
                 $this->mysqli->rollback();
                 return false;
             }
             $deleteStmt->bind_param("ss", $userId, $type);
-            if (!$deleteStmt->execute()) {
+            if (! $deleteStmt->execute()) {
                 $deleteStmt->close();
                 $this->mysqli->rollback();
                 return false;
@@ -83,7 +83,7 @@ class CustomerManager
                 INSERT INTO customer_addresses (id, user_id, type, street, city, postal_code, country)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             ");
-            if (!$insertStmt) {
+            if (! $insertStmt) {
                 $this->mysqli->rollback();
                 return false;
             }
@@ -97,7 +97,7 @@ class CustomerManager
                 $addressData['postal_code'],
                 $addressData['country']
             );
-            if (!$insertStmt->execute()) {
+            if (! $insertStmt->execute()) {
                 $insertStmt->close();
                 $this->mysqli->rollback();
                 return false;

@@ -22,7 +22,7 @@ class NavigationOrderService
         $sql = "
             SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_order
             FROM navigation
-            WHERE parent_id " . ($parentId === null ? "IS NULL" : "= ?");
+            WHERE parent_id ".($parentId === null ? "IS NULL" : "= ?");
 
         $stmt = $this->db->prepare($sql);
 
@@ -33,7 +33,7 @@ class NavigationOrderService
         $stmt->execute();
         $result = $stmt->get_result()->fetch_assoc();
 
-        return (int)$result['next_order'];
+        return (int) $result['next_order'];
     }
 
     /**
@@ -45,7 +45,7 @@ class NavigationOrderService
         $sql = "
             SELECT nav_uuid
             FROM navigation
-            WHERE parent_id " . ($parentId === null ? "IS NULL" : "= ?") . "
+            WHERE parent_id ".($parentId === null ? "IS NULL" : "= ?")."
             ORDER BY sort_order ASC, nav_uuid ASC
         ";
 
@@ -91,8 +91,8 @@ class NavigationOrderService
             $stmt->execute();
             $row = $stmt->get_result()->fetch_assoc();
 
-            if (!$row) {
-                throw new \RuntimeException('Navigation item not found: ' . $navUuid);
+            if (! $row) {
+                throw new \RuntimeException('Navigation item not found: '.$navUuid);
             }
 
             $oldParentId = $row['parent_id'];
@@ -136,12 +136,12 @@ class NavigationOrderService
         $current = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$current) {
+        if (! $current) {
             return;
         }
 
-        $parentId  = $current['parent_id'];
-        $sortOrder = (int)$current['sort_order'];
+        $parentId = $current['parent_id'];
+        $sortOrder = (int) $current['sort_order'];
 
         if ($sortOrder === 0) {
             return; // bereits ganz oben
@@ -161,7 +161,7 @@ class NavigationOrderService
         $prev = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$prev) {
+        if (! $prev) {
             return;
         }
 
@@ -213,12 +213,12 @@ class NavigationOrderService
         $current = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$current) {
+        if (! $current) {
             return;
         }
 
-        $parentId  = $current['parent_id'];
-        $sortOrder = (int)$current['sort_order'];
+        $parentId = $current['parent_id'];
+        $sortOrder = (int) $current['sort_order'];
 
         // Maximum sort_order für den gleichen parent_id ermitteln
         $stmt = $this->db->prepare("
@@ -231,7 +231,7 @@ class NavigationOrderService
         $maxResult = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        $maxOrder = $maxResult ? (int)$maxResult['max_order'] : $sortOrder;
+        $maxOrder = $maxResult ? (int) $maxResult['max_order'] : $sortOrder;
 
         if ($sortOrder >= $maxOrder) {
             return; // bereits ganz unten
@@ -251,7 +251,7 @@ class NavigationOrderService
         $next = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$next) {
+        if (! $next) {
             return;
         }
 
@@ -308,8 +308,8 @@ class NavigationOrderService
             $current = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            if (!$current) {
-                throw new \RuntimeException('Navigation item not found: ' . $navUuid);
+            if (! $current) {
+                throw new \RuntimeException('Navigation item not found: '.$navUuid);
             }
 
             $oldParentId = $current['parent_id'];
@@ -323,7 +323,7 @@ class NavigationOrderService
                 $exists = $stmt->get_result()->fetch_assoc();
                 $stmt->close();
 
-                if (!$exists) {
+                if (! $exists) {
                     throw new \RuntimeException('Ziel-Elternelement nicht gefunden.');
                 }
 
@@ -343,7 +343,7 @@ class NavigationOrderService
                     $ancestor = $stmt->get_result()->fetch_assoc();
                     $stmt->close();
 
-                    if (!$ancestor) {
+                    if (! $ancestor) {
                         break;
                     }
                     $ancestorId = $ancestor['parent_id'];
@@ -373,7 +373,7 @@ class NavigationOrderService
 
             $oldItems = $loadSiblings($oldParentId);
 
-            if (!in_array($navUuid, $oldItems, true)) {
+            if (! in_array($navUuid, $oldItems, true)) {
                 throw new \RuntimeException('Menüpunkt in der bisherigen Ebene nicht gefunden.');
             }
 
@@ -383,12 +383,12 @@ class NavigationOrderService
 
             $oldItems = array_values(array_filter(
                 $oldItems,
-                static fn(string $id): bool => $id !== $navUuid
+                static fn (string $id): bool => $id !== $navUuid
             ));
 
             $targetItems = array_values(array_filter(
                 $targetItems,
-                static fn(string $id): bool => $id !== $navUuid
+                static fn (string $id): bool => $id !== $navUuid
             ));
 
             $newPosition = max(0, min($newPosition, count($targetItems)));

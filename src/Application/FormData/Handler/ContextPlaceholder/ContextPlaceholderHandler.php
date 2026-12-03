@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
- 
+
 
 namespace CMS\Application\FormData\Handler\ContextPlaceholder;
 
@@ -11,13 +11,14 @@ final class ContextPlaceholderHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['context_placeholder__id']
             ?? $postData['context_placeholder_load_id']
@@ -25,8 +26,8 @@ final class ContextPlaceholderHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'description' => $postData['context_placeholder__description'] ?? '' ,
-            'type' => $postData['context_placeholder__type'] ?? '' ,
+            'description' => $postData['context_placeholder__description'] ?? '',
+            'type' => $postData['context_placeholder__type'] ?? '',
         ];
 
         if (str_contains($action, 'delete')) {
@@ -72,10 +73,10 @@ final class ContextPlaceholderHandler implements CrudHandlerInterface
     {
         $id = $this->uuid();
 
-$description = $data['description'] ?? '';
-$type = $data['type'] ?? '';
+        $description = $data['description'] ?? '';
+        $type = $data['type'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO context_placeholder (
         id,
         description,
@@ -84,34 +85,34 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sss",
-    $id,
-    $description,
-    $type
-);
+        $stmt->bind_param(
+            "sss",
+            $id,
+            $description,
+            $type
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$description = $data['description'] ?? '';
-$type = $data['type'] ?? '';
+        $description = $data['description'] ?? '';
+        $type = $data['type'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE context_placeholder
     SET
         description = ?,
@@ -119,26 +120,26 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "sss",
-    $description,
-    $type,
-    $id
-);
+        $stmt->bind_param(
+            "sss",
+            $description,
+            $type,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id): bool

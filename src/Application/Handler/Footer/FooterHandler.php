@@ -8,32 +8,33 @@ final class FooterHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
         // ID aus datengetriebenem Formular ermitteln
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['footer__id']
             ?? $postData['footer_load_id']
             ?? ''
         ));
 
-        error_log('FOOTER ACTION: ' . $action);
-        error_log('FOOTER ID: ' . $id);
+        error_log('FOOTER ACTION: '.$action);
+        error_log('FOOTER ID: '.$id);
 
         $data = [
-            'headline'   => $postData['footer__headline'] ?? $postData['headline'] ?? '',
-            'link'       => $postData['footer__link'] ?? $postData['link'] ?? '',
-            'label'      => $postData['footer__label'] ?? $postData['label'] ?? '',
-            'css'        => $postData['footer__css'] ?? $postData['css'] ?? '',
+            'headline' => $postData['footer__headline'] ?? $postData['headline'] ?? '',
+            'link' => $postData['footer__link'] ?? $postData['link'] ?? '',
+            'label' => $postData['footer__label'] ?? $postData['label'] ?? '',
+            'css' => $postData['footer__css'] ?? $postData['css'] ?? '',
             'context_id' => $postData['footer__context_id'] ?? $postData['context_id'] ?? '',
             'translation_key' => $postData['footer__translation_key'] ?? $postData['translation_key'] ?? '',
         ];
-        error_log('FOOTER POST DATA: ' . print_r($data, true));
+        error_log('FOOTER POST DATA: '.print_r($data, true));
 
         if (str_contains($action, 'delete')) {
             if ($id === '') {

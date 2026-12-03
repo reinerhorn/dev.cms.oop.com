@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CMS\Application\Repository\Shop; 
+namespace CMS\Application\Repository\Shop;
 
 use mysqli;
 use InvalidArgumentException;
@@ -68,9 +68,9 @@ final class ProductManager
             $allowedColumns = ['name', 'description'];
 
             foreach (($searchDefinition['columns'] ?? []) as $column) {
-                if (!in_array($column, $allowedColumns, true)) {
+                if (! in_array($column, $allowedColumns, true)) {
                     throw new InvalidArgumentException(
-                        'Ungültige Suchspalte: ' . $column
+                        'Ungültige Suchspalte: '.$column
                     );
                 }
 
@@ -116,7 +116,7 @@ final class ProductManager
                 stock,
                 category_id
             FROM products
-            WHERE (' . implode(' OR ', $conditions) . ')
+            WHERE ('.implode(' OR ', $conditions).')
         ';
 
         if ($categoryId !== '') {
@@ -127,7 +127,7 @@ final class ProductManager
 
         $stmt = $this->db->prepare($sql);
 
-        $likeTerm = '%' . $searchTerm . '%';
+        $likeTerm = '%'.$searchTerm.'%';
         $parameters = array_fill(
             0,
             count($searchColumns),

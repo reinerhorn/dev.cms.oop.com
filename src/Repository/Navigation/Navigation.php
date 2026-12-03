@@ -23,11 +23,11 @@ class Navigation
         RoleService $roleService,
         string $roleId
     ) {
-        $this->db       = $db;
+        $this->db = $db;
         $this->language = $language ?: 'de';
-        $this->context  = $context;
+        $this->context = $context;
         $this->roleService = $roleService;
-        $this->roleId      = $roleId;
+        $this->roleId = $roleId;
     }
 
 
@@ -74,9 +74,9 @@ class Navigation
         ");
 
         error_log(
-            'NAVIGATION DEBUG: language=' . $this->language .
-                ', context=' . $this->context .
-                ', roleId=' . $this->roleId
+            'NAVIGATION DEBUG: language='.$this->language.
+            ', context='.$this->context.
+            ', roleId='.$this->roleId
         );
 
         $stmt->bind_param('ss', $this->language, $this->context);
@@ -85,7 +85,7 @@ class Navigation
 
         while ($row = $result->fetch_assoc()) {
 
-            if (!ButtonService::isVisible(
+            if (! ButtonService::isVisible(
                 $row['required_permission_id'] ?? null,
                 $row['auth_visibility'] ?? 'public',
                 $this->roleService,
@@ -150,7 +150,7 @@ class Navigation
         $result = $stmt->get_result();
 
         while ($row = $result->fetch_assoc()) {
-            if (!ButtonService::isVisible(
+            if (! ButtonService::isVisible(
                 $row['required_permission_id'] ?? null,
                 $row['auth_visibility'] ?? 'public',
                 $this->roleService,
@@ -181,7 +181,7 @@ class Navigation
         $slug = $row['seo_slug'] ?? '';
 
         $button = null;
-        if (!empty($row['translation_key'])) {
+        if (! empty($row['translation_key'])) {
             $button = ButtonService::getByTranslationKey(
                 $this->db,
                 $row['translation_key']
@@ -197,10 +197,10 @@ class Navigation
 
             // URL mit Sprachprefix
             'url' => $slug !== ''
-                ? '/' . $this->language . '/' . $slug
+                ? '/'.$this->language.'/'.$slug
                 : null,
 
-            'align'    => $row['nav_align'] ?? 'left',
+            'align' => $row['nav_align'] ?? 'left',
             'position' => $row['position'] ?? 'main',
 
             // Active-State (optional, später erweiterbar)

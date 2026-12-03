@@ -20,30 +20,30 @@ final class FormActionDispatcher
         $this->db = $db;
         $this->accessResolver = $accessResolver;
     }
- 
+
     /**
      * Verarbeitet ausschließlich POST-Anfragen.
      */
     public function dispatch(
-  
+
         array $postData,
         array $resolved,
-       
-      
+
+
     ): array {
-   error_log('FORM RESOLVED: ' . print_r($resolved, true));   
+        error_log('FORM RESOLVED: '.print_r($resolved, true));
         try {
 
             // -------------------------------------------------
             // 1. POST-Daten lesen
             // -------------------------------------------------
 
-error_log('SAVE POST form_id: ' . var_export($postData['form_id'] ?? null, true));
-error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, true));
- 
+            error_log('SAVE POST form_id: '.var_export($postData['form_id'] ?? null, true));
+            error_log('SAVE CONFIG form_id: '.var_export($formConfig['form_id'] ?? null, true));
 
-            $formId = trim((string)($postData['form_id'] ?? ''));
-            $action = trim((string)($postData['action'] ?? ''));
+
+            $formId = trim((string) ($postData['form_id'] ?? ''));
+            $action = trim((string) ($postData['action'] ?? ''));
 
             if ($formId === '') {
                 throw new RuntimeException(
@@ -65,9 +65,9 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             if (
                 empty($postData['_csrf'])
                 || empty($_SESSION['_csrf'])
-                || !hash_equals(
-                    (string)$_SESSION['_csrf'],
-                    (string)$postData['_csrf']
+                || ! hash_equals(
+                    (string) $_SESSION['_csrf'],
+                    (string) $postData['_csrf']
                 )
             ) {
                 throw new RuntimeException(
@@ -108,19 +108,19 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
 
             $stmt = $this->db->prepare($sql);
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
                     'Plugin-Abfrage fehlgeschlagen: '
-                    . $this->db->error
+                    .$this->db->error
                 );
             }
 
             $stmt->bind_param('s', $pluginKey);
 
-            if (!$stmt->execute()) {
+            if (! $stmt->execute()) {
                 throw new RuntimeException(
                     'Plugin-Abfrage fehlgeschlagen: '
-                    . $stmt->error
+                    .$stmt->error
                 );
             }
 
@@ -128,10 +128,10 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
 
             $stmt->close();
 
-            if (!$handlerMeta) {
+            if (! $handlerMeta) {
                 throw new RuntimeException(
                     'Kein aktiver POST-Handler für plugin_key gefunden: '
-                    . $pluginKey
+                    .$pluginKey
                 );
             }
 
@@ -140,9 +140,9 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             // 5. Handler-Metadaten prüfen
             // -------------------------------------------------
 
-            $type = trim((string)$handlerMeta['ordner_type']);
-            $module = trim((string)$handlerMeta['module']);
-            $handlerClass = trim((string)$handlerMeta['handler_class']);
+            $type = trim((string) $handlerMeta['ordner_type']);
+            $module = trim((string) $handlerMeta['module']);
+            $handlerClass = trim((string) $handlerMeta['handler_class']);
 
             if (
                 $type === ''
@@ -151,7 +151,7 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             ) {
                 throw new RuntimeException(
                     'Unvollständige Handler-Metadaten für: '
-                    . $pluginKey
+                    .$pluginKey
                 );
             }
 
@@ -186,12 +186,12 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
                 );
             }
 
-            if (!str_contains($handlerClass, '\\')) {
+            if (! str_contains($handlerClass, '\\')) {
                 $handlerClass =
                     'CMS\\Application\\'
-                    . $type . '\\'
-                    . $module . '\\'
-                    . $handlerClass;
+                    .$type.'\\'
+                    .$module.'\\'
+                    .$handlerClass;
             }
 
 
@@ -199,19 +199,19 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             // 7. Handler laden
             // -------------------------------------------------
 
-            if (!class_exists($handlerClass)) {
+            if (! class_exists($handlerClass)) {
                 throw new RuntimeException(
                     'POST-Handler nicht gefunden: '
-                    . $handlerClass
+                    .$handlerClass
                 );
             }
 
             $handler = new $handlerClass($this->db);
 
-            if (!method_exists($handler, 'handle')) {
+            if (! method_exists($handler, 'handle')) {
                 throw new RuntimeException(
                     'Handler besitzt keine handle()-Methode: '
-                    . $handlerClass
+                    .$handlerClass
                 );
             }
 
@@ -225,7 +225,7 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
                 $resolved
             );
 
-            if (!is_array($result)) {
+            if (! is_array($result)) {
                 throw new RuntimeException(
                     'Der POST-Handler muss ein Array zurückgeben.'
                 );
@@ -246,7 +246,7 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             // -------------------------------------------------
 
             // Generator-Eingaben während der Bestätigung erhalten
-            if (!empty($result['confirmation'])) {
+            if (! empty($result['confirmation'])) {
                 $result['form_values'] = $postData;
             }
 
@@ -255,13 +255,13 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             $redirect = $result['redirect']
                 ?? ($_SERVER['HTTP_REFERER'] ?? '/');
 
-            header('Location: ' . $redirect);
+            header('Location: '.$redirect);
             exit;
 
         } catch (\Throwable $e) {
 
             error_log(
-                'FORM ACTION ERROR: ' . $e->getMessage()
+                'FORM ACTION ERROR: '.$e->getMessage()
             );
 
             error_log($e->getTraceAsString());
@@ -279,7 +279,7 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
             ];
 
             header(
-                'Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/')
+                'Location: '.($_SERVER['HTTP_REFERER'] ?? '/')
             );
 
             exit;
@@ -293,14 +293,14 @@ error_log('SAVE CONFIG form_id: ' . var_export($formConfig['form_id'] ?? null, t
     {
         if (
             strtolower(
-                (string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')
+                (string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')
             ) === 'xmlhttprequest'
         ) {
             return true;
         }
 
         return str_contains(
-            (string)($_SERVER['HTTP_ACCEPT'] ?? ''),
+            (string) ($_SERVER['HTTP_ACCEPT'] ?? ''),
             'application/json'
         );
     }

@@ -27,19 +27,19 @@ class CheckoutService
 
         // Insert into orders
         $stmtOrder = $this->db->prepare("INSERT INTO orders (id, user_id, total, status, created_at) VALUES (?, ?, ?, ?, ?)");
-        if (!$stmtOrder) {
-            throw new Exception("Prepare statement failed: " . $this->db->error);
+        if (! $stmtOrder) {
+            throw new Exception("Prepare statement failed: ".$this->db->error);
         }
         $stmtOrder->bind_param("ssdss", $orderId, $userId, $total, $status, $createdAt);
-        if (!$stmtOrder->execute()) {
-            throw new Exception("Execute statement failed: " . $stmtOrder->error);
+        if (! $stmtOrder->execute()) {
+            throw new Exception("Execute statement failed: ".$stmtOrder->error);
         }
         $stmtOrder->close();
 
         // Insert into order_items
         $stmtItem = $this->db->prepare("INSERT INTO order_items (id, order_id, product_id, quantity, price) VALUES (?, ?, ?, ?, ?)");
-        if (!$stmtItem) {
-            throw new Exception("Prepare statement failed: " . $this->db->error);
+        if (! $stmtItem) {
+            throw new Exception("Prepare statement failed: ".$this->db->error);
         }
         foreach ($cartItems as $item) {
             $itemId = $this->generateUuid();
@@ -47,8 +47,8 @@ class CheckoutService
             $quantity = $item['quantity'];
             $price = $item['price'];
             $stmtItem->bind_param("sssid", $itemId, $orderId, $productId, $quantity, $price);
-            if (!$stmtItem->execute()) {
-                throw new Exception("Execute statement failed: " . $stmtItem->error);
+            if (! $stmtItem->execute()) {
+                throw new Exception("Execute statement failed: ".$stmtItem->error);
             }
         }
         $stmtItem->close();
@@ -101,25 +101,25 @@ class CheckoutService
 
             // Set payment status to 'completed'
             $stmtUpdate = $this->db->prepare("UPDATE payments SET status = 'completed' WHERE id = ?");
-            if (!$stmtUpdate) {
-                throw new Exception("Prepare statement failed: " . $this->db->error);
+            if (! $stmtUpdate) {
+                throw new Exception("Prepare statement failed: ".$this->db->error);
             }
             $stmtUpdate->bind_param("s", $paymentId);
-            if (!$stmtUpdate->execute()) {
+            if (! $stmtUpdate->execute()) {
                 $stmtUpdate->close();
-                throw new Exception("Execute statement failed: " . $stmtUpdate->error);
+                throw new Exception("Execute statement failed: ".$stmtUpdate->error);
             }
             $stmtUpdate->close();
 
             // Set order status to 'completed'
             $stmtOrderUpdate = $this->db->prepare("UPDATE orders SET status = 'completed' WHERE id = ?");
-            if (!$stmtOrderUpdate) {
-                throw new Exception("Prepare statement failed: " . $this->db->error);
+            if (! $stmtOrderUpdate) {
+                throw new Exception("Prepare statement failed: ".$this->db->error);
             }
             $stmtOrderUpdate->bind_param("s", $orderId);
-            if (!$stmtOrderUpdate->execute()) {
+            if (! $stmtOrderUpdate->execute()) {
                 $stmtOrderUpdate->close();
-                throw new Exception("Execute statement failed: " . $stmtOrderUpdate->error);
+                throw new Exception("Execute statement failed: ".$stmtOrderUpdate->error);
             }
             $stmtOrderUpdate->close();
 

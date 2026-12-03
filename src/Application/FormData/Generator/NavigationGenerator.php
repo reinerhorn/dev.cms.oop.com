@@ -45,20 +45,20 @@ final class NavigationGenerator
 
         $pageSlug = $this->stringValue(
             $config['page_slug']
-                ?? $config['slug']
-                ?? ''
+            ?? $config['slug']
+            ?? ''
         );
 
         $parentId = $this->stringValue(
             $config['navigation_parent_id']
-                ?? $config['parent_id']
-                ?? ''
+            ?? $config['parent_id']
+            ?? ''
         );
 
         $navigationNewContainer =
             $this->stringValue(
                 $config['new_navigation_container']
-                    ?? ''
+                ?? ''
             );
 
         $navigationSlug = $this->stringValue(
@@ -83,8 +83,8 @@ final class NavigationGenerator
 
         error_log(
             'NAVIGATION ALIGN: ['
-                . $align
-                . ']'
+            .$align
+            .']'
         );
 
         $contextId = $this->stringValue(
@@ -94,12 +94,12 @@ final class NavigationGenerator
 
         $permissionId = $this->stringValue(
             $config['required_permission_id']
-                ?? ''
+            ?? ''
         );
 
         $authVisibility = $this->stringValue(
             $config['navigation_auth_visibility']
-                ?? 'public'
+            ?? 'public'
         );
 
         /*
@@ -120,7 +120,7 @@ final class NavigationGenerator
             );
         }
 
-        if (!in_array(
+        if (! in_array(
             $align,
             ['left', 'right'],
             true
@@ -130,7 +130,7 @@ final class NavigationGenerator
             );
         }
 
-        if (!in_array(
+        if (! in_array(
             $authVisibility,
             ['public', 'guest', 'logged_in'],
             true
@@ -190,9 +190,17 @@ final class NavigationGenerator
          */
 
         error_log(
-            'NAVIGATION NEW CONTAINER CHECK: ['
-                . $navigationNewContainer
-                . ']'
+            'NAVIGATION NEW CONTAINER CHECK: '
+            .var_export([
+                'new_navigation_container' =>
+                    $config['new_navigation_container'] ?? null,
+                'navigationNewContainer' =>
+                    $navigationNewContainer,
+                'page_uuid' =>
+                    $config['page_uuid'] ?? null,
+                'context' =>
+                    $config['context'] ?? null,
+            ], true)
         );
 
         if ($navigationNewContainer !== '') {
@@ -225,8 +233,8 @@ final class NavigationGenerator
                 $this->insertContainerNavigation(
                     navigationUuid: $containerUuid,
                     parentId: $parentId !== ''
-                        ? $parentId
-                        : null,
+                    ? $parentId
+                    : null,
                     position: $containerPosition,
                     translationPlaceholder: $navigationNewContainer,
                     sortOrder: $containerSortOrder,
@@ -323,11 +331,23 @@ final class NavigationGenerator
         $this->db->begin_transaction();
 
         try {
+
+            error_log(
+                'PAGE NAVIGATION INSERT VALUES: '
+                .var_export([
+                    'navigationUuid' => $navigationUuid,
+                    'parentId' => $parentId,
+                    'position' => $position,
+                    'pageUuid' => $pageUuid,
+                    'pageSlug' => $pageSlug,
+                ], true)
+            );
+
             $this->insertNavigation(
                 navigationUuid: $navigationUuid,
                 parentId: $parentId !== ''
-                    ? $parentId
-                    : null,
+                ? $parentId
+                : null,
                 position: $position,
                 pageUuid: $pageUuid,
                 pageSlug: $pageSlug,
@@ -346,42 +366,42 @@ final class NavigationGenerator
                 'success' => true,
 
                 'navigation_uuid' =>
-                $navigationUuid,
+                    $navigationUuid,
 
                 'parent_id' =>
-                $parentId !== ''
+                    $parentId !== ''
                     ? $parentId
                     : null,
 
                 'position' =>
-                $position,
+                    $position,
 
                 'fk_page_uuid' =>
-                $pageUuid,
+                    $pageUuid,
 
                 'seo_slug' =>
-                $navigationSlug,
+                    $navigationSlug,
 
                 'translation_key' =>
-                $translationPlaceholder,
+                    $translationPlaceholder,
 
                 'sort_order' =>
-                $sortOrder,
+                    $sortOrder,
 
                 'enabled' =>
-                $enabled ? 1 : 0,
+                    $enabled ? 1 : 0,
 
                 'nav_align' =>
-                $align,
+                    $align,
 
                 'context_id' =>
-                $contextId,
+                    $contextId,
 
                 'required_permission_id' =>
-                $permissionId,
+                    $permissionId,
 
                 'auth_visibility' =>
-                $authVisibility,
+                    $authVisibility,
             ];
         } catch (Throwable $e) {
             $this->db->rollback();
@@ -409,10 +429,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Page-Abfrage fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -421,13 +441,13 @@ final class NavigationGenerator
             $pageUuid
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Page-Abfrage fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -453,10 +473,10 @@ final class NavigationGenerator
 
         return [
             'page_uuid' =>
-            (string) $row['page_uuid'],
+                (string) $row['page_uuid'],
 
             'slug' =>
-            (string) $row['slug'],
+                (string) $row['slug'],
         ];
     }
 
@@ -480,10 +500,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Parent-Abfrage fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -493,13 +513,13 @@ final class NavigationGenerator
             $contextId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Parent-Abfrage fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -511,7 +531,7 @@ final class NavigationGenerator
 
         $stmt->close();
 
-        if (!$exists) {
+        if (! $exists) {
             throw new RuntimeException(
                 sprintf(
                     'NavigationGenerator: Parent-Navigation "%s" wurde im Kontext "%s" nicht gefunden.',
@@ -537,10 +557,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Slug-Abfrage fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -549,13 +569,13 @@ final class NavigationGenerator
             $slug
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Slug-Abfrage fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -567,7 +587,7 @@ final class NavigationGenerator
 
         $stmt->close();
 
-        if (!$exists) {
+        if (! $exists) {
             throw new RuntimeException(
                 sprintf(
                     'NavigationGenerator: Slug-Placeholder "%s" existiert nicht.',
@@ -594,10 +614,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Navigation-Prüfung fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -607,13 +627,13 @@ final class NavigationGenerator
             $contextId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Navigation-Prüfung fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -649,10 +669,10 @@ final class NavigationGenerator
 
             $stmt = $this->db->prepare($sql);
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
                     'NavigationGenerator: Prepare Sort-Abfrage fehlgeschlagen: '
-                        . $this->db->error
+                    .$this->db->error
                 );
             }
 
@@ -673,10 +693,10 @@ final class NavigationGenerator
 
             $stmt = $this->db->prepare($sql);
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
                     'NavigationGenerator: Prepare Sort-Abfrage fehlgeschlagen: '
-                        . $this->db->error
+                    .$this->db->error
                 );
             }
 
@@ -687,13 +707,13 @@ final class NavigationGenerator
             );
         }
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Sort-Abfrage fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -732,10 +752,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Translation-Placeholder konnte nicht vorbereitet werden: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -744,13 +764,13 @@ final class NavigationGenerator
             $placeholder
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Translation-Placeholder konnte nicht angelegt werden: '
-                    . $error
+                .$error
             );
         }
 
@@ -798,10 +818,10 @@ final class NavigationGenerator
 
             $stmt = $this->db->prepare($sql);
 
-            if (!$stmt) {
+            if (! $stmt) {
                 throw new RuntimeException(
                     'NavigationGenerator: Translation konnte nicht vorbereitet werden: '
-                        . $this->db->error
+                    .$this->db->error
                 );
             }
 
@@ -813,13 +833,13 @@ final class NavigationGenerator
                 $label
             );
 
-            if (!$stmt->execute()) {
+            if (! $stmt->execute()) {
                 $error = $stmt->error;
                 $stmt->close();
 
                 throw new RuntimeException(
                     'NavigationGenerator: Translation konnte nicht angelegt werden: '
-                        . $error
+                    .$error
                 );
             }
 
@@ -832,6 +852,8 @@ final class NavigationGenerator
      *
      * Der Container ist nicht an eine Page gebunden.
      */
+
+
     private function insertContainerNavigation(
         string $navigationUuid,
         ?string $parentId,
@@ -844,6 +866,17 @@ final class NavigationGenerator
         string $permissionId,
         string $authVisibility
     ): void {
+
+        error_log(
+            'CONTAINER INSERT VALUES: '
+            .var_export([
+                'align' => $align,
+                'contextId' => $contextId,
+                'authVisibility' => $authVisibility,
+                'position' => $position,
+                'enabled' => $enabled,
+            ], true)
+        );
         $sql = '
             INSERT INTO navigation (
                 nav_uuid,
@@ -857,23 +890,21 @@ final class NavigationGenerator
                 nav_align,
                 context_id,
                 required_permission_id,
-                auth_visibility,             
+                auth_visibility            
             ) VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
         ';
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Container-Insert fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
-        $helpText = '';
-
         $stmt->bind_param(
-            'ssssiisssss',
+            'ssssiissss',
             $navigationUuid,
             $parentId,
             $position,
@@ -886,13 +917,13 @@ final class NavigationGenerator
             $authVisibility,
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Container konnte nicht angelegt werden: '
-                    . $error
+                .$error
             );
         }
 
@@ -935,10 +966,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Navigation-Insert fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -960,13 +991,13 @@ final class NavigationGenerator
             $authVisibility,
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Navigation konnte nicht angelegt werden: '
-                    . $error
+                .$error
             );
         }
 
@@ -982,6 +1013,14 @@ final class NavigationGenerator
         string $pageUuid,
         string $contextId
     ): array {
+        error_log(
+            'LOAD NAVIGATION PARAMS: '
+            .json_encode([
+                'pageUuid' => $pageUuid,
+                'contextId' => $contextId,
+            ])
+        );
+
         $sql = '
             SELECT
                 nav_uuid,
@@ -1004,10 +1043,10 @@ final class NavigationGenerator
 
         $stmt = $this->db->prepare($sql);
 
-        if (!$stmt) {
+        if (! $stmt) {
             throw new RuntimeException(
                 'NavigationGenerator: Prepare Navigation-Laden fehlgeschlagen: '
-                    . $this->db->error
+                .$this->db->error
             );
         }
 
@@ -1017,13 +1056,13 @@ final class NavigationGenerator
             $contextId
         );
 
-        if (!$stmt->execute()) {
+        if (! $stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
 
             throw new RuntimeException(
                 'NavigationGenerator: Navigation-Laden fehlgeschlagen: '
-                    . $error
+                .$error
             );
         }
 
@@ -1044,7 +1083,7 @@ final class NavigationGenerator
 
         $stmt->close();
 
-        if (!is_array($row)) {
+        if (! is_array($row)) {
             throw new RuntimeException(
                 'NavigationGenerator: Ungültige Navigation-Daten.'
             );

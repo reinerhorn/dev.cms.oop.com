@@ -55,7 +55,7 @@ final class TranslationService
      */
     public function translate(string $placeholder): string
     {
-        $cacheKey = $placeholder . '|' . $this->language;
+        $cacheKey = $placeholder.'|'.$this->language;
 
         if (isset($this->cache[$cacheKey])) {
             return $this->cache[$cacheKey];

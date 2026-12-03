@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CMS\Application\Interface;
 interface CrudHandlerInterface
-
 {
 
     public function load(string $id): array;

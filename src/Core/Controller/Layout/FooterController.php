@@ -34,7 +34,7 @@ class FooterController
             LIMIT 1
         ");
 
-        if (!$stmt) {
+        if (! $stmt) {
             return self::fallbackFooter();
         }
 
@@ -46,7 +46,7 @@ class FooterController
         // ---------------------------------------------
         // 2) Fallback → frontend
         // ---------------------------------------------
-        if (!$footer && $context !== 'frontend') {
+        if (! $footer && $context !== 'frontend') {
             $stmt = $db->prepare("
                 SELECT
                     f.id,
@@ -67,7 +67,7 @@ class FooterController
             $stmt->close();
         }
 
-        if (!$footer) {
+        if (! $footer) {
             return self::fallbackFooter();
         }
 
@@ -103,10 +103,10 @@ class FooterController
         // 4) Rückgabe (analog Header)
         // ---------------------------------------------
         return [
-            'link'    => $footer['link'] ?? '/',
+            'link' => $footer['link'] ?? '/',
             'company' => $footer['translated_company'] ?? '',
             'version' => $footer['version'] ?? '',
-            'images'  => $images,
+            'images' => $images,
         ];
     }
 
@@ -120,16 +120,16 @@ class FooterController
         foreach ($images as $img) {
 
             $imageUrl = trim($img['image_url'] ?? '');
-            $linkUrl  = trim($img['link_url'] ?? '');
-            $alt      = trim($img['alt_text'] ?? '');
+            $linkUrl = trim($img['link_url'] ?? '');
+            $alt = trim($img['alt_text'] ?? '');
 
             $ext = strtolower(pathinfo($imageUrl, PATHINFO_EXTENSION));
 
             $type = match ($ext) {
-                'svg'  => 'svg',
+                'svg' => 'svg',
                 'webp' => 'image',
-                'png'  => 'image',
-                'jpg'  => 'image',
+                'png' => 'image',
+                'jpg' => 'image',
                 'jpeg' => 'image',
                 default => 'image'
             };
@@ -141,9 +141,9 @@ class FooterController
 
             $result[] = [
                 'image_url' => $imageUrl,
-                'link_url'  => $linkUrl,
-                'alt_text'  => $alt,
-                'type'      => $type,
+                'link_url' => $linkUrl,
+                'alt_text' => $alt,
+                'type' => $type,
             ];
         }
 
@@ -156,10 +156,10 @@ class FooterController
     private static function fallbackFooter(): array
     {
         return [
-            'link'    => '/',
+            'link' => '/',
             'company' => '',
             'version' => '',
-            'images'  => [],
+            'images' => [],
         ];
     }
 }

@@ -54,11 +54,11 @@ final class InsertGenerator
             "SHOW COLUMNS FROM `{$table}`"
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException(
-                'Spalten von Tabelle "' .
-                $table .
-                '" konnten nicht gelesen werden: ' .
+                'Spalten von Tabelle "'.
+                $table.
+                '" konnten nicht gelesen werden: '.
                 $this->db->error
             );
         }
@@ -99,11 +99,11 @@ final class InsertGenerator
             "SHOW COLUMNS FROM `{$table}`"
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new RuntimeException(
-                'Spalten von Tabelle "' .
-                $table .
-                '" konnten nicht erneut gelesen werden: ' .
+                'Spalten von Tabelle "'.
+                $table.
+                '" konnten nicht erneut gelesen werden: '.
                 $this->db->error
             );
         }
@@ -163,7 +163,7 @@ final class InsertGenerator
                 $this->fieldToVariable($field);
 
             $variable =
-                '$' .
+                '$'.
                 $variableName;
 
             /*
@@ -195,14 +195,14 @@ final class InsertGenerator
              * $name = $data['name'] ?? '';
              */
             $variables[] =
-                $variable .
+                $variable.
                 " = \$data['{$field}'] ?? '';";
         }
 
         if ($columns === []) {
             throw new RuntimeException(
-                'Keine INSERT-Felder für Tabelle "' .
-                $table .
+                'Keine INSERT-Felder für Tabelle "'.
+                $table.
                 '" gefunden.'
             );
         }
@@ -311,7 +311,7 @@ PHP;
 
         if ($variable === '') {
             throw new RuntimeException(
-                'Ungültiger Feldname für PHP-Variable: ' .
+                'Ungültiger Feldname für PHP-Variable: '.
                 $field
             );
         }
@@ -325,7 +325,7 @@ PHP;
             && ctype_digit($variable[0])
         ) {
             $variable =
-                'field_' .
+                'field_'.
                 $variable;
         }
 

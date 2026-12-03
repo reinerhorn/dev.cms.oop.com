@@ -67,8 +67,8 @@ class LanguageSelectorController
 
         return [
             'current_lang' => $this->currentLanguage,
-            'label'        => $label,
-            'languages'    => $languages,
+            'label' => $label,
+            'languages' => $languages,
         ];
     }
 }

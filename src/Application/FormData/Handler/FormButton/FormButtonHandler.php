@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
- 
+
 
 namespace CMS\Application\FormData\Handler\FormButton;
 
@@ -11,13 +11,14 @@ final class FormButtonHandler implements CrudHandlerInterface
 {
     public function __construct(
         private \mysqli $db
-    ) {}
+    ) {
+    }
 
     public function handle(array $postData, array $pageMeta = []): array
     {
         $action = $postData['action'] ?? '';
 
-        $id = trim((string)(
+        $id = trim((string) (
             $postData['id']
             ?? $postData['form_button__id']
             ?? $postData['form_button_load_id']
@@ -25,9 +26,9 @@ final class FormButtonHandler implements CrudHandlerInterface
         ));
 
         $data = [
-'form_id' => $postData['form_button__form_id'] ?? '' ,
-            'button_id' => $postData['form_button__button_id'] ?? '' ,
-            'sort_order' => $postData['form_button__sort_order'] ?? '' ,
+            'form_id' => $postData['form_button__form_id'] ?? '',
+            'button_id' => $postData['form_button__button_id'] ?? '',
+            'sort_order' => $postData['form_button__sort_order'] ?? '',
         ];
 
         if (str_contains($action, 'delete')) {
@@ -73,11 +74,11 @@ final class FormButtonHandler implements CrudHandlerInterface
     {
         $id = $this->uuid();
 
-$form_id = $data['form_id'] ?? '';
-$button_id = $data['button_id'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
+        $form_id = $data['form_id'] ?? '';
+        $button_id = $data['button_id'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     INSERT INTO form_button (
         id,
         form_id,
@@ -87,36 +88,36 @@ $stmt = $this->db->prepare("
     VALUES (?, ?, ?, ?)
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssss",
-    $id,
-    $form_id,
-    $button_id,
-    $sort_order
-);
+        $stmt->bind_param(
+            "ssss",
+            $id,
+            $form_id,
+            $button_id,
+            $sort_order
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
         return $id;
     }
 
     public function update(string $id, array $data): bool
     {
-$form_id = $data['form_id'] ?? '';
-$button_id = $data['button_id'] ?? '';
-$sort_order = $data['sort_order'] ?? '';
+        $form_id = $data['form_id'] ?? '';
+        $button_id = $data['button_id'] ?? '';
+        $sort_order = $data['sort_order'] ?? '';
 
-$stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
     UPDATE form_button
     SET
         form_id = ?,
@@ -125,27 +126,27 @@ $stmt = $this->db->prepare("
     WHERE id = ?
 ");
 
-if (!$stmt) {
-    throw new \RuntimeException(
-        $this->db->error
-    );
-}
+        if (! $stmt) {
+            throw new \RuntimeException(
+                $this->db->error
+            );
+        }
 
-$stmt->bind_param(
-    "ssss",
-    $form_id,
-    $button_id,
-    $sort_order,
-    $id
-);
+        $stmt->bind_param(
+            "ssss",
+            $form_id,
+            $button_id,
+            $sort_order,
+            $id
+        );
 
-if (!$stmt->execute()) {
-    throw new \RuntimeException(
-        $stmt->error
-    );
-}
+        if (! $stmt->execute()) {
+            throw new \RuntimeException(
+                $stmt->error
+            );
+        }
 
-return true;
+        return true;
     }
 
     public function delete(string $id): bool

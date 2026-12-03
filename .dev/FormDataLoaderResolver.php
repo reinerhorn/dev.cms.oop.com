@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
- 
+
 namespace CMS\Application\FormData;
 
 use CMS\Application\Interface\FormDataLoaderInterface;
@@ -10,10 +10,10 @@ use CMS\Core\CMSApp;
 
 final class FormDataLoaderResolver
 {
- 
+
     /** @var FormDataLoaderInterface[] */
     private static array $loaders = [];
- 
+
     public static function register(FormDataLoaderInterface $loader): void
     {
 
@@ -29,7 +29,7 @@ final class FormDataLoaderResolver
             /** @var FormDataLoaderInterface $translationLoader */
             $translationLoader = new TranslationFormDataLoader($db);
             self::register($translationLoader);
-          
+
         }
         //var_dump($formAction);
         //die;
