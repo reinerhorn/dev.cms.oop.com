@@ -79,7 +79,7 @@ class CMSApp
                 session_destroy();
 
                 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-                header('Location: /'.$language.'/login');
+                header('Location: /login-area');
                 exit;
             }
 

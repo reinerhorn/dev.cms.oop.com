@@ -22,11 +22,11 @@ final class CMSAppFrontend
         $pageMeta = $resolved['meta'];
         $plugins = $resolved['plugins'];
         $language = $resolved['language'];
-        error_log('RESOLVED PAGE: '.print_r($resolved, true));
+        error_log('RESOLVED PAGE: ' . print_r($resolved, true));
         try {
             error_log(
                 'CMSAppFrontend::render CALLED FOR PAGE: '
-                .$resolved['meta']['page_uuid'] ?? 'unknown'
+                    . $resolved['meta']['page_uuid'] ?? 'unknown'
             );
 
             // HTTP-Cache verhindern.
@@ -44,11 +44,18 @@ final class CMSAppFrontend
                 $_SESSION['_csrf'] ?? ''
             );
 
-            // 3. Sprache bestimmen.
+            // 3. Sprache zentral bestimmen.
             $language = self::detectLanguageFromRequest($db)
-                ?? CMSApp::getLanguage()
-                ?? 'de';
+                ?? CMSApp::getLanguage();
 
+            CMSApp::setLanguage($language);
+
+            error_log('CENTRAL LANGUAGE: ' . CMSApp::getLanguage());
+
+            // 3. Sprache bestimmen.
+            /*       $language = self::detectLanguageFromRequest($db)
+                ?? CMSApp::getLanguage()
+                ?? 'de';*/
 
             if (
                 ! $pageMeta
@@ -140,8 +147,8 @@ final class CMSAppFrontend
 
                 error_log(
                     'FORM HANDLER SESSION: '
-                    .$formId.' => '
-                    .print_r($handlerMeta, true)
+                        . $formId . ' => '
+                        . print_r($handlerMeta, true)
                 );
             }
 
@@ -149,7 +156,7 @@ final class CMSAppFrontend
             // Kontrolle der geladenen Plugin-Daten.
             error_log(
                 'CONTENT DATA AN BASE.TWIG: '
-                .print_r($contentData, true)
+                    . print_r($contentData, true)
             );
 
             // 9. Daten für base.twig zusammenstellen.
@@ -175,7 +182,7 @@ final class CMSAppFrontend
             $pageClass = trim($pageClass, '-');
 
             $viewData = [
-                'body_class' => 'context-'.$pageContext,
+                'body_class' => 'context-' . $pageContext,
                 'page_class' => $pageClass,
 
                 'role_id' => $roleId,
@@ -224,7 +231,7 @@ final class CMSAppFrontend
 
             error_log(
                 'VIEW FORM_RESULT: '
-                .print_r($viewData['form_result'], true)
+                    . print_r($viewData['form_result'], true)
             );
 
             // 10. Einmaliges Formularergebnis entfernen.
@@ -244,7 +251,7 @@ final class CMSAppFrontend
             // Seite nicht gefunden oder ungültiger Seitenkontext.
             error_log(
                 'CMSAppFrontend RuntimeException: '
-                .$e->getMessage()
+                    . $e->getMessage()
             );
 
             http_response_code(404);
@@ -303,7 +310,7 @@ final class CMSAppFrontend
 
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
-        return $protocol.'://'.$host;
+        return $protocol . '://' . $host;
     }
 
     /**
@@ -324,7 +331,7 @@ final class CMSAppFrontend
         if ($contentId !== '') {
             $cssKeys = [
                 $contentId,
-                $contentId.'-navi',
+                $contentId . '-navi',
             ];
 
             $placeholders = implode(',', array_fill(0, count($cssKeys), '?'));
@@ -388,7 +395,7 @@ final class CMSAppFrontend
 
         // Bisherige seitenbezogene JavaScript-Datei beibehalten
         if ($pageJsId) {
-            $js[] = 'page-'.$pageJsId.'.js';
+            $js[] = 'page-' . $pageJsId . '.js';
         }
 
         // JavaScript-Dateien aus der Datenbank laden

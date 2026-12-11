@@ -1,0 +1,172 @@
+.css-editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+    gap: 20px;
+    width: 100%;
+    align-items: start;
+}
+
+.css-editor-panel,
+.css-preview-panel {
+    display: block;
+    min-width: 0;
+}
+
+.css-preview-panel {
+    position: relative;
+    min-height: 500px;
+}
+
+.css-preview-window {
+    display: block;
+    width: 100%;
+    height: 70vh;
+    min-height: 500px;
+    border: 1px solid #999;
+    background: #fff;
+    overflow: hidden;
+}
+
+.css-preview-window iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+@media (max-width: 900px) {
+    .css-editor-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* CSS COLOR TOOLS */
+
+.css-color-tools {
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #f7f7f7;
+    color: #222;
+}
+
+.css-color-tools h3 {
+    margin: 0 0 16px;
+    font-size: 17px;
+}
+
+.css-color-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+}
+
+.css-color-controls label,
+.css-color-variable label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.css-color-controls input[type="color"] {
+    width: 100%;
+    height: 40px;
+    padding: 3px;
+    cursor: pointer;
+}
+
+.css-color-controls input[type="text"],
+.css-color-variable input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+    background: #fff;
+    color: #222;
+}
+
+.css-color-controls input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+}
+
+.css-color-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 14px 0;
+    font-size: 13px;
+}
+
+.css-color-actions,
+.css-color-variable {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.css-color-variable label {
+    flex: 1 1 180px;
+}
+
+.css-color-tools button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #888;
+    border-radius: 5px;
+    background: #fff;
+    color: #222;
+    cursor: pointer;
+}
+
+.css-color-tools button:hover {
+    background: #e9e9e9;
+}
+
+.css-color-tools button:focus-visible,
+.css-color-tools input:focus-visible {
+    outline: 2px solid #336699;
+    outline-offset: 2px;
+}
+
+.css-color-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 15px;
+}
+
+.css-color-tools .css-color-swatch {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 2px solid #777;
+    border-radius: 50%;
+}
+
+.css-color-tools input[aria-invalid="true"] {
+    border-color: #c00;
+}
+
+@media (max-width: 600px) {
+    .css-color-tools {
+        padding: 12px;
+    }
+
+    .css-color-actions > button,
+    .css-color-variable > button {
+        flex: 1 1 100%;
+    }
+}
+

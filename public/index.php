@@ -57,27 +57,26 @@ if (str_starts_with($requestUri, '/ajax/')) {
 // 4. URL analysieren
 // ---------------------------------------------------------
 
-$trimmedUri = trim($requestUri, '/');
+// Sprache ausschließlich intern aus der Session übernehmen.
+$language = CMSApp::getLanguage();
 
-$parts = array_values(
-    array_filter(explode('/', $trimmedUri))
+// Sprachpräfix aus der URL entfernen.
+// Die tatsächliche Sprache kommt weiterhin aus der Session.
+$pageSlug = trim($requestUri, '/');
+
+$pageSlug = preg_replace(
+    '#^(de|en|fr)(/|$)#i',
+    '',
+    $pageSlug
 );
 
-if (empty($parts)) {
-    header('Location: /de/startseite');
-    exit;
-}
+$pageSlug = trim($pageSlug, '/');
 
-$language = $parts[0] ?? 'de';
-$pageSlug = $parts[1] ?? 'home';
-
-if (! preg_match('/^[a-z]{2}$/', $language)) {
-    $language = 'de';
+if ($pageSlug === '') {
+    $pageSlug = 'startseite';
 }
 
 $pageSlug = strtolower($pageSlug);
-
-CMSApp::setLanguage($language);
 
 
 // ---------------------------------------------------------

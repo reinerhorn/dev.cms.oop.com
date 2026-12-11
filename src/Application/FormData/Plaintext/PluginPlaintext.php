@@ -15,28 +15,72 @@ class PluginPlaintext implements HandlerInterface
         error_log('PLAINTEXT UUID: '.$pluginContentUuid);
         error_log('LANGUAGE: '.$language);
 
-        $stmt = $db->prepare(" 
-            SELECT headline, text, fk_language_id AS lang, idx, label
-            FROM p_content_plaintext
+        // Ursprünglichen Datensatz anhand seiner UUID laden.
+        $stmt = $db->prepare("
+            SELECT headline, text, language_id AS lang, idx, label
+            FROM content_plaintext
             WHERE id = ?
-              AND fk_language_id = ?
             LIMIT 1
         ");
 
-        if (! $stmt) {
-            error_log('PLAINTEXT ERROR: prepare failed');
+        if (!$stmt) {
+            error_log('PLAINTEXT ERROR: prepare source failed');
             return [];
         }
 
-        $stmt->bind_param('ss', $pluginContentUuid, $language);
+        $stmt->bind_param('s', $pluginContentUuid);
         $stmt->execute();
+
         $res = $stmt->get_result();
-        $row = $res ? $res->fetch_assoc() : null;
+        $source = $res ? $res->fetch_assoc() : null;
         $stmt->close();
 
-        if (! $row) {
-            error_log('PLAINTEXT: no row found for UUID '.$pluginContentUuid);
+        if (!$source) {
+            error_log('PLAINTEXT: source not found for UUID '.$pluginContentUuid);
             return [];
+        }
+
+        error_log('PLAINTEXT SOURCE: '.print_r($source, true));
+
+        $label = trim((string) ($source['label'] ?? ''));
+
+        // Datensätze ohne Label bleiben UUID- und sprachgebunden.
+        if ($label === '') {
+            if (($source['lang'] ?? '') !== $language) {
+                error_log('PLAINTEXT: no label and language does not match');
+                return [];
+            }
+
+            $row = $source;
+        } else {
+            // Sprachversion anhand des gemeinsamen Labels suchen.
+            $stmt = $db->prepare("
+                SELECT headline, text, language_id AS lang, idx, label
+                FROM content_plaintext
+                WHERE label = ?
+                  AND language_id = ?
+                LIMIT 1
+            ");
+
+            if (!$stmt) {
+                error_log('PLAINTEXT ERROR: prepare translation failed');
+                return [];
+            }
+
+            $stmt->bind_param('ss', $label, $language);
+            $stmt->execute();
+
+            $res = $stmt->get_result();
+            $row = $res ? $res->fetch_assoc() : null;
+            $stmt->close();
+
+            if (!$row) {
+                error_log(
+                    'PLAINTEXT: no translation found for label '.$label.
+                    ' and language '.$language
+                );
+                return [];
+            }
         }
 
         error_log('PLAINTEXT ROW: '.print_r($row, true));

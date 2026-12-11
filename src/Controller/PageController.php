@@ -48,6 +48,10 @@ class PageController
         try {
             $resolved = PageResolver::resolve($this->db, $path);
         } catch (\Throwable $e) {
+            error_log('PAGE RESOLVER ERROR: ' . $e->getMessage());
+            error_log('REQUEST PATH: ' . ($path ?? 'NULL'));
+            error_log('SESSION LANGUAGE: ' . CMSApp::getLanguage());
+            
             http_response_code(404);
             echo '404 – Seite nicht gefunden';
             return;
@@ -58,20 +62,20 @@ class PageController
         // 1.5) Login-Guard: eingeloggte User nicht auf Login-Seite lassen
         $roleId = $this->roleService->getCurrentRoleId();
 
-        if ($slug === 'login' && $roleId !== 'guest-role-000') {
+        if ($slug === 'login-area' && $roleId !== 'guest-role-000') {
             $redirect = $this->accessResolver->resolveStartPage(
                 $roleId,
                 $language
             );
 
-            header('Location: '.$redirect);
+            header('Location: ' . $redirect);
             exit;
         }
 
         $pageId = $row['page_uuid'];
 
         // 2) Delegation – ALLE Guards passieren dort
-        error_log('PAGE CONTROLLER: '.$pageId);
+        error_log('PAGE CONTROLLER: ' . $pageId);
         echo CMSAppFrontend::render(
             $this->twig,
             $resolved

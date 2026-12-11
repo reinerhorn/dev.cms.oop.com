@@ -91,6 +91,7 @@ final class AccessResolver
 
     private function buildUrl(string $language, string $slug): string
     {
-        return '/'.$language.'/'.ltrim($slug, '/');
+        // Sprache bleibt intern; öffentliche URL enthält nur den Slug.
+        return '/'.ltrim($slug, '/');
     }
 }

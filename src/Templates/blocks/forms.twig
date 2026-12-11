@@ -7,7 +7,16 @@
 
 {# kompatibel mit alter + neuer Formularstruktur #}
 {% set fields = block.fields ?? config.fields ?? block.form.fields ?? [] %}
-{% set form_class = block.form_class ?? config.ui.form_class ?? config.form_class ?? null %}
+{% set nested_form_config = block.form.config ?? {} %}
+
+{% set form_class =
+    block.form_class
+    ?? config.ui.form_class
+    ?? config.form_class
+    ?? nested_form_config.ui.form_class
+    ?? nested_form_config.form_class
+    ?? null
+%}
 
 {# Bei einer Generator-Bestätigung die ursprünglich eingegebenen Werte anzeigen #}
 {% if form_result is defined and form_result.confirmation is defined and form_result.confirmation %}

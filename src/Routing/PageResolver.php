@@ -5,23 +5,32 @@ declare(strict_types=1);
 namespace CMS\Routing;
 
 use mysqli;
+use CMS\Core\CMSApp;
 use RuntimeException;
 
 final class PageResolver
 {
     public static function resolve(mysqli $db, string $uri): array
     {
-        // URL zerlegen
-        $parts = explode('/', trim($uri, '/'));
+        // Sprache ausschließlich intern aus der Session übernehmen.
+        $language = CMSApp::getLanguage();
 
-        $language = $parts[0] ?? null;
+        // Sprachpräfix aus der URL entfernen.
+        // Die tatsächliche Sprache kommt weiterhin aus der Session.
+        $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        $slug = trim($path, '/');
 
-        if (! $language) {
-            throw new RuntimeException('Keine Sprache in URL');
+        $slug = preg_replace(
+            '#^(de|en|fr)(/|$)#i',
+            '',
+            $slug
+        );
+
+        $slug = trim($slug, '/');
+
+        if ($slug === '') {
+            $slug = 'startseite';
         }
-
-        // SEO-Slug
-        $slug = $parts[1] ?? 'home';
 
         // Seite und Plugin-Metadaten gemeinsam laden
         $sql = "

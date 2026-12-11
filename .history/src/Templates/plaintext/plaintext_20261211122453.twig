@@ -1,0 +1,21 @@
+
+    <article class="content-block">
+
+  {% if block.headline %}
+
+    <h1>{{ block.headline }}</h1>
+
+  {% endif %}
+
+  {% if block.text %}
+
+    <div class="content-text">
+
+      {{ block.text|raw }}
+
+    </div>
+
+  {% endif %}
+
+</article>
+ 

@@ -139,7 +139,7 @@ article.content-block .content-text:not(:empty) {
     line-height: 1.7;
     font-size: 1rem;
     text-align: justify;
-    color: #444;
+    color: var(--grayishBlue);
 }
 
 /* Headline im Content-Block */
@@ -148,18 +148,18 @@ article.content-block .content-headline {
     font-size: 2rem;
     font-weight: 500;
     font-family: "Roboto Condensed", sans-serif;
-    color: #222;
+    color: var(--darkBlue);
     /* Kein margin-bottom, nur Abstand, wenn Text vorhanden */
 }
 
 /* Optional: Links innerhalb des Textes */
 article.content-block .content-text a {
-    color: #0066cc;
+    color: var(--blue);
     text-decoration: underline;
 }
 
 article.content-block .content-text a:hover {
-    color: #004999;
+    color: var(--varyDarkBlue);
 }
 
 /* =========================================================

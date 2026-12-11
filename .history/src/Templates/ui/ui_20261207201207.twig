@@ -1,0 +1,157 @@
+{% macro render_element(element) %}
+
+    {% set type = element.type|default('') %}
+
+    {% if type == 'container' %}
+
+        <div
+            class="{{ element.class|default('ui-container') }}"
+            {% if element.id|default('') %}
+                id="{{ element.id }}"
+            {% endif %}
+        >
+
+            {% if element.headline|default('') %}
+                <h3>{{ element.headline }}</h3>
+            {% endif %}
+
+            {% for child in element.children|default([]) %}
+                {{ _self.render_element(child) }}
+            {% endfor %}
+
+        </div>
+
+    {% elseif type == 'heading' %}
+
+        {% if element.level|default(2) == 1 %}
+            <h1>{{ element.text|default('') }}</h1>
+        {% elseif element.level|default(2) == 3 %}
+            <h3>{{ element.text|default('') }}</h3>
+        {% else %}
+            <h2>{{ element.text|default('') }}</h2>
+        {% endif %}
+
+    {% elseif type == 'text' %}
+
+        <p>{{ element.text|default('') }}</p>
+
+    {% elseif type == 'display' %}
+
+        <div class="ui-display">
+
+            {% if element.label|default('') %}
+                <span class="ui-display-label">
+                    {{ element.label }}
+                </span>
+            {% endif %}
+
+            <span class="ui-display-value">
+                {{ element.value|default('') }}
+            </span>
+
+        </div>
+
+    {% elseif type == 'input' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <input
+                type="{{ element.input_type|default('text') }}"
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                value="{{ element.value|default('') }}"
+                placeholder="{{ element.placeholder|default('') }}"
+                {% if element.required|default(false) %}required{% endif %}
+            >
+
+        </div>
+
+    {% elseif type == 'textarea' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <textarea
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                placeholder="{{ element.placeholder|default('') }}"
+                data-css-editor-source
+    data-css-preview-urls="{{ block.ui_config.css_preview_urls|default({})|json_encode|e('html_attr') }}"
+                {% if element.required|default(false) %}required{% endif %}
+            >{{ element.value|default('') }}</textarea>
+
+        </div>
+
+        <div id="css-editor-status" aria-live="polite"></div>
+
+    {% elseif type == 'select' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <select
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                {% if element.required|default(false) %}required{% endif %}
+            >
+
+                {% for option in element.options|default([]) %}
+                    <option value="{{ option.value|default('') }}">
+                        {{ option.label|default(option.value|default('')) }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+<article class="content-block content-ui"
+         data-ui-type="{{ block.ui_config.type|default('interface') }}">
+
+    {% if block.headline|default('') %}
+        <h1>{{ block.headline }}</h1>
+    {% endif %}
+
+    {% for section in block.ui_config.sections|default([]) %}
+
+        <section
+            class="ui-section"
+            {% if section.id|default('') %}
+                id="{{ section.id }}"
+            {% endif %}
+        >
+ 
+            {% if section.headline|default('') %}
+                <h2>{{ section.headline }}</h2>
+            {% endif %}
+
+            {% for element in section.elements|default([]) %}
+                {{ _self.render_element(element) }}
+            {% endfor %}
+
+        </section>
+
+    {% endfor %}
+
+</article>

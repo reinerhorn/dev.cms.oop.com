@@ -1,0 +1,771 @@
+.content-text {             
+    white-space: pre-line;  
+    line-height: 1.6;       
+}   
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+};
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}
+/* =========================================
+   KONTAKTSEITE
+   ========================================= */
+
+.content-block {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.content-block h1 {
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+/* Kontakttext */
+.content-text {
+    font-size: 16px;
+    line-height: 1.8;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Links */
+.content-text a {
+    color: #1b65a5;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.content-text a:hover {
+    color: #d17b25;
+    text-decoration: underline;
+}
+
+.content-text a:focus-visible {
+    outline: 2px solid #1b65a5;
+    outline-offset: 3px;
+}
+
+/* E-Mail-Adressen und lange URLs */
+.content-text a[href^="mailto:"],
+.content-text a[href^="https://"] {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Darstellung */
+@media (max-width: 600px) {
+    .content-block {
+        padding: 18px;
+    }
+
+    .content-text {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+}

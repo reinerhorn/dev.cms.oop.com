@@ -1,0 +1,125 @@
+document.addEventListener('DOMContentLoaded', () => {
+
+    const editor = document.querySelector('[data-css-editor-source]');
+    const filenameSelect = document.querySelector('select[name="filename"]');
+
+    if (!editor || !filenameSelect) {
+        return;
+    }
+
+    const form = filenameSelect.closest('form');
+
+    if (!form) {
+        console.error('CSS Editor: Formular nicht gefunden.');
+        return;
+    }
+
+    let previewStyle = document.getElementById(
+        'css-editor-live-preview'
+    );
+
+    if (!previewStyle) {
+        previewStyle = document.createElement('style');
+        previewStyle.id = 'css-editor-live-preview';
+        document.head.appendChild(previewStyle);
+    }
+
+    const status = document.getElementById('css-editor-status');
+
+    let requestNumber = 0;
+
+    // -------------------------------------
+    // AUSGEWÄHLTE CSS-DATEI LADEN
+    // -------------------------------------
+
+    filenameSelect.addEventListener('change', async () => {
+
+        const filename = filenameSelect.value;
+
+        if (!filename) {
+            return;
+        }
+
+        if (
+            filename !== filename.split('/').pop()
+            || !/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.css$/.test(filename)
+        ) {
+            if (status) {
+                status.textContent = 'Ungültiger CSS-Dateiname.';
+            }
+            return;
+        }
+
+        const currentRequest = ++requestNumber;
+
+        if (status) {
+            status.textContent = 'CSS-Datei wird geladen ...';
+        }
+
+        try {
+
+            const response = await fetch(
+                '/assets/css/' + encodeURIComponent(filename),
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('CSS-Datei konnte nicht geladen werden.');
+            }
+
+            const cssContent = await response.text();
+
+            if (currentRequest !== requestNumber) {
+                return;
+            }
+
+            console.log('Ausgewählte Datei:', filename);
+            console.log('Geladener Inhalt:', JSON.stringify(cssContent));
+            console.log('Textarea gefunden:', !!editor);
+            console.log('Textarea vorher:', JSON.stringify(editor.value));
+
+            editor.value = cssContent;
+
+            console.log('Textarea nachher:', JSON.stringify(editor.value));
+            previewStyle.textContent = cssContent;
+
+            if (status) {
+                status.textContent = filename + ' wurde geladen.';
+            }
+
+        } catch (error) {
+
+            if (currentRequest !== requestNumber) {
+                return;
+            }
+
+            console.error('CSS Editor:', error);
+
+            if (status) {
+                status.textContent = error.message;
+            }
+        }
+    });
+
+    // -------------------------------------
+    // Erste ausgewählte CSS-Datei direkt laden.
+    filenameSelect.dispatchEvent(new Event('change'));
+
+    // LIVE-VORSCHAU BEIM BEARBEITEN
+    // -------------------------------------
+
+    editor.addEventListener('input', () => {
+
+        previewStyle.textContent = editor.value;
+
+        if (status) {
+            status.textContent = 'Live-Vorschau aktualisiert';
+        }
+
+    });
+
+});

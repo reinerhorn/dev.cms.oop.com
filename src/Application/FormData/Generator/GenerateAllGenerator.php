@@ -336,11 +336,6 @@ final class GenerateAllGenerator
 
         $saveKey = $table;
 
-
-
-
-
-
         /*
          * ---------------------------------------------------------
          * Page
@@ -562,11 +557,8 @@ final class GenerateAllGenerator
 
         $navigationContextId = $context;
 
-        $navigationPermissionId =
-            $this->nullableStringValue(
-                $data['navigation_permission_id']
-                ?? null
-            );
+        // Page und Navigation verwenden dieselbe Berechtigung.
+        $navigationPermissionId = $requiredPermissionId;
 
         $navigationAuthVisibility =
             $this->stringValue(

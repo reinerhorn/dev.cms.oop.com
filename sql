@@ -1,7 +1,7 @@
 für das terminal "select setzten"
 mysql -u root -p -h 127.0.0.1 dbs_cms_oop -e " "
 mysql -u root -p -h 127.0.0.1 dbs_cms_oop -e "SHOW CREATE TABLE page\G SHOW CREATE TABLE page_config\G"
-
+mysql dbs_cms_oop -e " " anfragen ohne paasword
 
 set -o pipefail
 

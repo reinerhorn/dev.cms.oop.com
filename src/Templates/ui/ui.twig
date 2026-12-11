@@ -1,0 +1,277 @@
+{% macro render_element(element) %}
+
+    {% set type = element.type|default('') %}
+
+    {% if type == 'container' %}
+
+        <div
+            class="{{ element.class|default('ui-container') }}"
+            {% if element.id|default('') %}
+                id="{{ element.id }}"
+            {% endif %}
+        >
+
+            {% if element.headline|default('') %}
+                <h3>{{ element.headline }}</h3>
+            {% endif %}
+
+            {% for child in element.children|default([]) %}
+                {{ _self.render_element(child) }}
+            {% endfor %}
+
+        </div>
+
+    {% elseif type == 'heading' %}
+
+        {% if element.level|default(2) == 1 %}
+            <h1>{{ element.text|default('') }}</h1>
+        {% elseif element.level|default(2) == 3 %}
+            <h3>{{ element.text|default('') }}</h3>
+        {% else %}
+            <h2>{{ element.text|default('') }}</h2>
+        {% endif %}
+
+    {% elseif type == 'text' %}
+
+        <p>{{ element.text|default('') }}</p>
+
+    {% elseif type == 'display' %}
+
+        <div class="ui-display">
+
+            {% if element.label|default('') %}
+                <span class="ui-display-label">
+                    {{ element.label }}
+                </span>
+            {% endif %}
+
+            <span class="ui-display-value">
+                {{ element.value|default('') }}
+            </span>
+
+        </div>
+
+    {% elseif type == 'input' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <input
+                type="{{ element.input_type|default('text') }}"
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                value="{{ element.value|default('') }}"
+                placeholder="{{ element.placeholder|default('') }}"
+                {% if element.required|default(false) %}required{% endif %}
+            >
+
+        </div>
+
+    {% elseif type == 'textarea' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <textarea
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                placeholder="{{ element.placeholder|default('') }}"
+                data-css-editor-source
+                {% if element.required|default(false) %}required{% endif %}
+            >{{ element.value|default('') }}</textarea>
+
+            {% if element.name|default('') == 'css_content' %}
+                <div class="css-color-tools" data-css-color-tools>
+
+                    <h3>Farbwerkzeuge</h3>
+
+                    <div class="css-color-controls">
+
+                        <label>
+                            Farbe auswählen
+                            <input
+                                type="color"
+                                value="#336699"
+                                data-css-color-picker
+                            >
+                        </label>
+
+                        <label>
+                            HEX
+                            <input
+                                type="text"
+                                value="#336699"
+                                maxlength="7"
+                                data-css-color-hex
+                            >
+                        </label>
+
+                        <label>
+                            Transparenz
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value="100"
+                                data-css-color-alpha
+                            >
+                            <span data-css-color-alpha-value>100 %</span>
+                        </label>
+
+                    </div>
+
+                    <div class="css-color-values">
+                        <span>RGB: <strong data-css-color-rgb>51, 102, 153</strong></span>
+                        <span>HSL: <strong data-css-color-hsl>210, 50%, 40%</strong></span>
+                        <span>RGBA: <strong data-css-color-rgba>rgba(51, 102, 153, 1)</strong></span>
+                    </div>
+
+                    <div class="css-color-actions">
+                        <button type="button" data-css-color-insert>
+                            Farbe an Cursor einfügen
+                        </button>
+
+                        <button type="button" data-css-color-save>
+                            Zur Farbpalette hinzufügen
+                        </button>
+                    </div>
+
+                    <div
+                        class="css-color-palette"
+                        data-css-color-palette
+                        aria-label="Farbpalette"
+                    ></div>
+
+                    <div class="css-color-variable">
+                        <label>
+                            CSS-Variablenname
+                            <input
+                                type="text"
+                                value="primary-color"
+                                data-css-variable-name
+                            >
+                        </label>
+
+                        <button type="button" data-css-variable-insert>
+                            var(--...) einfügen
+                        </button>
+
+                        <button type="button" data-css-variable-create>
+                            Variable definieren
+                        </button>
+                    </div>
+
+                </div>
+            {% endif %}
+
+        </div>
+
+        <div id="css-editor-status" aria-live="polite"></div>
+
+    {% elseif type == 'select' %}
+
+        <div class="ui-field">
+
+            {% if element.label|default('') %}
+                <label for="{{ element.id|default(element.name|default('')) }}">
+                    {{ element.label }}
+                </label>
+            {% endif %}
+
+            <select
+                id="{{ element.id|default(element.name|default('')) }}"
+                name="{{ element.name|default('') }}"
+                {% if element.required|default(false) %}required{% endif %}
+            >
+
+                {% for option in element.options|default([]) %}
+                    <option value="{{ option.value|default('') }}">
+                        {{ option.label|default(option.value|default('')) }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+<article class="content-block content-ui"
+         data-ui-type="{{ block.ui_config.type|default('interface') }}">
+
+    {% if true %}
+        <div
+            class="css-editor-layout"
+            data-css-preview-pages="{{ block.ui_config.css_preview_pages|default({})|json_encode|e('html_attr') }}" data-css-preview-endpoint="/css-preview.php"
+        >
+            <div class="css-editor-panel">
+    {% endif %}
+
+    {% if block.headline|default('') %}
+        <h1>{{ block.headline }}</h1>
+    {% endif %}
+
+    {% for section in block.ui_config.sections|default([]) %}
+
+        <section
+            class="ui-section"
+            {% if section.id|default('') %}
+                id="{{ section.id }}"
+            {% endif %}
+        >
+ 
+            {% if section.headline|default('') %}
+                <h2>{{ section.headline }}</h2>
+            {% endif %}
+
+            {% for element in section.elements|default([]) %}
+                {{ _self.render_element(element) }}
+            {% endfor %}
+
+        </section>
+
+    {% endfor %}
+
+    {% if true %}
+            </div>
+
+            <aside class="css-preview-panel">
+                <h2>Live-Vorschau</h2>
+
+                <div class="css-preview-page-selector">
+                    <label for="css-preview-page-select">
+                        Vorschauseite
+                    </label>
+
+                    <select
+                        id="css-preview-page-select"
+                        data-css-preview-page-select
+                    >
+                        <option value="">Keine Seite ausgewählt</option>
+                    </select>
+                </div>
+
+                <div class="css-preview-window">
+                    <iframe
+                        data-css-preview-frame
+                        title="CMS-Seitenvorschau"
+                    ></iframe>
+                </div>
+            </aside>
+        </div>
+    {% endif %}
+
+</article>

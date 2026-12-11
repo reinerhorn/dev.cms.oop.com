@@ -1,0 +1,17 @@
+.content-text {             
+    white-space: pre-line;  
+    line-height: 1.6;       
+}   
+ .content-text a {
+
+    color: #1b65a5;
+
+    text-decoration: none;
+
+}
+
+.content-text a:hover {
+
+    text-decoration: underline;
+
+}                       

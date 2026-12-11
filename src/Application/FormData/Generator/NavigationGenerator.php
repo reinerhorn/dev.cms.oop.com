@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CMS\Application\FormData\Generator;
 
+use CMS\Core\Service\TranslationService;
+
 use mysqli;
 use RuntimeException;
 use Throwable;
@@ -61,6 +63,15 @@ final class NavigationGenerator
                 ?? ''
             );
 
+        $containerParentId = $parentId !== ''
+            ? $parentId
+            : null;
+
+        $containerUuid = null;
+        $containerTranslationKey = null;
+        $containerSortOrder = null;
+        $containerPosition = null;
+
         $navigationSlug = $this->stringValue(
             $config['navigation_slug'] ?? ''
         );
@@ -90,12 +101,14 @@ final class NavigationGenerator
         $contextId = $this->stringValue(
             $config['navigation_context_id'] ?? ''
         );
+        
+        $permissionValue = $config['required_permission_id'] ?? null;
 
-
-        $permissionId = $this->stringValue(
-            $config['required_permission_id']
-            ?? ''
-        );
+        $permissionId = (
+            $permissionValue === null || trim((string) $permissionValue) === ''
+        )
+            ? null
+            : trim((string) $permissionValue);
 
         $authVisibility = $this->stringValue(
             $config['navigation_auth_visibility']
@@ -164,142 +177,146 @@ final class NavigationGenerator
 
         $pageSlug = $page['slug'];
 
-        if ($translationPlaceholder === '') {
-            throw new RuntimeException(
-                'NavigationGenerator: Kein Translation-Placeholder übergeben.'
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * Parent prüfen
-         * ---------------------------------------------------------
-         */
-
-        if ($parentId !== '') {
-            $this->assertParentExists(
-                $parentId,
-                $contextId
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * Neuer Container
-         * ---------------------------------------------------------
-         */
-
-        error_log(
-            'NAVIGATION NEW CONTAINER CHECK: '
-            .var_export([
-                'new_navigation_container' =>
-                    $config['new_navigation_container'] ?? null,
-                'navigationNewContainer' =>
-                    $navigationNewContainer,
-                'page_uuid' =>
-                    $config['page_uuid'] ?? null,
-                'context' =>
-                    $config['context'] ?? null,
-            ], true)
-        );
-
-        if ($navigationNewContainer !== '') {
-            $containerUuid = $this->uuidV4();
-
-            $containerPosition =
-                $parentId === ''
-                ? 'main'
-                : 'sub';
-
-            $containerSortOrder =
-                $sortOrder === null
-                ? $this->nextSortOrder(
-                    $parentId,
-                    $contextId
-                )
-                : $sortOrder;
-
-            $this->db->begin_transaction();
-
-            try {
-                $this->ensureTranslationPlaceholder(
-                    $navigationNewContainer
-                );
-
-                $this->ensureContainerTranslations(
-                    $navigationNewContainer
-                );
-
-                $this->insertContainerNavigation(
-                    navigationUuid: $containerUuid,
-                    parentId: $parentId !== ''
-                    ? $parentId
-                    : null,
-                    position: $containerPosition,
-                    translationPlaceholder: $navigationNewContainer,
-                    sortOrder: $containerSortOrder,
-                    enabled: $enabled,
-                    align: $align,
-                    contextId: $contextId,
-                    permissionId: $permissionId,
-                    authVisibility: $authVisibility
-                );
-
-                $this->db->commit();
-            } catch (Throwable $e) {
-                $this->db->rollback();
-                throw $e;
-            }
-
-            $parentId = $containerUuid;
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * Position bestimmen
-         * ---------------------------------------------------------
-         */
-
-        $position = $parentId === ''
-            ? 'main'
-            : 'sub';
-
-        /*
-         * ---------------------------------------------------------
-         * Navigation-Slug
-         * ---------------------------------------------------------
-         */
-
         if ($navigationSlug === '') {
             $navigationSlug = $pageSlug;
         }
 
-        $this->assertSlugExists(
-            $navigationSlug
+/*
+ * ---------------------------------------------------------
+ * Position bestimmen
+ * ---------------------------------------------------------
+ */
+
+$position = $parentId === ''
+    ? 'main'
+    : 'sub';
+
+/*
+ * ---------------------------------------------------------
+ * Vorhandene Navigation wiederverwenden
+ * ---------------------------------------------------------
+ */
+
+$existingNavigationExists = $this->navigationForPageExists(
+    $pageUuid,
+    $contextId
+);
+
+$existingNavigation = null;
+
+if ($existingNavigationExists) {
+    $existingNavigation = $this->loadNavigationForPage(
+        $pageUuid,
+        $contextId
+    );
+
+    /*
+     * Ohne neuen Container bleibt der vorhandene Eintrag unverändert.
+     */
+    if ($navigationNewContainer === '') {
+        return [
+            'success' => true,
+            'existing' => true,
+            ...$existingNavigation,
+        ];
+    }
+
+    /*
+     * Vorhandene UUID weiterverwenden.
+     */
+    $existingNavigationUuid = $existingNavigation['nav_uuid']
+        ?? $existingNavigation['navigation_uuid']
+        ?? null;
+
+    if ($existingNavigationUuid === null) {
+        throw new RuntimeException(
+            'NavigationGenerator: UUID der vorhandenen Navigation fehlt.'
         );
+    }
+}
 
-        /*
-         * ---------------------------------------------------------
-         * Doppelten Navigationseintrag verhindern
-         * ---------------------------------------------------------
-         */
+/*
+ * ---------------------------------------------------------
+ * Translation-Placeholder prüfen
+ * ---------------------------------------------------------
+ */
 
-        if ($this->navigationForPageExists(
-            $pageUuid,
-            $contextId
-        )) {
-            $existingNavigation =
-                $this->loadNavigationForPage(
-                    $pageUuid,
-                    $contextId
-                );
+$translationService = TranslationService::getInstance();
 
-            return [
-                'success' => true,
-                'existing' => true,
-                ...$existingNavigation,
-            ];
-        }
+$pageTranslationLabel = ucwords(
+    str_replace(
+        ['-', '_'],
+        ' ',
+        trim($pageSlug)
+    )
+);
+
+if ($translationPlaceholder === '') {
+    $translationPlaceholder = $translationService->buildPlaceholder(
+        $contextId,
+        $pageTranslationLabel
+    );
+}
+
+$translationService->ensureTranslations(
+    $translationPlaceholder,
+    $pageTranslationLabel
+);
+
+/*
+ * ---------------------------------------------------------
+ * Parent prüfen
+ * ---------------------------------------------------------
+ */
+
+/*
+ * ---------------------------------------------------------
+ * Neuen Navigation-Container vorbereiten
+ * ---------------------------------------------------------
+ */
+
+if ($parentId !== '') {
+    $this->assertParentExists(
+        $parentId,
+        $contextId
+    );
+}
+
+if ($navigationNewContainer !== '') {
+
+    $containerLabel = trim($navigationNewContainer);
+
+    if ($containerLabel === '') {
+        throw new RuntimeException(
+            'NavigationGenerator: Container-Name darf nicht leer sein.'
+        );
+    }
+
+    $translationService = TranslationService::getInstance();
+
+    $containerTranslationKey = $translationService->buildPlaceholder(
+        $contextId,
+        $containerLabel
+    );
+
+    $containerUuid = $this->uuidV4();
+
+    $containerPosition = $parentId === ''
+        ? 'main'
+        : 'sub';
+
+    $containerSortOrder = $this->nextSortOrder(
+        $containerParentId ?? '',
+        $contextId
+    );
+
+    $parentId = $containerUuid;
+    $position = 'sub';
+}
+
+$this->assertSlugExists(
+    $navigationSlug
+);
 
         /*
          * ---------------------------------------------------------
@@ -343,22 +360,58 @@ final class NavigationGenerator
                 ], true)
             );
 
-            $this->insertNavigation(
-                navigationUuid: $navigationUuid,
-                parentId: $parentId !== ''
-                ? $parentId
-                : null,
-                position: $position,
-                pageUuid: $pageUuid,
-                pageSlug: $pageSlug,
-                translationKey: $translationPlaceholder,
-                sortOrder: $sortOrder,
-                enabled: $enabled,
-                align: $align,
-                contextId: $contextId,
-                permissionId: $permissionId,
-                authVisibility: $authVisibility
-            );
+            if ($containerUuid !== null) {
+
+                $translationService->ensureTranslations(
+                    $containerTranslationKey,
+                    $navigationNewContainer
+                );
+
+                $this->insertContainerNavigation(
+                    navigationUuid: $containerUuid,
+                    parentId: $containerParentId,
+                    position: $containerPosition,
+                    translationPlaceholder: $containerTranslationKey,
+                    sortOrder: $containerSortOrder,
+                    enabled: $enabled,
+                    align: $align,
+                    contextId: $contextId,
+                    permissionId: $permissionId,
+                    authVisibility: $authVisibility
+                );
+            }
+
+            if ($existingNavigationExists) {
+
+                /*
+                 * Vorhandenen Seiteneintrag dem neuen Container zuordnen.
+                 * Translation-Key und SEO-Slug bleiben unverändert.
+                 */
+                $this->updateExistingNavigationParent(
+                    parentId: $containerUuid,
+                    pageUuid: $pageUuid,
+                    contextId: $contextId
+                );
+
+            } else {
+
+                $this->insertNavigation(
+                    navigationUuid: $navigationUuid,
+                    parentId: $parentId !== ''
+                    ? $parentId
+                    : null,
+                    position: $position,
+                    pageUuid: $pageUuid,
+                    pageSlug: $pageSlug,
+                    translationKey: $translationPlaceholder,
+                    sortOrder: $sortOrder,
+                    enabled: $enabled,
+                    align: $align,
+                    contextId: $contextId,
+                    permissionId: $permissionId,
+                    authVisibility: $authVisibility
+                );
+            }
 
             $this->db->commit();
 
@@ -366,7 +419,9 @@ final class NavigationGenerator
                 'success' => true,
 
                 'navigation_uuid' =>
-                    $navigationUuid,
+                    $existingNavigationExists
+                    ? $existingNavigationUuid
+                    : $navigationUuid,
 
                 'parent_id' =>
                     $parentId !== ''
@@ -737,31 +792,49 @@ final class NavigationGenerator
     }
 
     /**
-     * Stellt sicher, dass der Translation-Placeholder für einen Container existiert.
+     * Fügt einen reinen Navigations-Container ein.
+     *
+     * Der Container ist nicht an eine Page gebunden.
      */
-    private function ensureTranslationPlaceholder(
-        string $placeholder
+
+
+    /**
+     * Ordnet einen bereits vorhandenen Seiteneintrag
+     * einem neu angelegten Container unter.
+     *
+     * Andere Eigenschaften bleiben unverändert.
+     */
+    private function updateExistingNavigationParent(
+        ?string $parentId,
+        ?string $pageUuid,
+        string $contextId
     ): void {
+
         $sql = '
-            INSERT INTO translation_placeholder (
-                id
-            ) VALUES (?)
-            ON DUPLICATE KEY UPDATE
-                id = VALUES(id)
+            UPDATE navigation
+            SET
+                parent_id = ?,
+                position = "sub"
+            WHERE
+                fk_page_uuid = ?
+                AND context_id = ?
+                AND is_container = 0
         ';
 
         $stmt = $this->db->prepare($sql);
 
         if (! $stmt) {
             throw new RuntimeException(
-                'NavigationGenerator: Translation-Placeholder konnte nicht vorbereitet werden: '
+                'NavigationGenerator: Prepare Navigation-Update fehlgeschlagen: '
                 .$this->db->error
             );
         }
 
         $stmt->bind_param(
-            's',
-            $placeholder
+            'sss',
+            $parentId,
+            $pageUuid,
+            $contextId
         );
 
         if (! $stmt->execute()) {
@@ -769,90 +842,13 @@ final class NavigationGenerator
             $stmt->close();
 
             throw new RuntimeException(
-                'NavigationGenerator: Translation-Placeholder konnte nicht angelegt werden: '
+                'NavigationGenerator: Navigation-Update fehlgeschlagen: '
                 .$error
             );
         }
 
         $stmt->close();
     }
-
-    /**
-     * Stellt die initialen DE/EN/FR-Übersetzungen für einen Container sicher.
-     *
-     * Bestehende Übersetzungen werden nicht überschrieben.
-     */
-    private function ensureContainerTranslations(
-        string $placeholder
-    ): void {
-        $label =
-            ucwords(
-                str_replace(
-                    '_',
-                    ' ',
-                    strtolower(
-                        trim($placeholder)
-                    )
-                )
-            );
-
-        if ($label === '') {
-            throw new RuntimeException(
-                'NavigationGenerator: Container-Übersetzung konnte nicht erzeugt werden.'
-            );
-        }
-
-        foreach (['de', 'en', 'fr'] as $languageId) {
-            $translationUuid = $this->uuidV4();
-
-            $sql = '
-                INSERT INTO translation (
-                    translation_uuid,
-                    fk_translation_holder,
-                    fk_language_id,
-                    label
-                ) VALUES (?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    label = label
-            ';
-
-            $stmt = $this->db->prepare($sql);
-
-            if (! $stmt) {
-                throw new RuntimeException(
-                    'NavigationGenerator: Translation konnte nicht vorbereitet werden: '
-                    .$this->db->error
-                );
-            }
-
-            $stmt->bind_param(
-                'ssss',
-                $translationUuid,
-                $placeholder,
-                $languageId,
-                $label
-            );
-
-            if (! $stmt->execute()) {
-                $error = $stmt->error;
-                $stmt->close();
-
-                throw new RuntimeException(
-                    'NavigationGenerator: Translation konnte nicht angelegt werden: '
-                    .$error
-                );
-            }
-
-            $stmt->close();
-        }
-    }
-
-    /**
-     * Fügt einen reinen Navigations-Container ein.
-     *
-     * Der Container ist nicht an eine Page gebunden.
-     */
-
 
     private function insertContainerNavigation(
         string $navigationUuid,
@@ -863,7 +859,7 @@ final class NavigationGenerator
         bool $enabled,
         string $align,
         string $contextId,
-        string $permissionId,
+        ?string $permissionId,
         string $authVisibility
     ): void {
 
@@ -881,6 +877,7 @@ final class NavigationGenerator
             INSERT INTO navigation (
                 nav_uuid,
                 parent_id,
+                is_container,
                 position,
                 fk_page_uuid,
                 seo_slug,
@@ -890,8 +887,8 @@ final class NavigationGenerator
                 nav_align,
                 context_id,
                 required_permission_id,
-                auth_visibility            
-            ) VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+                auth_visibility
+            ) VALUES (?, ?, 1, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
         ';
 
         $stmt = $this->db->prepare($sql);
@@ -945,7 +942,7 @@ final class NavigationGenerator
         bool $enabled,
         string $align,
         string $contextId,
-        string $permissionId,
+        ?string $permissionId,
         string $authVisibility
     ): void {
         $sql = '

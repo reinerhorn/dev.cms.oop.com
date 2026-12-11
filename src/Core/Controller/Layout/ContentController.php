@@ -168,6 +168,14 @@ class ContentController
                     : [];
             }
 
+            error_log(
+                'CONTENT FORM CLASS: '
+                .print_r(
+                    $block['config']['ui']['form_class'] ?? 'NICHT VORHANDEN',
+                    true
+                )
+            );
+
             $blocks[] = $block;
         }
 

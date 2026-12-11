@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CMS\Application\FormData\Generator;
 
 use mysqli;
+use CMS\Core\Service\TranslationService;
 use RuntimeException;
 use Throwable;
 
@@ -21,38 +22,7 @@ final class PageGenerator
         $this->validPageContexts = $validPageContexts;
     }
 
-    /**
-     * Erzeugt eine Page inklusive:
-     *
-     * - Slug-Placeholder
-     * - Translation-Placeholder
-     * - Page
-     * - DE/EN/FR Translation-Einträge
-     *
-     * Navigation wird hier bewusst NICHT erzeugt.
-     *
-     */
-    public function createNavigationTranslation(
-        string $placeholder,
-        string $text
-    ): void {
-        $this->createTranslationPlaceholder(
-            $placeholder
-        );
-
-        foreach (
-            ['de', 'en', 'fr']
-            as $languageId
-        ) {
-            $this->insertTranslation(
-                $placeholder,
-                $languageId,
-                $text
-            );
-        }
-    }
-
-    /**
+        /**
      * @param array<string,mixed> $config
      * @return array<string,mixed>
      */
@@ -323,9 +293,12 @@ final class PageGenerator
              * -----------------------------------------------------
              */
 
+            $translationService = TranslationService::getInstance();
+
             $translationPlaceholder =
-                $this->buildTranslationPlaceholder(
-                    $pageSlug
+                $translationService->buildPlaceholder(
+                    $context,
+                    $this->buildPageName($pageSlug)
                 );
 
             /*
@@ -350,19 +323,9 @@ final class PageGenerator
 
         try {
             if ($slugMode === 'new') {
-                /*
-                 * Page Translation Placeholder
-                 */
-                $this->createTranslationPlaceholder(
-                    $translationPlaceholder
-                );
-
-                /*
-                 * Standard-Übersetzungen
-                 */
-                $this->createTranslations(
+                $translationService->ensureTranslations(
                     $translationPlaceholder,
-                    $pageSlug
+                    $this->buildPageName($pageSlug)
                 );
 
                 /*
@@ -646,46 +609,6 @@ final class PageGenerator
         ?int $sortOrder
     ): string {
 
-        /*
-         * Prüfen, ob die Navigation-ID bereits einer Page gehört.
-         */
-        $checkStmt = $this->db->prepare("
-            SELECT page_uuid, slug
-            FROM page
-            WHERE nav_id = ?
-            LIMIT 1
-        ");
-
-        if (!$checkStmt) {
-            throw new RuntimeException(
-                'PageGenerator: nav_id-Prüfung konnte nicht vorbereitet werden: '
-                .$this->db->error
-            );
-        }
-
-        $checkStmt->bind_param('s', $navId);
-
-        if (!$checkStmt->execute()) {
-            $error = $checkStmt->error;
-            $checkStmt->close();
-
-            throw new RuntimeException(
-                'PageGenerator: nav_id-Prüfung fehlgeschlagen: '
-                .$error
-            );
-        }
-
-        $existingNav = $checkStmt->get_result()->fetch_assoc();
-        $checkStmt->close();
-
-        if ($existingNav) {
-            throw new RuntimeException(
-                'Die Navigation-ID "'.$navId.'" wird bereits von einer Page verwendet '
-                .'(Slug: '.$existingNav['slug'].'). '
-                .'Bitte wählen Sie eine andere nav_id im Select.'
-            );
-        }
-
         $pageUuid =
             $this->uuidV4();
 
@@ -830,181 +753,7 @@ final class PageGenerator
         $stmt->close();
     }
 
-    /**
-     * Erzeugt den Translation-Placeholder.
-     */
-    private function createTranslationPlaceholder(
-        string $placeholder
-    ): void {
-        $sql = '
-            INSERT INTO translation_placeholder (
-                id
-            ) VALUES (?)
-            ON DUPLICATE KEY UPDATE
-                id = VALUES(id)
-        ';
-
-        $stmt =
-            $this->db->prepare($sql);
-
-        if (! $stmt) {
-            throw new RuntimeException(
-                'PageGenerator: Translation-Placeholder konnte nicht vorbereitet werden: '
-                .$this->db->error
-            );
-        }
-
-        $stmt->bind_param(
-            's',
-            $placeholder
-        );
-
-        if (! $stmt->execute()) {
-            $error =
-                $stmt->error;
-
-            $stmt->close();
-
-            throw new RuntimeException(
-                'PageGenerator: Translation-Placeholder konnte nicht angelegt werden: '
-                .$error
-            );
-        }
-
-        $stmt->close();
-    }
-
-    /**
-     * Prüft, ob Translation-Placeholder existiert.
-     */
-    private function translationPlaceholderExists(
-        string $placeholder
-    ): bool {
-        $sql = '
-            SELECT id
-            FROM translation_placeholder
-            WHERE id = ?
-            LIMIT 1
-        ';
-
-        $stmt =
-            $this->db->prepare($sql);
-
-        if (! $stmt) {
-            throw new RuntimeException(
-                'PageGenerator: SELECT translation_placeholder fehlgeschlagen: '
-                .$this->db->error
-            );
-        }
-
-        $stmt->bind_param(
-            's',
-            $placeholder
-        );
-
-        $stmt->execute();
-
-        $stmt->store_result();
-
-        $exists =
-            $stmt->num_rows > 0;
-
-        $stmt->close();
-
-        return $exists;
-    }
-
-    /**
-     * Erzeugt DE/EN/FR Übersetzungen.
-     */
-    private function createTranslations(
-        string $placeholder,
-        string $pageSlug
-    ): void {
-        $translations = [
-            'de' =>
-                $this->buildPageName(
-                    $pageSlug
-                ),
-
-            'en' =>
-                $this->buildPageName(
-                    $pageSlug
-                ),
-
-            'fr' =>
-                $this->buildPageName(
-                    $pageSlug
-                ),
-        ];
-
-        foreach (
-            $translations as $languageId => $text
-        ) {
-            $this->insertTranslation(
-                $placeholder,
-                $languageId,
-                $text
-            );
-        }
-    }
-
-    /**
-     * Fügt eine Translation ein.
-     */
-    private function insertTranslation(
-        string $placeholder,
-        string $languageId,
-        string $text
-    ): void {
-        $translationUuid =
-            $this->uuidV4();
-
-        $sql = '
-            INSERT INTO translation (
-                translation_uuid,
-                fk_translation_holder,
-                fk_language_id,
-                label
-            ) VALUES (?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                label = VALUES(label)
-        ';
-
-        $stmt =
-            $this->db->prepare($sql);
-
-        if (! $stmt) {
-            throw new RuntimeException(
-                'PageGenerator: Translation INSERT konnte nicht vorbereitet werden: '
-                .$this->db->error
-            );
-        }
-
-        $stmt->bind_param(
-            'ssss',
-            $translationUuid,
-            $placeholder,
-            $languageId,
-            $text
-        );
-
-        if (! $stmt->execute()) {
-            $error =
-                $stmt->error;
-
-            $stmt->close();
-
-            throw new RuntimeException(
-                'PageGenerator: Translation konnte nicht angelegt werden: '
-                .$error
-            );
-        }
-
-        $stmt->close();
-    }
-
-    /**
+                    /**
      * Stellt sicher, dass ein Slug-Placeholder existiert.
      *
      * @return string Placeholder-ID
@@ -1088,37 +837,7 @@ final class PageGenerator
         return $slug;
     }
 
-    /**
-     * Baut den Translation-Placeholder.
-     */
-    private function buildTranslationPlaceholder(
-        string $slug
-    ): string {
-        $slug =
-            strtoupper(
-                preg_replace(
-                    '/[^A-Z0-9]+/',
-                    '_',
-                    strtoupper($slug)
-                ) ?? ''
-            );
-
-        $slug =
-            trim(
-                $slug,
-                '_'
-            );
-
-        if ($slug === '') {
-            throw new RuntimeException(
-                'PageGenerator: Translation-Placeholder konnte nicht erzeugt werden.'
-            );
-        }
-
-        return 'PAGE_'.$slug.'_LABEL';
-    }
-
-    /**
+        /**
      * Baut den Page-Namen.
      */
     private function buildPageName(

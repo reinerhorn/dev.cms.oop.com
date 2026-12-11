@@ -43,7 +43,7 @@ final class Router
             $language = $_SESSION['language'] ?? 'de';
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             header('Pragma: no-cache');
-            header('Location: /'.$language.'/startseite');
+            header('Location: /');
             exit;
         }
 
@@ -57,7 +57,7 @@ final class Router
             // Kein Token → zurück zur Login-Seite
             if ($token === '') {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /'.$language.'/login-area');
+                header('Location: /login-area');
                 exit;
             }
 
@@ -79,7 +79,7 @@ final class Router
             // Ungültiger oder bereits genutzter Token
             if (! $user) {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /'.$language.'/login-area');
+                header('Location: /login-area');
                 exit;
             }
 
@@ -105,9 +105,9 @@ final class Router
             // Redirect nach Rolle
             if (str_starts_with($user['role_id'], 'admin-')) {
 
-                header('Location: /de/adminbereich');
+                header('Location: /adminbereich');
             } else {
-                header('Location: /de/memberbereich');
+                header('Location: /memberbereich');
             }
             exit;
         }

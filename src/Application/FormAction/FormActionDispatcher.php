@@ -206,7 +206,14 @@ final class FormActionDispatcher
                 );
             }
 
-            $handler = new $handlerClass($this->db);
+            $reflection = new \ReflectionClass($handlerClass);
+            $constructor = $reflection->getConstructor();
+
+            if ($constructor === null || $constructor->getNumberOfParameters() === 0) {
+                $handler = $reflection->newInstance();
+            } else {
+                $handler = $reflection->newInstance($this->db);
+            }
 
             if (! method_exists($handler, 'handle')) {
                 throw new RuntimeException(
