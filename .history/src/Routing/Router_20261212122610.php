@@ -1,8 +1,11 @@
 <?php
 declare(strict_types=1);
 namespace CMS\Routing;
-use CMSApp;
+use CMS\Core\CMSApp;
 use CMS\Core\Controller\Admin\NavigationOrderController;
+use CMS\Core\Controller\Admin\NavigationContainerOptionsController;
+use CMS\Application\Handler\Auth\LogoutHandler;
+use CMS\Application\Handler\Auth\ActivityHandler;
 /**
  * Router
  *
@@ -22,7 +25,7 @@ final class Router
     public static function dispatch(): void
     {
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        $uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
+        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
 
         // =============================
         // AJAX / API
@@ -40,7 +43,7 @@ final class Router
             $language = $_SESSION['language'] ?? 'de';
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
             header('Pragma: no-cache');
-            header('Location: /' . $language . '/startseite');
+            header('Location: /');
             exit;
         }
 
@@ -54,7 +57,7 @@ final class Router
             // Kein Token → zurück zur Login-Seite
             if ($token === '') {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /' . $language . '/login-area');
+                header('Location: /login');
                 exit;
             }
 
@@ -74,9 +77,9 @@ final class Router
             $stmt->close();
 
             // Ungültiger oder bereits genutzter Token
-            if (!$user) {
+            if (! $user) {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /' . $language . '/login-area');
+                header('Location: /login');
                 exit;
             }
 
@@ -101,70 +104,32 @@ final class Router
 
             // Redirect nach Rolle
             if (str_starts_with($user['role_id'], 'admin-')) {
-                
-                header('Location: /de/adminbereich');
+
+                header('Location: /adminbereich');
             } else {
-                header('Location: /de/memberbereich');
+                header('Location: /memberbereich');
             }
             exit;
         }
 
         // =============================
         // SYSTEM ACTIONS (z. B. Logout)
-        // =============================
-        if ($uri === '/auth/logout' && $method === 'POST') {         
-            error_log('LOGOUT ROUTE HIT');
-            error_log('LOGOUT SESSION BEFORE: ' . print_r($_SESSION, true));
-            error_log('LOGOUT POST: ' . print_r($_POST, true));
-            // CSRF prüfen
-            if (
-                empty($_POST['_csrf']) ||
-                empty($_SESSION['_csrf']) ||
-                !hash_equals($_SESSION['_csrf'], $_POST['_csrf'])
-            ) {
-                $language = $_SESSION['language'] ?? 'de';
-                header('Location: /' . $language . '/startseite');
-                exit;
-            }
-
-            // Sprache merken
-            $language = $_SESSION['language'] ?? 'de';
-
-            // Session vollständig leeren
-            $_SESSION = [];
-            error_log('SESSION CLEARED');
-
-            // Session-Cookie löschen
-            if (ini_get('session.use_cookies')) {
-                $params = session_get_cookie_params();
-                setcookie(
-                    session_name(),
-                    '',
-                    time() - 42000,
-                    $params['path'],
-                    $params['domain'],
-                    $params['secure'],
-                    $params['httponly']
-                );
-            }
-
-            // Session zerstören
-            session_destroy();
-            error_log('SESSION DESTROYED');
-
-            // Neue Session für nächsten Request starten
-            session_start();
-            error_log('NEW SESSION STARTED: ' . session_id());
-            // CSRF wird zentral im Bootstrap / CMSApp initialisiert
-            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-            header('Pragma: no-cache');
-            error_log('LOGOUT REDIRECT: /' . $language . '/startseite');
-            // Redirect zur Startseite
-            header('Location: /' . $language . '/startseite');
+        // ---------------------------------
+        // LOGOUT (POST) → zentraler Handler
+        // ---------------------------------
+        // ---------------------------------
+        // AKTIVITÄT aktualisieren (POST)
+        // ---------------------------------
+        if ($uri === '/auth/activity' && $method === 'POST') {
+            (new ActivityHandler())->handle();
             exit;
         }
 
-        // =============================
+        if ($uri === '/auth/logout' && $method === 'POST') {
+            (new LogoutHandler())->handle();
+            exit;
+        }
+
         // Alles andere ist NICHT Aufgabe
         // des Routers → Request durchlassen
         // =============================
@@ -183,14 +148,15 @@ final class Router
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'success' => false,
-                'error'   => 'Method Not Allowed',
+                'error' => 'Method Not Allowed',
             ]);
             exit;
         }
 
         match ($uri) {
             '/ajax/navigation/order' => (new NavigationOrderController())->moveToPosition(),
-            default                  => self::jsonNotFound(),
+            '/ajax/navigation/container-options' => (new NavigationContainerOptionsController())->load(),
+            default => self::jsonNotFound(),
         };
     }
 
@@ -200,7 +166,7 @@ final class Router
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success' => false,
-            'error'   => 'Endpoint not found',
+            'error' => 'Endpoint not found',
         ]);
         exit;
     }

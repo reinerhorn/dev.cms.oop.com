@@ -86,6 +86,19 @@ final class CMSAppFrontend
                 );
             }
 
+            // -------------------------------------------------
+            // Besucher erfassen (ohne Admin und Backend)
+            // -------------------------------------------------
+
+            if (
+                strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+                && !in_array($pageContext, ['admin', 'backend'], true)
+            ) {
+                $besucherTracker = new \CMS\Application\Besucher\BesucherTracker($db);
+                $besucherTracker->track();
+            }
+
+
             // Navigation passend zum Seitenkontext bestimmen.
             $navId = $pageContext === 'admin'
                 ? 'adminNav'

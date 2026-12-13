@@ -10,9 +10,10 @@ final class AuthHandler
     public function handle(array $data, array $pageMeta): array
     {
         $frontend = $pageMeta['frontend'] ?? null;
-        error_log('LOGIN HANDLER HIT');
-        error_log('LOGIN DATA = '.json_encode($data));
-        error_log('LOGIN PAGE META = '.json_encode($pageMeta));
+        $logger = new LoginLogger();
+       // error_log('LOGIN HANDLER HIT');
+      //  error_log('LOGIN DATA = '.json_encode($data));
+       // error_log('LOGIN PAGE META = '.json_encode($pageMeta));
 
         $email = strtolower(trim((string) ($data['email'] ?? '')));
         $password = (string) ($data['password'] ?? '');
@@ -21,6 +22,13 @@ final class AuthHandler
         // 1) Validierung
         // -------------------------------------------------
         if ($email === '' || $password === '') {
+            $logger->record(
+                null,
+                $email !== '' ? $email : null,
+                'pending',
+                'missing_credentials'
+            );
+
             return [
                 'status' => 'error',
                 'message' => 'E-Mail oder Passwort fehlt',
@@ -53,15 +61,16 @@ final class AuthHandler
         $stmt->close();
 
         error_log('>>> LOGIN USER QUERY: '.number_format(microtime(true) - $query_start, 6).' sec');
-        error_log('LOGIN USER = '.print_r($user, true));
+        // Benutzer- und Passwort-Hash-Daten nicht protokollieren.
 
+        $verify = false;
         if ($user && isset($user['password'])) {
-            error_log('PASSWORD HASH FROM DB = '.$user['password']);
+          //  error_log('PASSWORD HASH FROM DB = '.$user['password']);
 
             $verify_start = microtime(true);
 
-            error_log('LOGIN PASSWORD LENGTH = '.strlen($password));
-            error_log('LOGIN PASSWORD SHA256 = '.hash('sha256', $password));
+           // error_log('LOGIN PASSWORD LENGTH = '.strlen($password));
+           // error_log('LOGIN PASSWORD SHA256 = '.hash('sha256', $password));
 
             $verify = password_verify($password, $user['password']);
 
@@ -74,6 +83,13 @@ final class AuthHandler
             || ! isset($user['password'])
             || ! $verify
         ) {
+            $logger->record(
+                $user['id'] ?? null,
+                $email,
+                'failed',
+                $user ? 'wrong_password' : 'unknown_email'
+            );
+
             return [
                 'status' => 'error',
                 'message' => 'E-Mail oder Passwort ist falsch',
@@ -85,6 +101,13 @@ final class AuthHandler
         // 2.1) Account noch nicht verifiziert
         // -------------------------------------------------
         if ((int) ($user['is_verified'] ?? 0) !== 1) {
+            $logger->record(
+                (string) $user['id'],
+                $email,
+                'pending',
+                'account_unverified'
+            );
+
             return [
                 'status' => 'error',
                 'message' => 'Bitte bestätige zuerst deine E-Mail-Adresse',
@@ -123,6 +146,13 @@ final class AuthHandler
             }
             // Checkbox wurde noch nicht bestätigt
             if (empty($data['agree'])) {
+                $logger->record(
+                    (string) $user['id'],
+                    $email,
+                    'pending',
+                    'legal_acceptance_missing'
+                );
+
                 return [
                     'status' => 'error',
                     'message' => 'Bitte akzeptiere die aktualisierten AGB und Datenschutzbestimmungen',
@@ -170,8 +200,14 @@ final class AuthHandler
 
         error_log('>>> LOGIN AUTHSERVICE: '.number_format(microtime(true) - $auth_start, 6).' sec');
 
+        $logger->record(
+            (string) $user['id'],
+            $email,
+            'success',
+            null
+        );
+
         error_log('LOGIN SUCCESS USER_ID='.$user['id']);
-        error_log('SESSION AFTER LOGIN = '.json_encode($_SESSION));
         error_log('ROLE_ID BEFORE RESOLVE = '.($_SESSION['role_id'] ?? 'NULL'));
 
 

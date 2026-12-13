@@ -30,42 +30,107 @@ class AuthService
         return $_SESSION[self::SESSION_ROLE_ID] ?? null;
     }
 
+    /**
+     * Zentrale Session-Initialisierung.
+     *
+     * @return bool false, wenn ein Timeout festgestellt wurde.
+     */
+    public function initializeSession(int $timeoutSeconds = 900): bool
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        $lastActivity = $_SESSION['last_activity'] ?? null;
+
+        if (
+            $this->isLoggedIn()
+            && is_numeric($lastActivity)
+            && (time() - (int) $lastActivity) >= $timeoutSeconds
+        ) {
+            $this->logout('security', 'session_expired');
+            return false;
+        }
+
+        $_SESSION['last_activity'] = time();
+
+        if (empty($_SESSION['_csrf'])) {
+            $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+        }
+
+        return true;
+    }
+
+
     // =========================
     // Login / Logout
     // =========================
 
     public function login(string $userId, string $roleId): void
     {
-        error_log('AUTH LOGIN START');
-
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
-            error_log('SESSION STARTED');
+        }
+
+        if (!headers_sent()) {
+            session_regenerate_id(true);
         }
 
         $_SESSION[self::SESSION_USER_ID] = $userId;
         $_SESSION[self::SESSION_ROLE_ID] = $roleId;
+        $_SESSION['last_activity'] = time();
 
-        error_log('SESSION DATA WRITTEN');
-
-        if (! headers_sent()) {
-            session_regenerate_id(true);
-            error_log('SESSION REGENERATED');
-        } else {
-            error_log('HEADERS ALREADY SENT');
+        if (empty($_SESSION['_csrf'])) {
+            $_SESSION['_csrf'] = bin2hex(random_bytes(32));
         }
-
-        error_log('AUTH LOGIN END');
     }
 
-    public function logout(): void
+    public function logout(
+        string $eventType = 'logout',
+        ?string $reason = null
+    ): void
     {
-        // 1) Session komplett leeren
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        // Logout protokollieren, bevor die Session gelöscht wird.
+        $userId = $_SESSION[self::SESSION_USER_ID] ?? null;
+        $email = null;
+
+        if (is_string($userId) && $userId !== '') {
+            try {
+                $db = CMSApp::getDb();
+
+                $stmt = $db->prepare(
+                    "SELECT email FROM login_users WHERE id = ? LIMIT 1"
+                );
+
+                $stmt->bind_param('s', $userId);
+                $stmt->execute();
+
+                $userData = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+
+                $email = $userData['email'] ?? null;
+
+            } catch (\Throwable $e) {
+                error_log('LOGOUT USER LOOKUP ERROR: ' . $e->getMessage());
+            }
+        }
+
+        (new LoginLogger())->record(
+            is_string($userId) ? $userId : null,
+            $email,
+            $eventType,
+            $reason
+        );
+
         $_SESSION = [];
 
-        // 2) Session-Cookie im Browser löschen
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
+
             setcookie(
                 session_name(),
                 '',
@@ -77,12 +142,7 @@ class AuthService
             );
         }
 
-        // 3) Session zerstören
         session_destroy();
-
-        // 4) Frische Session als Gast starten
-        session_start();
-        session_regenerate_id(true);
     }
 
     // =========================

@@ -1,0 +1,68 @@
+<div class="log-container">
+
+    <div class="log-header">
+        <h2>Systemprotokoll</h2>
+
+        <div class="log-info">
+            <span>Datenquelle: {{ log_table }}</span>
+            <span>Einträge: {{ log_count }}</span>
+        </div>
+    </div>
+
+    {% if logs is not empty %}
+
+        <div class="log-table-wrapper">
+            <table class="log-table">
+
+                <thead>
+                    <tr>
+                        <th>Datum / Uhrzeit</th>
+                        <th>Benutzer-ID</th>
+                        <th>E-Mail / Besucher</th>
+                        <th>Ereignis</th>
+                        <th>Grund</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td>
+                                {{ log.created_at|default(log.besucherdatum|default('-')) }}
+                            </td>
+
+                            <td>
+                                {{ log.user_id|default('-') }}
+                            </td>
+
+                            <td>
+                                {{ log.email|default(log.ip_address|default('-')) }}
+                            </td>
+
+                            <td>
+                                {% set event = log.event_type|default(log.besuchertyp|default('-')) %}
+
+                                <span class="log-event log-event-{{ event|lower }}">
+                                    {{ event }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ log.reason|default('-') }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    {% else %}
+
+        <p class="log-empty">
+            Keine Protokolleinträge vorhanden.
+        </p>
+
+    {% endif %}
+
+</div>

@@ -89,10 +89,6 @@ class RoleService
 
     public function getCurrentRoleId(): string
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-
         return $_SESSION['role_id'] ?? 'guest-role-000';
     }
 

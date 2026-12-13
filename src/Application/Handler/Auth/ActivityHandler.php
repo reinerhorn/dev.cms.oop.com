@@ -41,7 +41,6 @@ final class ActivityHandler
             return;
         }
 
-        $_SESSION['last_activity'] = time();
 
         echo json_encode([
             'success' => true,

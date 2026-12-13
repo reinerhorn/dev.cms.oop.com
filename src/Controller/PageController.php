@@ -62,7 +62,7 @@ class PageController
         // 1.5) Login-Guard: eingeloggte User nicht auf Login-Seite lassen
         $roleId = $this->roleService->getCurrentRoleId();
 
-        if ($slug === 'login-area' && $roleId !== 'guest-role-000') {
+        if ($slug === 'login' && $roleId !== 'guest-role-000') {
             $redirect = $this->accessResolver->resolveStartPage(
                 $roleId,
                 $language

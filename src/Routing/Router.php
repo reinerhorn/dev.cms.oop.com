@@ -57,7 +57,7 @@ final class Router
             // Kein Token → zurück zur Login-Seite
             if ($token === '') {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /login-area');
+                header('Location: /login');
                 exit;
             }
 
@@ -79,7 +79,7 @@ final class Router
             // Ungültiger oder bereits genutzter Token
             if (! $user) {
                 $language = $_SESSION['language'] ?? 'de';
-                header('Location: /login-area');
+                header('Location: /login');
                 exit;
             }
 
