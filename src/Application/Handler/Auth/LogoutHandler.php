@@ -10,7 +10,8 @@ class LogoutHandler
 {
     public function handle(): void
     {
-        header('Content-Type: application/json; charset=utf-8');
+        $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+        $wantsJson = str_contains($accept, 'application/json');
 
         $csrfPost = $_POST['_csrf'] ?? '';
         $csrfSession = $_SESSION['_csrf'] ?? '';
@@ -48,10 +49,16 @@ class LogoutHandler
 
             http_response_code(403);
 
-            echo json_encode([
-                'success' => false,
-                'message' => 'CSRF-Prüfung fehlgeschlagen.',
-            ]);
+            if ($wantsJson) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'CSRF-Prüfung fehlgeschlagen.',
+                ]);
+            } else {
+                header('Content-Type: text/plain; charset=utf-8');
+                echo 'Abmeldung fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut.';
+            }
 
             exit;
         }
@@ -62,12 +69,20 @@ class LogoutHandler
         $authService = new AuthService();
         $authService->logout();
 
-        http_response_code(200);
+        $redirect = '/'.$language.'/startseite';
 
-        echo json_encode([
-            'success' => true,
-            'redirect' => '/'.$language.'/startseite',
-        ]);
+        if ($wantsJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'redirect' => $redirect,
+            ]);
+        } else {
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+            header('Location: '.$redirect, true, 303);
+        }
 
         exit;
     }

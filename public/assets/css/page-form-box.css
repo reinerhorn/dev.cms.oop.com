@@ -63,6 +63,16 @@ form[data-form] input {
   box-sizing: border-box;
 }
 
+/* DB-JSON Besucherliste: Eingabefelder ohne Formular-Unterstreichung */
+form[data-form] .visitor-record-list .visitor-record-table input[data-record-field],
+form[data-form] .visitor-record-list .visitor-record-table input[data-record-field]:focus,
+form[data-form] .visitor-record-list .visitor-record-table input[data-record-field]:hover {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent;
+}
+
 form[data-form] input:focus {
   outline: none;
 }

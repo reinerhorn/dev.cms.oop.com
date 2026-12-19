@@ -1,0 +1,31 @@
+/* Formular als Block */
+
+.form-besucher {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+/* Überschrift */
+
+.form-besucher h1 {
+    grid-column: 1 / -1;
+    margin: 0 0 10px;
+}
+
+/* Eintrag auswählen */
+
+.form-besucher .form-group:has([name="besucher_load_id"]) {
+    grid-column: 1 / -1;
+    margin-bottom: 15px;
+}
+
+/* Alle übrigen Felder */
+
+.form-besucher .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}

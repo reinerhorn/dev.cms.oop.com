@@ -1,0 +1,6 @@
+main.content > article.content-block:first-of-type {
+    text-align: center;
+}
+main.content > article.content-block:first-of-type .content-text:not(:empty) {
+    text-align: center;
+}

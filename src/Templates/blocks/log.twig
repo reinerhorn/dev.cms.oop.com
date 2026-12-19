@@ -1,68 +1,367 @@
-<div class="log-container">
+<div class="log-dashboard">
 
-    <div class="log-header">
-        <h2>Systemprotokoll</h2>
-
-        <div class="log-info">
-            <span>Datenquelle: {{ log_table }}</span>
-            <span>Einträge: {{ log_count }}</span>
+    <div class="log-dashboard-header">
+        <div>
+            <h2>Besucherstatistik</h2>
+            <p>Übersicht der erfassten Seitenbesuche</p>
         </div>
+
+        <span class="log-total">{{ block.stats.total }} Besuche</span>
     </div>
 
-    {% if logs is not empty %}
+    <div class="log-periods">
+        {% for item in block.period_links %}
+            <a href="{{ item.url }}"
+               class="{{ item.active ? 'active' : '' }}">
+                {{ item.label }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <div class="log-stat-cards">
+
+        <div class="log-stat-card">
+            <span>Gesamtbesuche</span>
+            <strong>{{ block.stats.total }}</strong>
+        </div>
+
+        <div class="log-stat-card human">
+            <span>Menschen</span>
+            <strong>{{ block.stats.humans }}</strong>
+        </div>
+
+        <div class="log-stat-card bot">
+            <span>Bots</span>
+            <strong>{{ block.stats.bots }}</strong>
+        </div>
+
+        <div class="log-stat-card unknown">
+            <span>Unbekannt</span>
+            <strong>{{ block.stats.unknowns }}</strong>
+        </div>
+
+    </div>
+
+    <section class="log-panel">
+
+        <h3>Besucherentwicklung</h3>
+
+        {% if block.chart is not empty %}
+
+            <div class="log-chart">
+
+                {% for item in block.chart %}
+
+                    <div class="log-chart-column">
+
+                        <div class="log-chart-bar">
+
+                            <div class="log-bar-human"
+                                 style="height: {{ item.humans / block.chart_max * 100 }}%">
+                            </div>
+
+                            <div class="log-bar-bot"
+                                 style="height: {{ item.bots / block.chart_max * 100 }}%">
+                            </div>
+
+                            <div class="log-bar-unknown"
+                                 style="height: {{ item.unknowns / block.chart_max * 100 }}%">
+                            </div>
+
+                        </div>
+
+                        <span class="log-chart-value">
+                            {{ item.total }}
+                        </span>
+
+                        <span class="log-chart-label">
+                            {{ item.label }}
+                        </span>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="log-legend">
+                <span class="human">Menschen</span>
+                <span class="bot">Bots</span>
+                <span class="unknown">Unbekannt</span>
+            </div>
+
+        {% else %}
+
+            <p>Keine Daten für diesen Zeitraum vorhanden.</p>
+
+        {% endif %}
+
+    </section>
+
+    <section class="log-panel">
+
+        <h3>Protokolleinträge</h3>
+
+        <div class="log-filters">
+            {% for item in block.type_links %}
+                <a href="{{ item.url }}"
+                   class="{{ item.active ? 'active' : '' }}">
+                    {{ item.label }}
+                </a>
+            {% endfor %}
+        </div>
 
         <div class="log-table-wrapper">
+
             <table class="log-table">
 
                 <thead>
                     <tr>
-                        <th>Datum / Uhrzeit</th>
-                        <th>Benutzer-ID</th>
-                        <th>E-Mail / Besucher</th>
-                        <th>Ereignis</th>
-                        <th>Grund</th>
+                        <th>Datum</th>
+                        <th>IP-Adresse</th>
+                        <th>Browser</th>
+                        <th>Betriebssystem</th>
+                        <th>Seite</th>
+                        <th>Typ</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {% for log in logs %}
+
+                    {% for log in block.logs %}
+
                         <tr>
-                            <td>
-                                {{ log.created_at|default(log.besucherdatum|default('-')) }}
-                            </td>
+                            <td>{{ log.besucherdatum }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td>{{ log.browser }}</td>
+                            <td>{{ log.betriebssystem }}</td>
+                            <td>{{ log.seite }}</td>
 
                             <td>
-                                {{ log.user_id|default('-') }}
-                            </td>
-
-                            <td>
-                                {{ log.email|default(log.ip_address|default('-')) }}
-                            </td>
-
-                            <td>
-                                {% set event = log.event_type|default(log.besuchertyp|default('-')) %}
-
-                                <span class="log-event log-event-{{ event|lower }}">
-                                    {{ event }}
+                                <span class="log-badge {{ log.besuchertyp }}">
+                                    {{ log.besuchertyp }}
                                 </span>
                             </td>
+                        </tr>
 
+                    {% else %}
+
+                        <tr>
+                            <td colspan="6">
+                                Keine Protokolleinträge vorhanden.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="log-pagination">
+
+            <span>
+                {{ block.filtered_count }} Einträge |
+                Seite {{ block.page }} von {{ block.pages }}
+            </span>
+
+            <div>
+                {% if block.previous_url %}
+                    <a href="{{ block.previous_url }}">← Zurück</a>
+                {% endif %}
+
+                {% if block.next_url %}
+                    <a href="{{ block.next_url }}">Weiter →</a>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </section>
+
+
+    {# LOGIN-PROTOKOLL #}
+
+    <section class="log-panel">
+
+        <h3>Anmeldeprotokoll</h3>
+
+        <div class="log-stat-cards">
+
+            <div class="log-stat-card">
+                <span>Erfolgreiche Logins</span>
+                <strong>{{ block.login_stats.successes }}</strong>
+            </div>
+
+            <div class="log-stat-card">
+                <span>Fehlgeschlagene Logins</span>
+                <strong>{{ block.login_stats.failures }}</strong>
+            </div>
+
+            <div class="log-stat-card">
+                <span>Logouts</span>
+                <strong>{{ block.login_stats.logouts }}</strong>
+            </div>
+
+            <div class="log-stat-card">
+                <span>Sicherheitsereignisse</span>
+                <strong>{{ block.login_stats.security_events }}</strong>
+            </div>
+
+        </div>
+
+        {# LOGIN-DIAGRAMM #}
+
+        <section class="log-login-chart">
+
+            <h3>Anmeldeaktivität</h3>
+
+            {% if block.login_chart is not empty %}
+
+                <div class="log-chart">
+
+                    {% for item in block.login_chart %}
+
+                        <div class="log-chart-column">
+
+                            <div class="log-chart-bar">
+
+                                <div class="log-bar-success"
+                                     style="height: {{ item.successes / block.login_chart_max * 100 }}%">
+                                </div>
+
+                                <div class="log-bar-failed"
+                                     style="height: {{ item.failures / block.login_chart_max * 100 }}%">
+                                </div>
+
+                                <div class="log-bar-logout"
+                                     style="height: {{ item.logouts / block.login_chart_max * 100 }}%">
+                                </div>
+
+                                <div class="log-bar-security"
+                                     style="height: {{ item.security_events / block.login_chart_max * 100 }}%">
+                                </div>
+
+                            </div>
+
+                            <span class="log-chart-value">
+                                {{ item.total }}
+                            </span>
+
+                            <span class="log-chart-label">
+                                {{ item.label }}
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="log-login-legend">
+                    <span class="success">Erfolgreiche Logins</span>
+                    <span class="failed">Fehlgeschlagene Logins</span>
+                    <span class="logout">Logouts</span>
+                    <span class="security">Sicherheitsereignisse</span>
+                </div>
+
+            {% else %}
+
+                <p>Keine Anmeldeereignisse für diesen Zeitraum vorhanden.</p>
+
+            {% endif %}
+
+        </section>
+
+        <div class="log-filters">
+            {% for item in block.login_type_links %}
+                <a href="{{ item.url }}"
+                   class="{{ item.active ? 'active' : '' }}">
+                    {{ item.label }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <div class="log-table-wrapper">
+
+            <table class="log-table">
+
+                <thead>
+                    <tr>
+                        <th>Datum</th>
+                        <th>E-Mail</th>
+                        <th>IP-Adresse</th>
+                        <th>Ereignis</th>
+                        <th>Grund</th>
+                        <th>Browser / Gerät</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for log in block.login_logs %}
+                        <tr>
+                            <td>{{ log.created_at }}</td>
+                            <td>{{ log.email ?? 'Unbekannt' }}</td>
+                            <td>{{ log.ip_address ?? 'Unbekannt' }}</td>
                             <td>
-                                {{ log.reason|default('-') }}
+                                <span class="log-badge
+                                    {% if log.event_type == 'success' %}
+                                        mensch
+                                    {% elseif log.event_type == 'logout' %}
+                                        bot
+                                    {% else %}
+                                        unbekannt
+                                    {% endif %}">
+                                    {% if log.event_type == 'success' %}
+                                        Erfolgreich
+                                    {% elseif log.event_type == 'failed' %}
+                                        Fehlgeschlagen
+                                    {% elseif log.event_type == 'logout' %}
+                                        Logout
+                                    {% elseif log.event_type == 'security' %}
+                                        Sicherheit
+                                    {% else %}
+                                        {{ log.event_type }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>{{ log.reason ?? '–' }}</td>
+                            <td>{{ log.user_agent ?? '–' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">
+                                Keine Login-Ereignisse vorhanden.
                             </td>
                         </tr>
                     {% endfor %}
                 </tbody>
 
             </table>
+
         </div>
 
-    {% else %}
+        <div class="log-pagination">
 
-        <p class="log-empty">
-            Keine Protokolleinträge vorhanden.
-        </p>
+            <span>
+                {{ block.login_filtered_count }} Ereignisse |
+                Seite {{ block.login_page }} von {{ block.login_pages }}
+            </span>
 
-    {% endif %}
+            <div>
+                {% if block.login_previous_url %}
+                    <a href="{{ block.login_previous_url }}">← Zurück</a>
+                {% endif %}
+
+                {% if block.login_next_url %}
+                    <a href="{{ block.login_next_url }}">Weiter →</a>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </section>
 
 </div>

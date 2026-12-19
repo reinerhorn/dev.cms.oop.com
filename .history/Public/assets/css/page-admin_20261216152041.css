@@ -1,0 +1,111 @@
+/* Besucherformular */
+
+.form-besucher {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+/* Feldgruppe */
+
+.form-besucher .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+/* Beschriftung */
+
+.form-besucher label {
+    display: block;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Eingabefelder */
+
+.form-besucher input,
+.form-besucher select,
+.form-besucher textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Auswahlfeld über gesamte Breite */
+
+.form-besucher .form-group:has([name="besucher_load_id"]) {
+    grid-column: 1 / -1;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .form-besucher {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .form-besucher {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

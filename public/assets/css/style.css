@@ -144,7 +144,7 @@ article.content-block .content-text:not(:empty) {
 
 /* Headline im Content-Block */
 article.content-block .content-headline {
-    text-align: center;
+    text-align: justify;
     font-size: 2rem;
     font-weight: 500;
     font-family: "Roboto Condensed", sans-serif;

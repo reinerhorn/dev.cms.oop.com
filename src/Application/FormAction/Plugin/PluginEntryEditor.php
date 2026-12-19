@@ -91,8 +91,56 @@ final class PluginEntryEditor
 
         $requestData = array_merge(
             $_GET,
-            $_POST
+           // $_POST
         );
+
+        $recordListConfig = is_array(
+            $config['ui']['record_list'] ?? null
+        )
+            ? $config['ui']['record_list']
+            : [];
+
+        $recordListEnabled =
+            ($recordListConfig['enabled'] ?? false) === true;
+
+        $records = [];
+
+        if ($recordListEnabled) {
+            $table = $config['entity']['table'] ?? null;
+            $dateField = $recordListConfig['date_field'] ?? 'besucherdatum';
+            $idField = $recordListConfig['id_field'] ?? 'id';
+
+            if (
+                is_string($table)
+                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $table)
+                && is_string($dateField)
+                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $dateField)
+                && is_string($idField)
+                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $idField)
+            ) {
+                $recordsStmt = $this->db->prepare(
+                    "SELECT * FROM `{$table}` ORDER BY `{$dateField}` DESC, `{$idField}` DESC"
+                );
+
+                if ($recordsStmt && $recordsStmt->execute()) {
+                    $records = $recordsStmt
+                        ->get_result()
+                        ->fetch_all(\MYSQLI_ASSOC);
+                    $recordsStmt->close();
+                } elseif ($recordsStmt) {
+                    error_log(
+                        'ENTRY EDITOR RECORD LIST QUERY ERROR: '
+                        .$recordsStmt->error
+                    );
+                    $recordsStmt->close();
+                } else {
+                    error_log(
+                        'ENTRY EDITOR RECORD LIST PREPARE ERROR: '
+                        .$this->db->error
+                    );
+                }
+            }
+        }
 
         error_log('ENTRY EDITOR REQUEST DATA: '.print_r($requestData, true));
 
@@ -118,7 +166,7 @@ final class PluginEntryEditor
             $loadId = null;
         }
 
-        if ($loadId !== null) {
+        if ($loadId !== null && ! $recordListEnabled) {
 
             error_log(
                 'ENTRY EDITOR LOAD_ID: '.$loadId
@@ -836,6 +884,12 @@ final class PluginEntryEditor
              */
             'fields' =>
                 $fields,
+
+            'records' =>
+                $records,
+
+            'selected_record_id' =>
+                $loadId,
 
             'form_id' =>
                 $config['form_id'] ?? null,

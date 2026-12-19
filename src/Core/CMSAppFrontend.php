@@ -229,13 +229,11 @@ final class CMSAppFrontend
                 'asset_path' => self::getAssetPath(),
 
                 'css_files' => self::getCssFiles(
-                    $db,
-                    $pageId,
-                    $pageContext,
-                    (string) ($pageMeta['page_css_id'] ?? '')
+                    (string) ($pageMeta['page_css_id'] ?? ''),
+                    (string) $navId
                 ),
 
-                'js_files' => self::getJsFiles($db, $pageId, $pageCssId),
+                'js_files' => self::getJsFiles($db, $pageId, $navId),
 
                 'languages' => self::loadLanguages($db),
 
@@ -326,70 +324,46 @@ final class CMSAppFrontend
         return $protocol . '://' . $host;
     }
 
-    /**
-     * CSS-Dateien über page_css_relation und page_css laden.
-     */
+    /** CSS-Dateien direkt aus Seiten- und Navigations-ID bestimmen. */
     private static function getCssFiles(
-        mysqli $db,
-        string $pageId,
-        string $pageContext,
-        string $contentId
+        string $pageCssId,
+        string $navId
     ): array {
         $css = [
             'style.css',
             'language_selector.css',
         ];
 
-        // Gemeinsame CSS-Dateien anhand der vorhandenen page_css_id laden.
-        if ($contentId !== '') {
-            $cssKeys = [
-                $contentId,
-                $contentId . '-navi',
+        $pageCssId = strtolower(trim($pageCssId));
+        if ($pageCssId !== '' && preg_match('/^[a-z0-9_-]+$/', $pageCssId)) {
+            $pageCssFiles = [
+                'agb' => 'page-agb-style.css',
+                'css-editor' => 'css-editor.css',
+                'impressum' => 'page-impressum-style.css',
+                'kontakt' => 'page-kontakt-style.css',
+                'log' => 'log.css',
+                'presse' => 'page-presse-style.css',
+                'startseite' => 'page-startseite-style.css',
             ];
 
-            $placeholders = implode(',', array_fill(0, count($cssKeys), '?'));
-            $types = str_repeat('s', count($cssKeys));
-
-            $globalStmt = $db->prepare(
-                "SELECT css_file
-                 FROM page_css
-                 WHERE css_key IN ($placeholders)
-                   AND enabled = 1
-                 ORDER BY sort_order"
-            );
-
-            $globalStmt->bind_param($types, ...$cssKeys);
-            $globalStmt->execute();
-
-            $globalResult = $globalStmt->get_result();
-
-            while ($row = $globalResult->fetch_assoc()) {
-                $css[] = $row['css_file'];
-            }
-
-            $globalStmt->close();
+            $css[] = $pageCssFiles[$pageCssId]
+                ?? 'page-'.$pageCssId.'.css';
         }
 
-        $stmt = $db->prepare(
-            "SELECT pc.css_file
-             FROM page_css_relation AS pcr
-             INNER JOIN page_css AS pc
-                ON pc.page_css_uuid = pcr.page_css_uuid
-             WHERE pcr.page_uuid = ?
-               AND pc.enabled = 1
-             ORDER BY pcr.sort_order, pc.sort_order"
+        $normalizedNavId = strtolower(
+            preg_replace('/([a-z])([A-Z])/', '$1-$2', trim($navId))
         );
 
-        $stmt->bind_param('s', $pageId);
-        $stmt->execute();
+        $navCssFile = match ($normalizedNavId) {
+            'general-nav', 'generalnav' => 'page-navi.css',
+            default => preg_match('/^[a-z0-9_-]+$/', $normalizedNavId)
+                ? 'page-'.preg_replace('/-?nav$/', '-navi', $normalizedNavId).'.css'
+                : null,
+        };
 
-        $result = $stmt->get_result();
-
-        while ($row = $result->fetch_assoc()) {
-            $css[] = $row['css_file'];
+        if ($navCssFile !== null) {
+            $css[] = $navCssFile;
         }
-
-        $stmt->close();
 
         return array_values(array_unique($css));
     }
@@ -400,15 +374,27 @@ final class CMSAppFrontend
     private static function getJsFiles(
         mysqli $db,
         string $pageId,
-        ?string $pageJsId = null
+        string $navId
     ): array {
         $js = [
             'language_selector.js'
         ];
 
-        // Bisherige seitenbezogene JavaScript-Datei beibehalten
-        if ($pageJsId) {
-            $js[] = 'page-' . $pageJsId . '.js';
+        // Navigation-Verhalten unabhängig von der Seiten-CSS laden.
+        $normalizedNavId = strtolower(
+            preg_replace('/([a-z])([A-Z])/', '$1-$2', trim($navId))
+        );
+
+        $navJsFile = match ($normalizedNavId) {
+            'admin-nav' => 'page-admin.js',
+            'general-nav' => 'page-navi.js',
+            'member-nav' => 'page-member.js',
+            'shop-nav' => 'page-shop.js',
+            default => null,
+        };
+
+        if ($navJsFile !== null) {
+            $js[] = $navJsFile;
         }
 
         // JavaScript-Dateien aus der Datenbank laden

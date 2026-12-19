@@ -63,6 +63,7 @@
 
 <form
     method="{{ config.method|default('post') }}"
+    {% if config.form_id|default('') %}id="{{ config.form_id }}"{% endif %}
     data-form
     {% if form_result is defined
     and form_result.reset_form|default(false)
@@ -121,6 +122,124 @@
         </div>
     {% endif %}
 
+    {% set record_list = config.ui.record_list ?? {} %}
+
+    {% if record_list.enabled|default(false) %}
+        {% set columns = record_list.columns|default([]) %}
+        {% set record_type_field = (record_list.filter_field|default('besuchertyp'))|split('__')|last %}
+        {% set visitor_records = block.records|default([]) %}
+        {% set human_count = visitor_records|filter(record => record[record_type_field]|default('') == 'mensch')|length %}
+        {% set bot_count = visitor_records|filter(record => record[record_type_field]|default('') == 'bot')|length %}
+        {% set unknown_count = visitor_records|filter(record => record[record_type_field]|default('') == 'unbekannt')|length %}
+
+        <section class="visitor-record-list"
+                 data-record-list
+                 data-page-size="20">
+            <div class="visitor-record-controls">
+                {% for field in fields %}
+                    {% set field_name = field.name|default('') %}
+                    {% set normalized_field_name = field_name|split('__')|last %}
+                    {% set ui = field.ui ?? {} %}
+                    {% set field_options = field.options ?? ui.options ?? [] %}
+
+                    {% if field_name ends with '_load_id' %}
+                        <div class="form-group">
+                            <label for="{{ field.id ?? ui.id|default(field_name) }}">
+                                {{ field.label.text|default('Eintrag auswählen') }}
+                            </label>
+                            <select
+                                id="{{ field.id ?? ui.id|default(field_name) }}"
+                                data-record-id-filter
+                            >
+                                <option value="">Alle Einträge</option>
+                                {% for option in field_options %}
+                                    <option value="{{ option.value }}"
+                                        {% if option.value ~ '' == block.selected_record_id ~ '' %}selected{% endif %}>
+                                        {{ option.label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% elseif normalized_field_name == record_type_field %}
+                        <div class="form-group">
+                            <label for="{{ field.id ?? ui.id|default(field_name) }}">
+                                {{ field.label.text|default('Besuchertyp') }}
+                            </label>
+                            <select
+                                id="{{ field.id ?? ui.id|default(field_name) }}"
+                                data-record-type-filter
+                            >
+                                <option value="">Alle Typen</option>
+                                {% for option in field_options %}
+                                    <option value="{{ option.value }}">{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <output data-record-count>{{ visitor_records|length }} Einträge</output>
+                <div class="visitor-record-type-counts" role="group" aria-label="Anzahl nach Besuchertyp">
+                    <span>Menschen: {{ human_count }}</span>
+                    <span>Bots: {{ bot_count }}</span>
+                    <span>Unbekannt: {{ unknown_count }}</span>
+                </div>
+            </div>
+
+            <div class="visitor-record-table-wrapper">
+                <table class="visitor-record-table">
+                    <thead>
+                        <tr>
+                            {% for column_name in columns %}
+                                {% for field in fields %}
+                                    {% if field.name == column_name %}
+                                        {% set column_label = field.label is iterable
+                                            ? (field.label.text|default(column_name))
+                                            : (field.label|default(column_name)) %}
+                                        <th>{{ column_label }}</th>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in block.records|default([]) %}
+                            {% set record_type = record[record_type_field]|default('') %}
+                            <tr
+                                data-record-row
+                                data-record-id="{{ record[record_list.id_field|default('id')]|default('') }}"
+                                data-record-type="{{ record_type }}"
+                                {% if record[record_list.id_field|default('id')]|default('') ~ '' == block.selected_record_id ~ '' %}
+                                    data-record-selected="1"
+                                {% endif %}
+                            >
+                                {% for column_name in columns %}
+                                    {% set column_value = record[column_name] is defined
+                                        ? record[column_name]
+                                        : '' %}
+                                    <td>
+                                        <input
+                                            type="text"
+                                            value="{{ column_value }}"
+                                            aria-label="{{ column_name }}"
+                                            data-record-field="{{ column_name }}"
+                                            {% if record_list.readonly|default(true) %}readonly{% endif %}
+                                        >
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="{{ columns|length }}">Keine Einträge vorhanden.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="visitor-record-page-info" data-record-page-info aria-live="polite"></div>
+        </section>
+    {% else %}
 
     {% for field in fields %}
 
@@ -230,15 +349,24 @@
             </div>
         {% endif %}
     {% endfor %}
+    {% endif %}
   
-    {% if block.buttons is defined and block.buttons is iterable and block.buttons|length > 0 %}
+    {% if block.buttons is defined
+        and block.buttons is iterable
+        and block.buttons|length > 0 %}
         <div class="form-actions">
             {% for button in block.buttons %}
                 <button
                     type="{{ button.button_type }}"
                     class="btn btn-{{ button.variant }}"
+                    {% if config.form_id|default('') %}
+                        form="{{ config.form_id }}"
+                        data-form-id="{{ config.form_id }}"
+                    {% endif %}
+                    data-form-action="{{ button.action|default('') }}"
                    
                     {% if button.action %}name="action" value="{{ button.action }}"{% endif %}
+
                  
                     {% if button.confirm_required %}data-confirm="1"{% endif %}
                 >

@@ -29,7 +29,7 @@
 /* Links */
 .content-text a {
     color: #1b65a5;
-    font-weight: 600;
+    font-weight: 600px;
     text-decoration: none;
     transition: color 0.2s ease;
 }
@@ -51,11 +51,8 @@
 }
 
 .content-text a[href^="mailto:"] {
-
     color: #1b65a5;
-
     text-decoration: none;
-
 }
 
 .content-text a[href^="mailto:"]:hover {

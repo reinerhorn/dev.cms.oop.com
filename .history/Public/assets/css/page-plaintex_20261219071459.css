@@ -1,0 +1,6 @@
+.content-block {
+    text-align: center;
+}
+content-block .content-text:not(:empty) {
+    text-align: center;
+}

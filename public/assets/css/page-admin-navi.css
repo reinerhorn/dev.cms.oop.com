@@ -1,18 +1,17 @@
  /* =========================
    ADMIN CONTEBT – FIX FINAL
    ========================= */
-.context-backend main {
+   .context-backend main.content {
     padding-top: 140px;
-    display: flex;
-    gap: 40px;
-    align-items: flex-start;
+    display: grid;
+    align-items: start;
+
 }
 
 /* If forms are wrapped inside an inner container */
-.context-backend main > div {
-    display: flex;
-    gap: 40px;
-    align-items: flex-start;
+.context-backend main.content > .log-dashboard {
+    width: 100%;
+    min-width: 0;
 }
  
  /* =========================

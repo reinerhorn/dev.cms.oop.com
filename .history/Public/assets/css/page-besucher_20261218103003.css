@@ -1,0 +1,142 @@
+
+
+/* ========================================
+   Navigation Weiter / ZurÃ¼ck
+======================================== */
+
+.form-besucher .form-actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    width: 100%;
+    margin-top: 20px;
+    padding-top: 15px;
+    box-sizing: border-box;
+}
+
+.form-besucher .form-actions button {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+
+/* ========================================
+   DB-JSON Besucherliste
+======================================== */
+
+.visitor-record-list {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.visitor-record-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.visitor-record-controls .form-group {
+    min-width: 220px;
+}
+
+.visitor-record-controls output {
+    padding: 8px 0;
+    font-weight: 600;
+}
+
+.visitor-record-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.visitor-record-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.visitor-record-table th,
+.visitor-record-table td {
+    padding: 8px;
+    border-bottom: 1px solid #fbfdff;
+    text-align: left;
+}
+
+.visitor-record-table th {
+    background: #e8edf1;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.form-besucher .visitor-record-table td input[data-record-field] {
+    width: 100%;
+    min-width: 120px;
+    box-sizing: border-box;
+    padding: 4px 0;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    
+}
+
+.form-besucher .visitor-record-table td input[data-record-field]:focus,
+.form-besucher .visitor-record-table td input[data-record-field]:hover {
+    border: none;
+    outline: none;
+    box-shadow: none;
+}
+
+.visitor-record-table [data-record-row][hidden] {
+    display: none;
+}
+
+.visitor-record-table [data-record-selected="1"] {
+    outline: 2px solid #1d3557;
+    outline-offset: -2px;
+}
+
+
+/* ========================================
+   Mobile Darstellung
+======================================== */
+
+@media (max-width: 650px) {
+
+    .form-besucher {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-besucher .form-group:has(#besucher_load_id) {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+
+    .form-besucher .form-group:has(#besuchertyp),
+    .form-besucher .form-group:has(#is_bot) {
+        grid-column: span 1;
+        grid-row: auto;
+    }
+
+    .form-besucher .form-group:has(#besucherdatum),
+    .form-besucher .form-group:has(#ip_address),
+    .form-besucher .form-group:has(#browser),
+    .form-besucher .form-group:has(#betriebssystem),
+    .form-besucher .form-group:has(#seite) {
+        grid-column: span 1;
+        grid-row: auto;
+    }
+
+    .form-besucher .form-actions {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+}
