@@ -239,69 +239,62 @@ try {
         ];
     }
 
-    /*
-     * CSS-Dateien passend zur ausgewählten Seite laden.
-     */
+    /* CSS-Dateien direkt aus der Seiten-ID und Navigation bestimmen. */
     $cssFiles = [
         'style.css',
         'language_selector.css',
     ];
 
-    $pageCssId = $pageMeta['page_css_id'] ?? null;
+    $pageCssId = strtolower(trim((string)($pageMeta['page_css_id'] ?? '')));
+    $cssDirectory = dirname(__DIR__) . '/public/assets/css/';
 
-    if ($pageCssId !== null && $pageCssId !== '') {
-        $cssKeys = [
-            $pageCssId,
-            $pageCssId . '-navi',
-        ];
+    if ($pageCssId !== '') {
+        $pageCssCandidates = [];
 
-        $placeholders = implode(
-            ',',
-            array_fill(0, count($cssKeys), '?')
-        );
+        if (preg_match('/^[a-z0-9_-][a-z0-9._-]*\.css$/i', $pageCssId)) {
+            $pageCssCandidates[] = $pageCssId;
+        } elseif (preg_match('/^[a-z0-9_-]+$/', $pageCssId)) {
+            $specialCssFiles = [
+                'agb' => 'page-agb-style.css',
+                'css-editor' => 'css-editor.css',
+                'impressum' => 'page-impressum-style.css',
+                'kontakt' => 'page-kontakt-style.css',
+                'log' => 'log.css',
+                'presse' => 'page-presse-style.css',
+                'startseite' => 'page-startseite-style.css',
+            ];
 
-        $types = str_repeat('s', count($cssKeys));
+            if (isset($specialCssFiles[$pageCssId])) {
+                $pageCssCandidates[] = $specialCssFiles[$pageCssId];
+            }
 
-        $cssStmt = $db->prepare(
-            "SELECT css_file
-             FROM page_css
-             WHERE css_key IN ($placeholders)
-               AND enabled = 1
-             ORDER BY sort_order"
-        );
-
-        $cssStmt->bind_param($types, ...$cssKeys);
-        $cssStmt->execute();
-
-        $cssResult = $cssStmt->get_result();
-
-        while ($row = $cssResult->fetch_assoc()) {
-            $cssFiles[] = $row['css_file'];
+            $pageCssCandidates[] = $pageCssId . '.css';
+            $pageCssCandidates[] = 'page-' . $pageCssId . '.css';
         }
 
-        $cssStmt->close();
+        foreach ($pageCssCandidates as $cssFile) {
+            if (is_file($cssDirectory . $cssFile)) {
+                $cssFiles[] = $cssFile;
+                break;
+            }
+        }
     }
 
-    $relationStmt = $db->prepare(
-        "SELECT pc.css_file
-         FROM page_css_relation pcr
-         INNER JOIN page_css pc
-            ON pc.page_css_uuid = pcr.page_css_uuid
-         WHERE pcr.page_uuid = ?
-           AND pc.enabled = 1
-         ORDER BY pcr.sort_order, pc.sort_order"
+    $normalizedNavId = strtolower(
+        preg_replace('/([a-z])([A-Z])/', '$1-$2', $navId)
     );
 
-    $relationStmt->bind_param('s', $pageUuid);
-    $relationStmt->execute();
+    $navCssFile = match ($normalizedNavId) {
+        'general-nav', 'generalnav' => 'page-navi.css',
+        default => preg_match('/^[a-z0-9_-]+$/', $normalizedNavId)
+            ? 'page-' . preg_replace('/-?nav$/', '-navi', $normalizedNavId) . '.css'
+            : null,
+    };
 
-    $relationResult = $relationStmt->get_result();
-
-    while ($row = $relationResult->fetch_assoc()) {
-        $cssFiles[] = $row['css_file'];
+    if ($navCssFile !== null && is_file($cssDirectory . $navCssFile)) {
+        $cssFiles[] = $navCssFile;
     }
 
-    $relationStmt->close();
     $cssFiles = array_values(array_unique($cssFiles));
 
     /*

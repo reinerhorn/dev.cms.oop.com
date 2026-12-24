@@ -1,0 +1,26 @@
+.form-css-generator-preview {
+    margin: 24px 0;
+    padding: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.form-css-generator-preview h2 {
+    margin: 0 0 8px;
+}
+
+.form-css-preview-surface {
+    min-height: 300px;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.form-css-preview-surface iframe {
+    display: block;
+    width: 100%;
+    min-height: 420px;
+    border: 0;
+    border-radius: 8px;
+    background: #fff;
+}

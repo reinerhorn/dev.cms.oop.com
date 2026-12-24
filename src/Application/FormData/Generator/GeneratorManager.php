@@ -36,6 +36,7 @@ final class GeneratorManager
             'page' => null,
             'navigation' => null,
             'form' => null,
+            'css' => null,
             'plugin' => null,
             'page_config' => null,
         ];
@@ -101,42 +102,42 @@ final class GeneratorManager
              * Nicht angegebene Page-Werte aus der bestehenden
              * Page übernehmen.
              */
-            if (! isset($config['_context_provided'])) {
+            if (empty($config['_context_provided'])) {
                 $config['context'] = $pageResult['context'];
             }
 
-            if (! isset($config['_permission_provided'])) {
+            if (empty($config['_permission_provided'])) {
                 $config['required_permission_id'] =
                     $pageResult['required_permission_id'];
             }
 
-            if (! isset($config['_nav_id_provided'])) {
+            if (empty($config['_nav_id_provided'])) {
                 $config['nav_id'] = $pageResult['nav_id'];
             }
 
-            if (! isset($config['_auth_visibility_provided'])) {
+            if (empty($config['_auth_visibility_provided'])) {
                 $config['auth_visibility'] =
                     $pageResult['auth_visibility'];
             }
 
-            if (! isset($config['_page_css_provided'])) {
+            if (empty($config['_page_css_provided'])) {
                 $config['page_css_id'] = $pageResult['page_css_id'];
             }
 
-            if (! isset($config['_meta_title_provided'])) {
+            if (empty($config['_meta_title_provided'])) {
                 $config['meta_title'] = $pageResult['meta_title'];
             }
 
-            if (! isset($config['_meta_description_provided'])) {
+            if (empty($config['_meta_description_provided'])) {
                 $config['meta_description'] =
                     $pageResult['meta_description'];
             }
 
-            if (! isset($config['_enabled_provided'])) {
+            if (empty($config['_enabled_provided'])) {
                 $config['enabled'] = (bool) $pageResult['enabled'];
             }
 
-            if (! isset($config['_sort_order_provided'])) {
+            if (empty($config['_sort_order_provided'])) {
                 $config['sort_order'] = $pageResult['sort_order'];
             }
 
@@ -198,6 +199,7 @@ final class GeneratorManager
         $formResult = $jsonFormGenerator->generate([
             'table' => $config['table'],
             'form_handler' => $config['form_handler'],
+            'input_output_list' => $config['input_output_list'],
             'save_key' => $config['save_key'],
             'handler' => $handler,
         ]);
@@ -226,6 +228,10 @@ final class GeneratorManager
         $config['plugin_content_uuid'] = $pluginContentUuid;
 
         $results['form'] = $formResult;
+
+        $cssGenerator = new FormCssGenerator($this->db);
+        $results['css'] = $cssGenerator->generate($config);
+        $config['page_css_id'] = $results['css']['page_css_id'];
 
         /*
          * ---------------------------------------------------------
@@ -273,6 +279,7 @@ final class GeneratorManager
             'plugin_uuid' => $config['plugin_uuid'],
             'plugin_content_uuid' => $config['plugin_content_uuid'],
             'content_label' => $config['save_key'],
+            'input_output_list' => $config['input_output_list'],
         ]);
 
         /*
@@ -317,6 +324,10 @@ final class GeneratorManager
 
         $config['form_handler'] = $this->stringValue(
             $config['form_handler'] ?? 'entry'
+        );
+
+        $config['input_output_list'] = $this->boolValue(
+            $config['input_output_list'] ?? false
         );
 
         /*

@@ -126,11 +126,11 @@
 
     {% if record_list.enabled|default(false) %}
         {% set columns = record_list.columns|default([]) %}
-        {% set record_type_field = (record_list.filter_field|default('besuchertyp'))|split('__')|last %}
+        {% set record_type_field = (record_list.filter_field|default(''))|split('__')|last %}
         {% set visitor_records = block.records|default([]) %}
-        {% set human_count = visitor_records|filter(record => record[record_type_field]|default('') == 'mensch')|length %}
-        {% set bot_count = visitor_records|filter(record => record[record_type_field]|default('') == 'bot')|length %}
-        {% set unknown_count = visitor_records|filter(record => record[record_type_field]|default('') == 'unbekannt')|length %}
+        {% set human_count = record_type_field ? (visitor_records|filter(record => record[record_type_field]|default('') == 'mensch')|length) : 0 %}
+        {% set bot_count = record_type_field ? (visitor_records|filter(record => record[record_type_field]|default('') == 'bot')|length) : 0 %}
+        {% set unknown_count = record_type_field ? (visitor_records|filter(record => record[record_type_field]|default('') == 'unbekannt')|length) : 0 %}
 
         <section class="visitor-record-list"
                  data-record-list
@@ -179,11 +179,13 @@
                 {% endfor %}
 
                 <output data-record-count>{{ visitor_records|length }} Einträge</output>
-                <div class="visitor-record-type-counts" role="group" aria-label="Anzahl nach Besuchertyp">
-                    <span>Menschen: {{ human_count }}</span>
-                    <span>Bots: {{ bot_count }}</span>
-                    <span>Unbekannt: {{ unknown_count }}</span>
-                </div>
+                {% if record_type_field %}
+                    <div class="visitor-record-type-counts" role="group" aria-label="Anzahl nach Besuchertyp">
+                        <span>Menschen: {{ human_count }}</span>
+                        <span>Bots: {{ bot_count }}</span>
+                        <span>Unbekannt: {{ unknown_count }}</span>
+                    </div>
+                {% endif %}
             </div>
 
             <div class="visitor-record-table-wrapper">
@@ -277,7 +279,7 @@
         {% set options = field.options ?? ui.options ?? [] %}
 
     {% if type == 'checkbox' %}
-        <div class="checkbox-group">
+        <div class="form-group checkbox-group" data-form-field-index="{{ loop.index0 }}">
             <input type="hidden" name="{{ field_name }}" value="0">
             <label>
                 <input
@@ -294,14 +296,18 @@
         </div>
 
     {% elseif type == 'textarea' %}
+            <div class="form-group" data-form-field-index="{{ loop.index0 }}">
+                <label for="{{ field_id }}">{{ field_label }}</label>
             <textarea
+                id="{{ field_id }}"
                 name="{{ field_name }}"
                 placeholder="{{ field_label }}"
                 {% if required %}required{% endif %}
             >{{ current_value|default('') }}</textarea>
+            </div>
 
         {% elseif type == 'select' %}
-            <div class="form-group">
+            <div class="form-group" data-form-field-index="{{ loop.index0 }}">
                 <label for="{{ field_id }}">{{ field_label }}</label>
 
                 {# Wert aus Generator-Session oder Feld-Standardwert #}
@@ -336,19 +342,39 @@
             </div>
 
         {% else %}
-            <div class="form-group">
+            <div class="form-group"
+                data-form-field-index="{{ loop.index0 }}"
+                {% if field_name starts with 'css_list_' %}data-form-css-list-setting{% endif %}>
                 <input
                     type="{{ type }}"
                     id="{{ field_id }}"
                     name="{{ field_name }}"
                     value="{{ current_value|default('') }}"
                     placeholder=" "
+                    {% if ui.min is defined %}min="{{ ui.min }}"{% endif %}
+                    {% if ui.max is defined %}max="{{ ui.max }}"{% endif %}
+                    {% if ui.step is defined %}step="{{ ui.step }}"{% endif %}
                     {% if required %}required{% endif %}
                 >
                 <label for="{{ field_id }}">{{ field_label }}</label>
             </div>
         {% endif %}
     {% endfor %}
+    {% endif %}
+
+    {% if config.form_id|default('') == 'generator_form' %}
+        <section class="form-css-generator-preview" data-form-css-generator-preview>
+            <div class="form-css-preview-surface">
+                <iframe
+                    title="Vorschau des erzeugten Formulars"
+                    data-form-css-preview-frame
+                    sandbox="allow-same-origin"
+                ></iframe>
+            </div>
+
+        </section>
+
+        <script src="/assets/js/form-css-generator.js?v=20261221-5" defer></script>
     {% endif %}
   
     {% if block.buttons is defined

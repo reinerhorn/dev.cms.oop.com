@@ -38,6 +38,9 @@
   --background-color: rgba(228, 147, 34, 0.481); 
   --background-transparent: transparent;
   --body-yellow: hsla(56, 81%, 63%, 0.231);
+  --background-image: repeating-conic-gradient( from 1turn, rgb(0, 0, 0) 20.59%, rgb(1, 66, 246) 76.05%, rgb(252, 202, 1) 83.61% );
+  --box-shadow: 0px 10px 29px -10px rgba(0, 0, 0, 0.3);
+
 }
 html, body {
   height: 100%;
@@ -55,7 +58,8 @@ body {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  background: linear-gradient(90deg, rgb(27, 10, 184), rgb(14, 14, 14));
+  background-image: var(--background-image);
+  box-shadow: var(--box-shadow);
   padding: 10px 20px;
   box-shadow: 0 10px 29px -10px rgba(0, 0, 0, 0.3);
  

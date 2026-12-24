@@ -107,19 +107,27 @@ final class PluginEntryEditor
 
         if ($recordListEnabled) {
             $table = $config['entity']['table'] ?? null;
-            $dateField = $recordListConfig['date_field'] ?? 'besucherdatum';
+            $dateField = $recordListConfig['date_field'] ?? '';
             $idField = $recordListConfig['id_field'] ?? 'id';
 
             if (
                 is_string($table)
                 && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $table)
-                && is_string($dateField)
-                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $dateField)
                 && is_string($idField)
                 && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $idField)
             ) {
+                $orderBy = '`'.$idField.'` DESC';
+
+                if (
+                    is_string($dateField)
+                    && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $dateField)
+                    && $dateField !== $idField
+                ) {
+                    $orderBy = '`'.$dateField.'` DESC, '.$orderBy;
+                }
+
                 $recordsStmt = $this->db->prepare(
-                    "SELECT * FROM `{$table}` ORDER BY `{$dateField}` DESC, `{$idField}` DESC"
+                    "SELECT * FROM `{$table}` ORDER BY {$orderBy}"
                 );
 
                 if ($recordsStmt && $recordsStmt->execute()) {

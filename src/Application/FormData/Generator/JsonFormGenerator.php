@@ -16,6 +16,42 @@ final class JsonFormGenerator
     }
 
     /**
+     * Liefert dieselben Felder, die der Generator für eine Tabelle erzeugt.
+     *
+     * @return array{fields:array<int,array<string,mixed>>,columns:array<int,string>}
+     */
+    public function previewFields(
+        string $table,
+        bool $inputOutputList = false
+    ): array {
+        $table = trim($table);
+        $definition = $this->buildFormDefinition([
+            'table' => $table,
+            'form_type' => 'entry',
+            'form_handler' => 'entry',
+            'save_key' => $table,
+            'input_output_list' => $inputOutputList,
+            'handler' => $this->handlerForTable($table),
+        ]);
+
+        return [
+            'fields' => $definition['fields'],
+            'columns' => $definition['form_config']['ui']['record_list']['columns'] ?? [],
+        ];
+    }
+
+    /**
+     * Baut das JSON vor dem Speichern; die Vorschau und der Generator nutzen dieselbe Definition.
+     *
+     * @param array<string,mixed> $config
+     * @return array<string,mixed>
+     */
+    public function previewConfig(array $config): array
+    {
+        return $this->buildFormDefinition($config)['form_config'];
+    }
+
+    /**
      * Generate a JSON form definition from a database table.
      *
      * The generated form is stored in:
@@ -37,169 +73,13 @@ final class JsonFormGenerator
             print_r($config, true)
         );
 
-        /*
-         * ---------------------------------------------------------
-         * TABLE
-         * ---------------------------------------------------------
-         */
-        $table = trim(
-            (string) ($config['table'] ?? '')
-        );
-
-        if ($table === '') {
-            throw new InvalidArgumentException(
-                'JsonFormGenerator: Keine Tabelle angegeben.'
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * FORM TYPE
-         * ---------------------------------------------------------
-         */
-        $formType = trim(
-            (string) (
-                $config['form_type']
-                ?? 'entry'
-            )
-        );
-
-        if (
-            ! in_array(
-                $formType,
-                ['entry', 'simple'],
-                true
-            )
-        ) {
-            throw new InvalidArgumentException(
-                'JsonFormGenerator: Ungültiger Formulartyp: '.
-                $formType
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * SAVE KEY
-         * ---------------------------------------------------------
-         */
-        $saveKey = trim(
-            (string) (
-                $config['save_key']
-                ?? ''
-            )
-        );
-
-        if ($saveKey === '') {
-            throw new InvalidArgumentException(
-                'JsonFormGenerator: Kein Save Key angegeben.'
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * FORM ID
-         * ---------------------------------------------------------
-         *
-         * The form_id is the logical identifier used by the
-         * frontend and by ui_button.
-         *
-         * Example:
-         *
-         *     adressen_form
-         *
-         * It is NOT the database UUID.
-         */
+        $definition = $this->buildFormDefinition($config);
+        $table = $definition['table'];
+        $formType = $definition['form_type'];
+        $saveKey = $definition['save_key'];
         $formId = $saveKey;
-
-        /*
-         * ---------------------------------------------------------
-         * LOAD TABLE COLUMNS
-         * ---------------------------------------------------------
-         */
-        $columns = $this->loadTableColumns(
-            $table
-        );
-
-        if ($columns === []) {
-            throw new RuntimeException(
-                'JsonFormGenerator: Die Tabelle "'.
-                $table.
-                '" besitzt keine verwendbaren Spalten.'
-            );
-        }
-
-        error_log(
-            'JSON FORM GENERATOR COLUMNS: '.
-            print_r($columns, true)
-        );
-
-        /*
-         * ---------------------------------------------------------
-         * BUILD FORM FIELDS
-         * ---------------------------------------------------------
-         */
-        $fields = [];
-
-        if ($formType === 'entry') {
-            $fields[] = [
-                'name' => $table.'_load_id',
-                'db' => [
-                    'type' => 'virtual'
-                ],
-                'ui' => [
-                    'type' => 'select',
-                    'options_source' => [
-                        'table' => $table,
-                        'value_field' => $this->detectPrimaryKey($table),
-                        'label_field' => $this->detectLabelField($table)
-                    ]
-                ],
-                'label' => [
-                    'text' => 'Eintrag auswählen'
-                ]
-            ];
-        }
-
-        foreach ($columns as $column) {
-            $field = $this->buildField(
-                $column,
-                $formType
-            );
-
-            if ($field === null) {
-                continue;
-            }
-
-            $fields[] = $field;
-        }
-
-        if ($fields === []) {
-            throw new RuntimeException(
-                'JsonFormGenerator: Es konnten keine Formularfelder erzeugt werden.'
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * FORM CONFIGURATION
-         * ---------------------------------------------------------
-         *
-         * Keep the structure compatible with PluginFormular.
-         *
-         * There is intentionally NO button here.
-         */
-        $formConfig = [
-            'form_id' => $formId,
-            'method' => 'POST',
-            'fields' => $fields,
-        ];
-
-        if ($formType === 'entry') {
-            $formConfig['entity'] = [
-                'table' => $table,
-                'primary_key' => $this->detectPrimaryKey($table),
-            ];
-        }
+        $fields = $definition['fields'];
+        $formConfig = $definition['form_config'];
 
         /*
          * JSON encoding.
@@ -308,6 +188,229 @@ final class JsonFormGenerator
 
             'fields' => $fields,
         ];
+    }
+
+    /**
+     * @param array<string,mixed> $config
+     * @return array{
+     *   table:string,
+     *   form_type:string,
+     *   save_key:string,
+     *   fields:array<int,array<string,mixed>>,
+     *   form_config:array<string,mixed>
+     * }
+     */
+    private function buildFormDefinition(array $config): array
+    {
+        $table = trim((string) ($config['table'] ?? ''));
+
+        if (! $this->isValidIdentifier($table)) {
+            throw new InvalidArgumentException(
+                'JsonFormGenerator: Ungültiger Tabellenname.'
+            );
+        }
+
+        $formType = trim((string) ($config['form_type'] ?? 'entry'));
+
+        if (! in_array($formType, ['entry', 'simple'], true)) {
+            throw new InvalidArgumentException(
+                'JsonFormGenerator: Ungültiger Formulartyp: '.$formType
+            );
+        }
+
+        $saveKey = trim((string) ($config['save_key'] ?? $table));
+
+        if ($saveKey === '') {
+            throw new InvalidArgumentException(
+                'JsonFormGenerator: Kein Save Key angegeben.'
+            );
+        }
+
+        $inputOutputList = $this->boolValue(
+            $config['input_output_list'] ?? false
+        );
+        $formHandler = trim((string) ($config['form_handler'] ?? 'entry'));
+
+        if ($inputOutputList) {
+            $formHandler = 'entry';
+        }
+
+        if (! in_array($formHandler, ['entry', 'formular'], true)) {
+            throw new InvalidArgumentException(
+                'JsonFormGenerator: Ungültiger Formular-Handler: '.$formHandler
+            );
+        }
+
+        $columns = $this->loadTableColumns($table);
+
+        if ($columns === []) {
+            throw new RuntimeException(
+                'JsonFormGenerator: Die Tabelle "'.$table.'" besitzt keine verwendbaren Spalten.'
+            );
+        }
+
+        error_log(
+            'JSON FORM GENERATOR COLUMNS: '.print_r($columns, true)
+        );
+
+        $fields = [];
+
+        if ($formType === 'entry') {
+            $fields[] = [
+                'name' => $table.'_load_id',
+                'db' => ['type' => 'virtual'],
+                'ui' => [
+                    'type' => 'select',
+                    'options_source' => [
+                        'table' => $table,
+                        'value_field' => $this->detectPrimaryKey($table),
+                        'label_field' => $this->detectLabelField($table),
+                    ],
+                ],
+                'label' => ['text' => 'Eintrag auswählen'],
+            ];
+        }
+
+        foreach ($columns as $column) {
+            $field = $this->buildField($column, $formType);
+
+            if ($field !== null) {
+                $fields[] = $field;
+            }
+        }
+
+        if ($fields === []) {
+            throw new RuntimeException(
+                'JsonFormGenerator: Es konnten keine Formularfelder erzeugt werden.'
+            );
+        }
+
+        $primaryKey = $this->detectPrimaryKey($table);
+        $handler = is_array($config['handler'] ?? null)
+            ? $config['handler']
+            : $this->handlerForTable($table);
+
+        $formConfig = [
+            'form_id' => $saveKey,
+            'form_handler' => $formHandler,
+            'method' => $inputOutputList ? 'GET' : 'POST',
+            'ui' => [
+                'form_class' => 'form-'.$table,
+            ],
+            'fields' => $fields,
+        ];
+
+        if ($inputOutputList) {
+            $listColumns = array_values(
+                array_map(
+                    static fn (array $field): string => (string) $field['name'],
+                    array_filter(
+                        $fields,
+                        static fn (array $field): bool =>
+                            ($field['db']['type'] ?? '') !== 'virtual'
+                    )
+                )
+            );
+            $dateField = $this->findDateField($columns);
+            $filterField = $this->findFilterField($fields);
+
+            $formConfig['ui']['record_list'] = [
+                'enabled' => true,
+                'id_field' => $primaryKey,
+                ...($dateField !== null ? ['date_field' => $dateField] : []),
+                ...($filterField !== null ? ['filter_field' => $filterField] : []),
+                'columns' => $listColumns,
+                'readonly' => true,
+            ];
+        }
+
+        if ($formType === 'entry') {
+            $formConfig['entity'] = [
+                'table' => $table,
+                'primary_key' => $primaryKey,
+                'handler' => $handler,
+            ];
+        }
+
+        return [
+            'table' => $table,
+            'form_type' => $formType,
+            'save_key' => $saveKey,
+            'fields' => $fields,
+            'form_config' => $formConfig,
+        ];
+    }
+
+    private function handlerForTable(string $table): array
+    {
+        $parts = preg_split('/[^a-zA-Z0-9]+/', $table) ?: [];
+        $className = '';
+
+        foreach ($parts as $part) {
+            if ($part !== '') {
+                $className .= ucfirst(strtolower($part));
+            }
+        }
+
+        return [
+            'ordner_type' => 'FormData',
+            'module' => 'Handler\\'.$className,
+            'handler_class' => $className.'Handler',
+        ];
+    }
+
+    private function findDateField(array $columns): ?string
+    {
+        foreach ($columns as $column) {
+            $type = strtolower((string) ($column['DATA_TYPE'] ?? ''));
+
+            if (in_array($type, ['date', 'datetime', 'timestamp'], true)) {
+                return (string) $column['COLUMN_NAME'];
+            }
+        }
+
+        return null;
+    }
+
+    private function findFilterField(array $fields): ?string
+    {
+        foreach ($fields as $field) {
+            if (($field['name'] ?? '') === 'besuchertyp') {
+                return 'besuchertyp';
+            }
+        }
+
+        foreach ($fields as $field) {
+            $name = (string) ($field['name'] ?? '');
+            $type = (string) ($field['ui']['type'] ?? '');
+
+            if ($name !== '' && ! str_ends_with($name, '_load_id') && $type === 'select') {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    private function boolValue(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (int) $value === 1;
+        }
+
+        if (is_string($value)) {
+            return in_array(
+                strtolower(trim($value)),
+                ['1', 'true', 'yes', 'ja', 'on'],
+                true
+            );
+        }
+
+        return false;
     }
 
     /**

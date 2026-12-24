@@ -144,6 +144,8 @@ form[data-form] .checkbox-group label {
   cursor: pointer;
   font-size: 14px;
   color: #f7ca06;
+  /* Checkboxen liegen innerhalb des Labels und müssen anklickbar bleiben. */
+  pointer-events: auto;
 }
 
 form[data-form] .checkbox-group input[type="checkbox"] {
@@ -151,6 +153,7 @@ form[data-form] .checkbox-group input[type="checkbox"] {
   height: 18px;
   accent-color: orange;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 /* =========================================================

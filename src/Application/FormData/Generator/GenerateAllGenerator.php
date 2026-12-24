@@ -7,6 +7,7 @@ namespace CMS\Application\FormData\Generator;
 use mysqli;
 use RuntimeException;
 use Throwable;
+use CMS\Core\Resolver\PageNavigationIdResolver;
 
 final class GenerateAllGenerator
 {
@@ -334,6 +335,16 @@ final class GenerateAllGenerator
                 ?? 'entry'
             );
 
+        $inputOutputList =
+            $this->boolValue(
+                $data['input_output_list']
+                ?? false
+            );
+
+        if ($inputOutputList) {
+            $formHandler = 'entry';
+        }
+
         $saveKey = $table;
 
         /*
@@ -420,9 +431,10 @@ final class GenerateAllGenerator
          * sonst            -> generalNav
          */
 
-        $navId = $context === 'frontend'
-            ? 'generalNav'
-            : $context.'Nav';
+        $navId = PageNavigationIdResolver::resolve(
+            $context,
+            $this->nullableStringValue($data['page_css_id'] ?? null)
+        );
 
         /*
          * Sichtbarkeit:
@@ -662,6 +674,99 @@ final class GenerateAllGenerator
 
             'form_handler' =>
                 $formHandler,
+
+            'input_output_list' =>
+                $inputOutputList,
+
+            'css_input_transparent' =>
+                $this->boolValue(
+                    $data['css_input_transparent']
+                    ?? false
+                ),
+
+            'css_input_background' =>
+                $this->stringValue(
+                    $data['css_input_background']
+                    ?? '#ffffff'
+                ),
+
+            'css_input_text_color' =>
+                $this->stringValue(
+                    $data['css_input_text_color']
+                    ?? '#1f2937'
+                ),
+
+            'css_input_border_color' =>
+                $this->stringValue(
+                    $data['css_input_border_color']
+                    ?? '#6b7280'
+                ),
+
+            'css_input_radius' =>
+                $this->nullableInt(
+                    $data['css_input_radius']
+                    ?? 6
+                ) ?? 6,
+
+            'css_select_background' =>
+                $this->stringValue(
+                    $data['css_select_background']
+                    ?? '#ffffff'
+                ),
+
+            'css_select_text_color' =>
+                $this->stringValue(
+                    $data['css_select_text_color']
+                    ?? '#1f2937'
+                ),
+
+            'css_select_border_color' =>
+                $this->stringValue(
+                    $data['css_select_border_color']
+                    ?? '#6b7280'
+                ),
+
+            'css_select_radius' =>
+                $this->nullableInt(
+                    $data['css_select_radius']
+                    ?? 6
+                ) ?? 6,
+
+            'css_button_background' =>
+                $this->stringValue(
+                    $data['css_button_background']
+                    ?? '#2563eb'
+                ),
+
+            'css_button_text_color' =>
+                $this->stringValue(
+                    $data['css_button_text_color']
+                    ?? '#ffffff'
+                ),
+
+            'css_button_radius' =>
+                $this->nullableInt(
+                    $data['css_button_radius']
+                    ?? 6
+                ) ?? 6,
+
+            'css_list_border_color' =>
+                $this->stringValue(
+                    $data['css_list_border_color']
+                    ?? '#d1d5db'
+                ),
+
+            'css_list_header_background' =>
+                $this->stringValue(
+                    $data['css_list_header_background']
+                    ?? '#f3f4f6'
+                ),
+
+            'css_list_header_text_color' =>
+                $this->stringValue(
+                    $data['css_list_header_text_color']
+                    ?? '#1f2937'
+                ),
 
             'save_key' =>
                 $saveKey,

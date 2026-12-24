@@ -47,6 +47,9 @@ final class PageConfigGenerator
         $contentLabel = $this->stringValue(
             $config['content_label'] ?? ''
         );
+        $inputOutputList = $this->boolValue(
+            $config['input_output_list'] ?? false
+        );
 
         if ($pageUuid === '') {
             throw new RuntimeException(
@@ -66,6 +69,12 @@ final class PageConfigGenerator
             );
         }
 
+        if ($contentLabel === '') {
+            throw new RuntimeException(
+                'PageConfigGenerator: content_label fehlt.'
+            );
+        }
+
         /*
          * Page laden.
          *
@@ -74,6 +83,86 @@ final class PageConfigGenerator
         $page = $this->loadPage(
             $pageUuid
         );
+
+        /*
+         * Ein content_label darf pro Seite nur einmal vorkommen.
+         * Bei identischem Formularmodus wird der bestehende Eintrag
+         * synchronisiert; zwischen Liste und Einzelformular wird nicht
+         * stillschweigend umgeschaltet.
+         */
+        $existingByLabel = $this->loadPageConfigByLabel(
+            $pageUuid,
+            $contentLabel
+        );
+
+        if ($existingByLabel !== null) {
+            $existingIsList = $this->isListContent(
+                (string) $existingByLabel['plugin_content_uuid']
+            );
+
+            if ($existingIsList === null) {
+                throw new RuntimeException(
+                    sprintf(
+                        'PageConfigGenerator: content_label "%s" ist auf dieser Seite bereits durch anderen Inhalt belegt.',
+                        $contentLabel
+                    )
+                );
+            }
+
+            if ($existingIsList !== $inputOutputList) {
+                throw new RuntimeException(
+                    sprintf(
+                        'PageConfigGenerator: content_label "%s" ist bereits als %s belegt; ein %s kann dort nicht zusätzlich angelegt werden.',
+                        $contentLabel,
+                        $existingIsList ? 'Liste' : 'Einzelformular',
+                        $inputOutputList ? 'Liste' : 'Einzelformular'
+                    )
+                );
+            }
+
+            $expected = [
+                'fk_page_uuid' => $page['page_uuid'],
+                'fk_page_slug' => $page['slug'],
+                'fk_plugin_uuid' => $pluginUuid,
+                'plugin_content_uuid' => $pluginContentUuid,
+                'content_label' => $contentLabel,
+            ];
+            $updates = [];
+
+            foreach ($expected as $field => $expectedValue) {
+                if ((string) ($existingByLabel[$field] ?? '') !== (string) $expectedValue) {
+                    $updates[$field] = (string) $expectedValue;
+                }
+            }
+
+            if ($updates !== []) {
+                $this->updatePageConfigRow(
+                    (string) $existingByLabel['page_config_uuid'],
+                    (string) $page['page_uuid'],
+                    (string) $page['slug'],
+                    $pluginUuid,
+                    $pluginContentUuid,
+                    $contentLabel
+                );
+            }
+
+            return [
+                'success' => true,
+                'existing' => true,
+                'updated' => $updates,
+                'content_mode' => $inputOutputList ? 'list' : 'form',
+                'message' => $updates === []
+                    ? 'Page-Config ist bereits vorhanden.'
+                    : 'Bestehender Page-Config wurde aktualisiert.',
+                'page_config_uuid' => $existingByLabel['page_config_uuid'],
+                'idx' => $existingByLabel['idx'],
+                'fk_page_uuid' => $page['page_uuid'],
+                'fk_page_slug' => $page['slug'],
+                'fk_plugin_uuid' => $pluginUuid,
+                'plugin_content_uuid' => $pluginContentUuid,
+                'content_label' => $contentLabel,
+            ];
+        }
 
         /*
          * Prüfen, ob für diese Page bereits
@@ -434,6 +523,146 @@ final class PageConfigGenerator
     }
 
     /**
+     * Lädt den einzigen erwarteten Page-Config-Eintrag für ein Label.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function loadPageConfigByLabel(
+        string $pageUuid,
+        string $contentLabel
+    ): ?array {
+        $stmt = $this->db->prepare('
+            SELECT
+                page_config_uuid,
+                idx,
+                fk_page_uuid,
+                fk_page_slug,
+                fk_plugin_uuid,
+                plugin_content_uuid,
+                content_label
+            FROM page_config
+            WHERE fk_page_uuid = ?
+              AND content_label = ?
+            LIMIT 1
+        ');
+
+        if (! $stmt) {
+            throw new RuntimeException(
+                'PageConfigGenerator: Prepare Label-Abfrage fehlgeschlagen: '
+                .$this->db->error
+            );
+        }
+
+        $stmt->bind_param('ss', $pageUuid, $contentLabel);
+
+        if (! $stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+            throw new RuntimeException(
+                'PageConfigGenerator: Label-Abfrage fehlgeschlagen: '.$error
+            );
+        }
+
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $row ?: null;
+    }
+
+    /**
+     * Gibt true für eine Listen-Konfiguration, false für ein Formular
+     * und null für Inhalte zurück, die keine generierten Formulare sind.
+     */
+    private function isListContent(string $pluginContentUuid): ?bool
+    {
+        $stmt = $this->db->prepare('
+            SELECT JSON_UNQUOTE(
+                JSON_EXTRACT(config_json, \'$.ui.record_list.enabled\')
+            ) AS list_enabled
+            FROM p_content_formular
+            WHERE id = ?
+            LIMIT 1
+        ');
+
+        if (! $stmt) {
+            throw new RuntimeException(
+                'PageConfigGenerator: Prepare Formularmodus-Abfrage fehlgeschlagen: '
+                .$this->db->error
+            );
+        }
+
+        $stmt->bind_param('s', $pluginContentUuid);
+
+        if (! $stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+            throw new RuntimeException(
+                'PageConfigGenerator: Formularmodus-Abfrage fehlgeschlagen: '.$error
+            );
+        }
+
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return in_array(
+            strtolower((string) ($row['list_enabled'] ?? '')),
+            ['1', 'true'],
+            true
+        );
+    }
+
+    private function updatePageConfigRow(
+        string $pageConfigUuid,
+        string $pageUuid,
+        string $pageSlug,
+        string $pluginUuid,
+        string $pluginContentUuid,
+        string $contentLabel
+    ): void {
+        $stmt = $this->db->prepare('
+            UPDATE page_config
+            SET
+                fk_page_uuid = ?,
+                fk_page_slug = ?,
+                fk_plugin_uuid = ?,
+                plugin_content_uuid = ?,
+                content_label = ?
+            WHERE page_config_uuid = ?
+        ');
+
+        if (! $stmt) {
+            throw new RuntimeException(
+                'PageConfigGenerator: Prepare Config-Update fehlgeschlagen: '
+                .$this->db->error
+            );
+        }
+
+        $stmt->bind_param(
+            'ssssss',
+            $pageUuid,
+            $pageSlug,
+            $pluginUuid,
+            $pluginContentUuid,
+            $contentLabel,
+            $pageConfigUuid
+        );
+
+        if (! $stmt->execute()) {
+            $error = $stmt->error;
+            $stmt->close();
+            throw new RuntimeException(
+                'PageConfigGenerator: Config-Update fehlgeschlagen: '.$error
+            );
+        }
+
+        $stmt->close();
+    }
+
+    /**
      * Ermittelt den nächsten idx für die Page.
      */
     private function nextIndex(
@@ -563,6 +792,23 @@ final class PageConfigGenerator
         }
 
         return '';
+    }
+
+    private function boolValue(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (int) $value === 1;
+        }
+
+        return in_array(
+            strtolower(trim((string) $value)),
+            ['1', 'true', 'yes', 'on'],
+            true
+        );
     }
 
     /**

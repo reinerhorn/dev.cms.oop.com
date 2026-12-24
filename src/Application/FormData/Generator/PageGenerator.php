@@ -345,11 +345,6 @@ final class PageGenerator
                         enabled: $enabled,
                         sortOrder: $sortOrder
                     );
-
-                $this->createPageCssRelation(
-                    pageUuid: $pageUuid,
-                    pageCssId: $pageCssId
-                );
             }
 
             $this->db->commit();
@@ -631,6 +626,7 @@ final class PageGenerator
                 name,
                 required_permission_id,
                 page_css_id,
+                translation_key,
                 meta_title,
                 meta_description,
                 enabled,
@@ -638,7 +634,7 @@ final class PageGenerator
                 context,
                 nav_id,
                 auth_visibility
-            ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ';
+            ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ';
 
         $stmt =
             $this->db->prepare($sql);
@@ -651,12 +647,13 @@ final class PageGenerator
         }
 
         $stmt->bind_param(
-            'sssssssiisss',
+            'ssssssssiisss',
             $pageUuid,
             $pageSlug,
             $name,
             $requiredPermissionId,
             $pageCssId,
+            $translationPlaceholder,
             $metaTitle,
             $metaDescription,
             $enabledValue,
@@ -685,72 +682,6 @@ final class PageGenerator
         $stmt->close();
 
         return $pageUuid;
-    }
-
-    /**
-     * Verknüpft eine Page mit ihrem Page-CSS.
-     */
-    private function createPageCssRelation(
-        string $pageUuid,
-        ?string $pageCssId
-    ): void {
-        if ($pageCssId === null || $pageCssId === '') {
-            return;
-        }
-
-        $sql = '
-            INSERT INTO page_css_relation (
-                page_uuid,
-                page_css_uuid,
-                sort_order
-            )
-            SELECT
-                ?,
-                page_css_uuid,
-                40
-            FROM page_css
-            WHERE css_key = ?
-              AND enabled = 1
-        ';
-
-        $stmt =
-            $this->db->prepare($sql);
-
-        if (! $stmt) {
-            throw new RuntimeException(
-                'PageGenerator: Page-CSS-Relation konnte nicht vorbereitet werden: '
-                .$this->db->error
-            );
-        }
-
-        $stmt->bind_param(
-            'ss',
-            $pageUuid,
-            $pageCssId
-        );
-
-        if (! $stmt->execute()) {
-            $error =
-                $stmt->error;
-
-            $stmt->close();
-
-            throw new RuntimeException(
-                'PageGenerator: Page-CSS-Relation INSERT fehlgeschlagen: '
-                .$error
-            );
-        }
-
-        if ($stmt->affected_rows !== 1) {
-            $stmt->close();
-
-            throw new RuntimeException(
-                'PageGenerator: Page-CSS-ID nicht gefunden oder deaktiviert: '
-                .$pageCssId
-            );
-        }
-
-        $stmt->close();
     }
 
                     /**

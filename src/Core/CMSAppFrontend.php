@@ -233,7 +233,12 @@ final class CMSAppFrontend
                     (string) $navId
                 ),
 
-                'js_files' => self::getJsFiles($db, $pageId, $navId),
+                'js_files' => self::getJsFiles(
+                    $db,
+                    $pageId,
+                    $navId,
+                    (string) ($pageMeta['page_css_id'] ?? '')
+                ),
 
                 'languages' => self::loadLanguages($db),
 
@@ -337,17 +342,29 @@ final class CMSAppFrontend
         $pageCssId = strtolower(trim($pageCssId));
         if ($pageCssId !== '' && preg_match('/^[a-z0-9_-]+$/', $pageCssId)) {
             $pageCssFiles = [
+                'admin' => 'page-admin.css',
                 'agb' => 'page-agb-style.css',
                 'css-editor' => 'css-editor.css',
+                'guest' => 'page-guest.css',
                 'impressum' => 'page-impressum-style.css',
                 'kontakt' => 'page-kontakt-style.css',
                 'log' => 'log.css',
+                'member' => 'page-member.css',
                 'presse' => 'page-presse-style.css',
+                'shop' => 'page-shop.css',
                 'startseite' => 'page-startseite-style.css',
             ];
 
+            $tableCssFile = $pageCssId.'.css';
+            $tableCssPath = dirname(__DIR__, 2)
+                .'/Public/assets/css/'.$tableCssFile;
+
             $css[] = $pageCssFiles[$pageCssId]
-                ?? 'page-'.$pageCssId.'.css';
+                ?? (
+                    is_file($tableCssPath)
+                        ? $tableCssFile
+                        : 'page-'.$pageCssId.'.css'
+                );
         }
 
         $normalizedNavId = strtolower(
@@ -374,11 +391,17 @@ final class CMSAppFrontend
     private static function getJsFiles(
         mysqli $db,
         string $pageId,
-        string $navId
+        string $navId,
+        string $pageCssId
     ): array {
         $js = [
             'language_selector.js'
         ];
+
+        // Der CSS-Editor benötigt sein eigenes JavaScript für die Live-Vorschau.
+        if (strtolower(trim($pageCssId)) === 'css-editor') {
+            $js[] = 'css-editor.js';
+        }
 
         // Navigation-Verhalten unabhängig von der Seiten-CSS laden.
         $normalizedNavId = strtolower(

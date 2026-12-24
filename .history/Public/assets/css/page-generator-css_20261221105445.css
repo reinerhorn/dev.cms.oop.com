@@ -1,0 +1,349 @@
+/* Generator CSS – übersichtliches Dashboard für den Formulargenerator */
+.page-generator-css {
+    --generator-ink: #16243a;
+    --generator-muted: #64748b;
+    --generator-line: #e2e8f0;
+    --generator-blue: #2563eb;
+    --generator-blue-dark: #1d4ed8;
+    --generator-surface: #ffffff;
+    --generator-canvas: #f3f6fb;
+    width: min(1440px, calc(100% - 40px));
+    margin: 32px auto 64px;
+    color: var(--generator-ink);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.page-generator-css,
+.page-generator-css * {
+    box-sizing: border-box;
+}
+
+.page-generator-css > form#generator_form {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    padding: clamp(20px, 3vw, 38px);
+    border: 1px solid #dfe7f2;
+    border-radius: 24px;
+    background: var(--generator-canvas);
+    box-shadow: 0 22px 60px rgb(30 52 84 / 10%);
+}
+
+.page-generator-css #generator_form > input[type="hidden"] {
+    display: none;
+}
+
+.page-generator-css #generator_form > h1 {
+    grid-column: 1 / -1;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 0 0 8px;
+    padding: 32px 36px 34px;
+    border: 0;
+    border-radius: 18px;
+    color: #fff;
+    background: linear-gradient(118deg, #142b52 0%, #2054a5 62%, #3478df 100%);
+    box-shadow: 0 12px 28px rgb(37 99 235 / 18%);
+    font-size: clamp(1.65rem, 2.6vw, 2.3rem);
+    font-weight: 750;
+    letter-spacing: -.035em;
+    line-height: 1.15;
+}
+
+.page-generator-css #generator_form > h1::before {
+    content: "FORMULARWERKSTATT  /  CSS DESIGN";
+    display: block;
+    margin-bottom: 11px;
+    color: #bfdbfe;
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .17em;
+}
+
+.page-generator-css #generator_form > h1::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -90px;
+    right: -48px;
+    width: 260px;
+    height: 260px;
+    border: 1px solid rgb(255 255 255 / 19%);
+    border-radius: 50%;
+    box-shadow: 0 0 0 28px rgb(255 255 255 / 5%), 0 0 0 58px rgb(255 255 255 / 4%);
+}
+
+.page-generator-css #generator_form > .form-group {
+    grid-column: span 4;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    min-width: 0;
+    min-height: 102px;
+    margin: 0;
+    padding: 17px 18px;
+    border: 1px solid var(--generator-line);
+    border-radius: 14px;
+    background: var(--generator-surface);
+    box-shadow: 0 3px 10px rgb(15 23 42 / 3%);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.page-generator-css #generator_form > .form-group:hover {
+    border-color: #bfcee2;
+    box-shadow: 0 8px 20px rgb(15 23 42 / 6%);
+    transform: translateY(-1px);
+}
+
+.page-generator-css #generator_form > .form-group:focus-within {
+    border-color: #7ba7f7;
+    box-shadow: 0 0 0 4px rgb(59 130 246 / 11%);
+}
+
+.page-generator-css #generator_form > .form-group > label {
+    order: -1;
+    margin: 0;
+    color: #41516a;
+    font-size: .79rem;
+    font-weight: 700;
+    letter-spacing: .025em;
+    line-height: 1.25;
+}
+
+.page-generator-css #generator_form > .form-group input:not([type="checkbox"]),
+.page-generator-css #generator_form > .form-group select,
+.page-generator-css #generator_form > .form-group textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 43px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #d6dfeb;
+    border-radius: 9px;
+    outline: 0;
+    color: #1e293b;
+    background-color: #f9fbfe;
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 3%);
+    font: inherit;
+    font-size: .92rem;
+    line-height: 1.35;
+    transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.page-generator-css #generator_form > .form-group input:not([type="checkbox"]):focus,
+.page-generator-css #generator_form > .form-group select:focus,
+.page-generator-css #generator_form > .form-group textarea:focus {
+    border-color: var(--generator-blue);
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+
+.page-generator-css #generator_form > .form-group select {
+    cursor: pointer;
+}
+
+.page-generator-css #generator_form > .form-group input[type="color"] {
+    min-height: 44px;
+    padding: 5px;
+    cursor: pointer;
+}
+
+.page-generator-css #generator_form > .form-group input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 2px;
+}
+
+.page-generator-css #generator_form > .form-group input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 6px;
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group {
+    min-height: 72px;
+    padding: 14px 17px;
+    background: linear-gradient(135deg, #fff, #f8fbff);
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group > label {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    order: 0;
+    color: #263750;
+    font-size: .9rem;
+    cursor: pointer;
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group input[type="checkbox"] {
+    appearance: none;
+    position: relative;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 24px;
+    margin: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #dbe3ee;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease;
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 25%);
+    transition: transform .18s ease;
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group input[type="checkbox"]:checked {
+    border-color: var(--generator-blue);
+    background: var(--generator-blue);
+}
+
+.page-generator-css #generator_form > .form-group.checkbox-group input[type="checkbox"]:checked::after {
+    transform: translateX(18px);
+}
+
+.page-generator-css #generator_form > .form-group:has([name^="css_"]) {
+    min-height: 92px;
+    border-color: #d9e5f5;
+    background: #fff;
+}
+
+.page-generator-css #generator_form > .form-group:has([name="input_output_list"]) {
+    grid-column: span 4;
+    border-color: #b8d0f8;
+    background: linear-gradient(135deg, #eff6ff, #fff 78%);
+}
+
+.page-generator-css #generator_form > .form-group[data-form-css-list-setting][hidden] {
+    display: none !important;
+}
+
+.page-generator-css #generator_form > .form-css-generator-preview {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow: hidden;
+    margin-top: 8px;
+    border: 1px solid #d8e2ef;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgb(15 23 42 / 5%);
+}
+
+.page-generator-css .form-css-preview-surface {
+    min-height: 300px;
+    padding: 14px;
+    background: #fff;
+}
+
+.page-generator-css .form-css-preview-surface iframe {
+    display: block;
+    width: 100%;
+    min-height: 420px;
+    border: 0;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.page-generator-css #generator_form > .form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    margin: 4px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid #dce5f0;
+}
+
+.page-generator-css #generator_form > .form-actions button {
+    min-width: 190px;
+    min-height: 50px;
+    padding: 12px 25px;
+    border: 0;
+    border-radius: 11px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--generator-blue), #4285f4);
+    box-shadow: 0 8px 16px rgb(37 99 235 / 22%);
+    font-size: .95rem;
+    font-weight: 750;
+    letter-spacing: .07em;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.page-generator-css #generator_form > .form-actions button:hover {
+    background: linear-gradient(135deg, var(--generator-blue-dark), #2563eb);
+    box-shadow: 0 11px 20px rgb(37 99 235 / 28%);
+    transform: translateY(-1px);
+}
+
+.page-generator-css #generator_form > .form-actions button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+@media (max-width: 980px) {
+    .page-generator-css #generator_form > .form-group {
+        grid-column: span 6;
+    }
+
+    .page-generator-css #generator_form > .form-group:has([name="input_output_list"]) {
+        grid-column: span 6;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-generator-css {
+        width: min(100% - 20px, 560px);
+        margin: 12px auto 32px;
+    }
+
+    .page-generator-css > form#generator_form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+        padding: 12px;
+        border-radius: 17px;
+    }
+
+    .page-generator-css #generator_form > h1,
+    .page-generator-css #generator_form > .form-group,
+    .page-generator-css #generator_form > .form-group:has([name="input_output_list"]),
+    .page-generator-css #generator_form > .form-css-generator-preview,
+    .page-generator-css #generator_form > .form-actions {
+        grid-column: 1 / -1;
+    }
+
+    .page-generator-css #generator_form > h1 {
+        padding: 24px 21px;
+        border-radius: 13px;
+    }
+
+    .page-generator-css #generator_form > .form-group {
+        min-height: 88px;
+        padding: 13px;
+    }
+
+    .page-generator-css .form-css-preview-surface {
+        padding: 5px;
+    }
+
+    .page-generator-css #generator_form > .form-actions button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-generator-css *,
+    .page-generator-css *::before,
+    .page-generator-css *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}

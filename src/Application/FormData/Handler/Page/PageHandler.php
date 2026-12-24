@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CMS\Application\FormData\Handler\Page;
 
 use CMS\Application\Interface\CrudHandlerInterface;
+use CMS\Core\Resolver\PageNavigationIdResolver;
 
 final class PageHandler implements CrudHandlerInterface
 {
@@ -38,6 +39,12 @@ final class PageHandler implements CrudHandlerInterface
             'nav_id' => $postData['page__nav_id'] ?? '',
             'auth_visibility' => $postData['page__auth_visibility'] ?? '',
         ];
+
+        $data['nav_id'] = PageNavigationIdResolver::resolve(
+            (string) $data['context'],
+            (string) $data['page_css_id'],
+            (string) $data['nav_id']
+        );
 
         if (str_contains($action, 'delete')) {
             $this->delete($id);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CMS\Application\Handler\Page;
 
 use CMS\Application\Interface\CrudHandlerInterface;
+use CMS\Core\Resolver\PageNavigationIdResolver;
 use RuntimeException;
 
 final class PageHandler implements CrudHandlerInterface
@@ -133,7 +134,11 @@ final class PageHandler implements CrudHandlerInterface
         $sortOrder = (int) ($data['sort_order'] ?? 0);
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
-        $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
+        $navId = PageNavigationIdResolver::resolve(
+            $context,
+            $pageCssId,
+            $this->nullableString($data['nav_id'] ?? null)
+        );
 
         error_log('PAGE CONTEXT VALUE: '.var_export($context, true));
         $authVisibility = $this->authVisibility(
@@ -214,7 +219,11 @@ final class PageHandler implements CrudHandlerInterface
         $sortOrder = (int) ($data['sort_order'] ?? 0);
 
         $context = $this->nullableString($data['context'] ?? null) ?? 'frontend';
-        $navId = $this->nullableString($data['nav_id'] ?? null) ?? 'generalNav';
+        $navId = PageNavigationIdResolver::resolve(
+            $context,
+            $pageCssId,
+            $this->nullableString($data['nav_id'] ?? null)
+        );
 
         $authVisibility = $this->authVisibility(
             $data['auth_visibility'] ?? 'public'

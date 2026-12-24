@@ -145,15 +145,7 @@ class PluginUI implements HandlerInterface
     }
 
     /**
-     * Ermittelt die Vorschauseiten über die tatsächliche
-     * Datenbankbeziehung zwischen CSS-Datei und Seite.
-     *
-     * page_css.css_file
-     *   -> page_css.page_css_uuid
-     *   -> page_css_relation.page_css_uuid
-     *   -> page_css_relation.page_uuid
-     *   -> page.page_uuid
-     *   -> page.slug
+     * Ermittelt Vorschauseiten ausschließlich über page.page_css_id.
      */
     private static function loadCssPreviewPages(
         mysqli $db,
@@ -163,33 +155,15 @@ class PluginUI implements HandlerInterface
             return [];
         }
 
-        $placeholders = implode(
-            ',',
-            array_fill(0, count($files), '?')
-        );
-
         $sql = "
             SELECT
-                pc.css_file,
-                p.page_uuid,
-                COALESCE(
-                    NULLIF(p.name, ''),
-                    NULLIF(p.slug, ''),
-                    p.page_uuid
-                ) AS page_label
-            FROM page_css AS pc
-            INNER JOIN page_css_relation AS pcr
-                ON pcr.page_css_uuid COLLATE utf8mb4_unicode_ci
-                 = pc.page_css_uuid COLLATE utf8mb4_unicode_ci
-            INNER JOIN page AS p
-                ON p.page_uuid COLLATE utf8mb4_unicode_ci
-                 = pcr.page_uuid COLLATE utf8mb4_unicode_ci
-            WHERE pc.css_file IN ($placeholders)
-              AND pc.enabled = 1
+                p.page_css_id,
+                p.page_uuid
+            FROM page AS p
+            WHERE p.page_css_id IS NOT NULL
+              AND p.page_css_id <> ''
               AND p.enabled = 1
             ORDER BY
-                pc.css_file,
-                pcr.sort_order,
                 p.sort_order,
                 p.name,
                 p.page_uuid
@@ -204,18 +178,6 @@ class PluginUI implements HandlerInterface
             );
         }
 
-        $types = str_repeat('s', count($files));
-        $params = [$types];
-
-        foreach ($files as $index => $file) {
-            $params[] = &$files[$index];
-        }
-
-        call_user_func_array(
-            [$stmt, 'bind_param'],
-            $params
-        );
-
         if (!$stmt->execute()) {
             $error = $stmt->error;
             $stmt->close();
@@ -227,12 +189,20 @@ class PluginUI implements HandlerInterface
 
         $result = $stmt->get_result();
         $previewPages = [];
+        $availableFiles = array_fill_keys($files, true);
 
         while ($row = $result->fetch_assoc()) {
-            $filename = (string) $row['css_file'];
+            $filename = self::cssFilenameForPageCssId(
+                (string) $row['page_css_id'],
+                $availableFiles
+            );
             $pageUuid = (string) $row['page_uuid'];
 
-            if ($filename === '' || $pageUuid === '') {
+            if (
+                $filename === null
+                || !isset($availableFiles[$filename])
+                || $pageUuid === ''
+            ) {
                 continue;
             }
 
@@ -256,13 +226,59 @@ class PluginUI implements HandlerInterface
 
             $previewPages[$filename][] = [
                 'page_uuid' => $pageUuid,
-                'label' => (string) $row['page_label']
+                'label' => $filename
             ];
         }
 
         $stmt->close();
 
         return $previewPages;
+    }
+
+    private static function cssFilenameForPageCssId(
+        string $pageCssId,
+        array $availableFiles
+    ): ?string {
+        $pageCssId = strtolower(trim($pageCssId));
+
+        if ($pageCssId === '') {
+            return null;
+        }
+
+        if (
+            preg_match('/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.css$/i', $pageCssId)
+            && isset($availableFiles[$pageCssId])
+        ) {
+            return $pageCssId;
+        }
+
+        if (!preg_match('/^[a-z0-9_-]+$/', $pageCssId)) {
+            return null;
+        }
+
+        $specialFiles = [
+            'agb' => 'page-agb-style.css',
+            'css-editor' => 'css-editor.css',
+            'impressum' => 'page-impressum-style.css',
+            'kontakt' => 'page-kontakt-style.css',
+            'log' => 'log.css',
+            'presse' => 'page-presse-style.css',
+            'startseite' => 'page-startseite-style.css',
+        ];
+
+        $candidates = [
+            $specialFiles[$pageCssId] ?? null,
+            $pageCssId.'.css',
+            'page-'.$pageCssId.'.css',
+        ];
+
+        foreach ($candidates as $filename) {
+            if ($filename !== null && isset($availableFiles[$filename])) {
+                return $filename;
+            }
+        }
+
+        return null;
     }
 
     private static function listCssFiles(): array
