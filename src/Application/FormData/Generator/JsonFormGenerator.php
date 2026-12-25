@@ -1091,6 +1091,8 @@ final class JsonFormGenerator
     private function buildHeadline(
         array $config
     ): string {
+        $context = strtolower(trim((string) ($config['context'] ?? '')));
+
         $entity = trim(
             (string) (
                 $config['entity']
@@ -1099,19 +1101,29 @@ final class JsonFormGenerator
         );
 
         if ($entity !== '') {
-            return $entity;
+            $label = $entity;
+        } else {
+            $table = trim(
+                (string) (
+                    $config['table']
+                    ?? ''
+                )
+            );
+
+            $label = $this->columnToLabel($table);
         }
 
-        $table = trim(
-            (string) (
-                $config['table']
-                ?? ''
-            )
-        );
+        $contextLabel = $context === ''
+            ? ''
+            : str_replace(
+                ' ',
+                '-',
+                ucwords(str_replace(['-', '_'], ' ', $context))
+            );
 
-        return $this->columnToLabel(
-            $table
-        );
+        return $contextLabel !== ''
+            ? $contextLabel.'-'.$label
+            : $label;
     }
 
     /**
@@ -1132,6 +1144,7 @@ final class JsonFormGenerator
          *   form_type
          *   form_id
          *   complete config_json
+         *   headline (including its admin/member context)
          *
          * This prevents duplicate p_content_formular rows when
          * the generator is executed repeatedly.
@@ -1156,6 +1169,7 @@ final class JsonFormGenerator
                 JSON_EXTRACT(config_json, '$.form_id')
             ) = ?
               AND config_json = ?
+              AND headline = ?
             LIMIT 1
         ";
 
@@ -1171,9 +1185,10 @@ final class JsonFormGenerator
         }
 
         $stmtExisting->bind_param(
-            'ss',
+            'sss',
             $formId,
-            $configJson
+            $configJson,
+            $headline
         );
 
         if (! $stmtExisting->execute()) {
@@ -1198,6 +1213,46 @@ final class JsonFormGenerator
         }
 
         $stmtExisting->close();
+
+        $sqlHeadline = "
+            SELECT id
+            FROM p_content_formular
+            WHERE headline = ?
+            LIMIT 1
+        ";
+
+        $stmtHeadline = $this->db->prepare($sqlHeadline);
+
+        if (! $stmtHeadline) {
+            throw new RuntimeException(
+                'JsonFormGenerator: Prepare Headline-Prüfung fehlgeschlagen: '.
+                $this->db->error
+            );
+        }
+
+        $stmtHeadline->bind_param('s', $headline);
+
+        if (! $stmtHeadline->execute()) {
+            $error = $stmtHeadline->error;
+            $stmtHeadline->close();
+
+            throw new RuntimeException(
+                'JsonFormGenerator: Headline-Prüfung fehlgeschlagen: '.$error
+            );
+        }
+
+        $headlineResult = $stmtHeadline->get_result();
+        if ($headlineRow = $headlineResult->fetch_assoc()) {
+            $existingUuid = (string) $headlineRow['id'];
+            $stmtHeadline->close();
+
+            throw new RuntimeException(
+                'JsonFormGenerator: Die Headline "'.$headline
+                .'" ist bereits vergeben (ID: '.$existingUuid.').'
+            );
+        }
+
+        $stmtHeadline->close();
 
         /*
          * No identical form exists.

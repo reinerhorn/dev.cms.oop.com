@@ -201,6 +201,7 @@ final class GeneratorManager
             'form_handler' => $config['form_handler'],
             'input_output_list' => $config['input_output_list'],
             'save_key' => $config['save_key'],
+            'context' => $config['context'],
             'handler' => $handler,
         ]);
 
@@ -278,7 +279,10 @@ final class GeneratorManager
             'page_uuid' => $config['page_uuid'],
             'plugin_uuid' => $config['plugin_uuid'],
             'plugin_content_uuid' => $config['plugin_content_uuid'],
-            'content_label' => $config['save_key'],
+            'content_label' => $this->contentLabelForContext(
+                $config['context'],
+                $config['save_key']
+            ),
             'input_output_list' => $config['input_output_list'],
         ]);
 
@@ -1102,6 +1106,18 @@ final class GeneratorManager
             static fn (string $value): string => stripcslashes($value),
             $matches[1] ?? []
         );
+    }
+
+    private function contentLabelForContext(
+        string $context,
+        string $saveKey
+    ): string {
+        $context = strtolower(trim($context));
+        $saveKey = trim($saveKey);
+
+        return $context === ''
+            ? $saveKey
+            : $context.'-'.$saveKey;
     }
 
     /**
